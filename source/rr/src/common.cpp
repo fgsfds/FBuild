@@ -2,6 +2,7 @@
 // Common non-engine code/data for EDuke32 and Mapster32
 //
 
+#include "pathutil.h"
 #include "compat.h"
 #include "build.h"
 #include "baselayer.h"
@@ -361,19 +362,22 @@ static int32_t G_LoadGrpDependencyChain(grpfile_t const * const grp)
 
     int32_t i;
 
-#ifdef USE_OPENGL
     if (grp->type->game & GAMEFLAG_REALITY)
     {
-        return RT_InitGRP(grp->filename);
-    }
-    else
+#ifdef USE_OPENGL
+        i = RT_InitGRP(grp->filename);
+        if (i >= 0)
+            LOG_F(INFO, "Loaded Duke Nukem 64 ROM: %s", grp->filename);
+        return i;
+#else
+        LOG_F(ERROR, "Found %s, but Duke Nukem 64 requires a Rednukem build with OpenGL support.", grp->filename);
+        return -1;
 #endif
-    {
-        i = G_TryLoadingGrp(grp->filename);
-
-        if (grp->type->postprocessing)
-            grp->type->postprocessing(i);
     }
+
+    i = G_TryLoadingGrp(grp->filename);
+    if (grp->type->postprocessing)
+        grp->type->postprocessing(i);
 
     return i;
 }
@@ -817,14 +821,13 @@ GrowArray<char *> g_scriptModules;
 void G_AddGroup(const char *buffer)
 {
     char buf[BMAX_PATH];
+    if ((unsigned)Bsnprintf(buf, sizeof(buf), "%s%s", buffer, PathExtension(buffer) ? "" : ".grp") >= sizeof(buf))
+    {
+        LOG_F(ERROR, "Group path is too long: %s", buffer);
+        return;
+    }
 
     struct strllist *s = (struct strllist *)Xcalloc(1,sizeof(struct strllist));
-
-    Bstrcpy(buf, buffer);
-
-    if (Bstrchr(buf,'.') == 0)
-        Bstrcat(buf,".grp");
-
     s->str = Xstrdup(buf);
 
     if (CommandGrps)

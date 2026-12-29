@@ -21,6 +21,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 //-------------------------------------------------------------------------
 
+#include "pathutil.h"
 #include "compat.h"
 #include "savedir.h"
 #include "baselayer.h"
@@ -2034,8 +2035,14 @@ int app_main(int argc, char const* const* argv)
             {
                 if (argc > i + 1)
                 {
+                    auto const name = MainGroupName(argv[i + 1]);
+                    if (!name)
+                    {
+                        LOG_F(ERROR, "Invalid -gamegrp path: %s", argv[i + 1]);
+                        Bexit(1);
+                    }
                     clearGrpNamePtr();
-                    g_grpNamePtr = dup_filename(argv[i + 1]);
+                    g_grpNamePtr = dup_filename(name);
                     i++;
                 }
             }
