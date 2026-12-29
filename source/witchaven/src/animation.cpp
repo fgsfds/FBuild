@@ -2746,7 +2746,8 @@ void animateobjs(Player *plr)
                 case FATWITCHDEAD:
                 case JUDYDEAD:
                 case GRONDEAD:
-                if (difficulty == 4)
+                // The boss must enter DEAD to drop the pentagram required by the exit.
+                if (difficulty == 4 && sprite[i].picnum != JUDYDEAD)
                     newstatus(i, RESURECT);
                 else
                     newstatus(i, DEAD);
