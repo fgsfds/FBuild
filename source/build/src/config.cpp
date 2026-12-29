@@ -1,6 +1,7 @@
 // Evil and Nasty Configuration File Reader for KenBuild
 // by Jonathon Fowler
 
+#include "pathutil.h"
 #include "compat.h"
 #include "build.h"
 #include "editor.h"
@@ -316,13 +317,9 @@ int32_t loadsetup(const char *fn)
 void writesettings(void) // save binds and aliases to <cfgname>_m32_settings.cfg
 {
     buildvfs_FILE fp;
-    char *ptr = Xstrdup(setupfilename);
-    char *dummy = NULL;
-    char tempbuf[128];
-
-    if (!Bstrcmp(setupfilename, defaultsetupfilename))
-        Bsprintf(tempbuf, "m32_settings.cfg");
-    else Bsprintf(tempbuf, "%s_m32_settings.cfg", Bstrtoken(ptr, ".", &dummy, 1));
+    char tempbuf[BMAX_PATH];
+    if (!SettingsPath(tempbuf, setupfilename, defaultsetupfilename, "m32_settings.cfg", "_m32_settings.cfg"))
+        return;
 
     fp = buildvfs_fopen_write(tempbuf);
 
@@ -335,19 +332,11 @@ void writesettings(void) // save binds and aliases to <cfgname>_m32_settings.cfg
 
         buildvfs_fclose(fp);
 
-        if (!Bstrcmp(setupfilename, defaultsetupfilename))
-            OSD_Printf("Wrote m32_settings.cfg\n");
-        else OSD_Printf("Wrote %s_m32_settings.cfg\n",ptr);
-
-        Xfree(ptr);
+        OSD_Printf("Wrote %s\n", tempbuf);
         return;
     }
 
-    if (!Bstrcmp(setupfilename, defaultsetupfilename))
-        OSD_Printf("Error writing m32_settings.cfg: %s\n", strerror(errno));
-    else OSD_Printf("Error writing %s_m32_settings.cfg: %s\n",ptr,strerror(errno));
-
-    Xfree(ptr);
+    OSD_Printf("Error writing %s: %s\n", tempbuf, strerror(errno));
 }
 
 int32_t writesetup(const char *fn)

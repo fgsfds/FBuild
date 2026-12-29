@@ -22,6 +22,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 #define game_c_
 
+#include "pathutil.h"
 #include "duke3d.h"
 #include "compat.h"
 #include "renderlayer.h"
@@ -8500,17 +8501,9 @@ int app_main(int argc, char const * const * argv)
     g_clipMapFiles.clear();
 #endif
 
-    char *const setupFileName = Xstrdup(g_setupFileName);
-    char *const p             = strtok(setupFileName, ".");
-
-    if (!p || !Bstrcmp(g_setupFileName, SETUPFILENAME))
-        Bsprintf(tempbuf, "settings.cfg");
-    else
-        Bsprintf(tempbuf, "%s_settings.cfg", p);
-
-    Xfree(setupFileName);
-
-    OSD_Exec(tempbuf);
+    char settingsPath[BMAX_PATH];
+    if (SettingsPath(settingsPath, g_setupFileName, SETUPFILENAME, "settings.cfg", "_settings.cfg"))
+        OSD_Exec(settingsPath);
     OSD_Exec("autoexec.cfg");
 
     CONFIG_SetDefaultKeys(keydefaults, true);

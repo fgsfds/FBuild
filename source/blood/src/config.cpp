@@ -21,6 +21,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 //-------------------------------------------------------------------------
 
+#include "pathutil.h"
 #include "baselayer.h"
 #include "common_game.h"
 #include "build.h"
@@ -821,18 +822,8 @@ int CONFIG_ReadSetup(void)
 void CONFIG_WriteSettings(void) // save binds and aliases to <cfgname>_settings.cfg
 {
     char filename[BMAX_PATH];
-    auto const hasSetupFilename = strcmp(SetupFilename, SETUPFILENAME);
-
-    if (!hasSetupFilename)
-        Bsnprintf(filename, ARRAY_SIZE(filename), APPBASENAME "_cvars.cfg");
-    else
-    {
-        char const * const ext = strchr(SetupFilename, '.');
-        if (ext != nullptr)
-            Bsnprintf(filename, ARRAY_SIZE(filename), "%.*s_cvars.cfg", int(ext - SetupFilename), SetupFilename);
-        else
-            Bsnprintf(filename, ARRAY_SIZE(filename), "%s_cvars.cfg", SetupFilename);
-    }
+    if (!SettingsPath(filename, SetupFilename, SETUPFILENAME, APPBASENAME "_cvars.cfg", "_cvars.cfg"))
+        return;
 
     BFILE *fp = Bfopen(filename, "wt");
 
