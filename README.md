@@ -108,9 +108,28 @@ If the installation is outside the search paths, run `rednukem -setup -j "path/t
 
 NBlood, Rednukem and PCExhumed accept `-nosetup` on the first run. Use `-quick` to skip the intro and add `-nodemo` in NBlood or Rednukem to suppress automatic demos. Rednukem still accepts an explicit `-d DEMO1.DMO`. Use `-game_dir "path/to/mod"` for a folder campaign and `-j "path/to/game"` for game data.
 
-Use `-savedir "path/to/saves"` to keep a campaign's saves separate from the game files. Relative paths start in the launch directory. The port can create the final directory if its parent exists. Existing saves stay in their original locations. Without this option the port uses its normal save location.
+Repeat `-j` to search several game folders without copying their files. For example, use `rednukem -setup -j "D:/Games/Duke Nukem 3D" -j "E:/Games/Redneck Rampage/Redneck"` to select a game in the launcher. For a direct launch, replace `-setup` with `-nosetup -gamegrp DUKE3D.GRP`. Use one `-game_dir` for the active mod and its archives.
+
+Use `-savedir "path/to/saves"` to keep a campaign's saves separate from the game files. Relative paths start in the launch directory. The port creates missing save directories, including their parents. Existing saves stay in their original locations. Without this option the port uses its normal save location.
 
 For example, launch Route 66 with `rednukem -nosetup -quick -nodemo -gamegrp GAME66.CON -savedir "Route 66 saves"`. To return to the original game, select `-gamegrp REDNECK.GRP` with the original game's `-j` path and a different save directory. Use `-usecwd` to disable automatic installation discovery when providing all data paths explicitly.
+
+### Linux paths
+
+Quote each path as one argument in the shell. Frontends that pass an argument array should supply the path as a single value without literal quotes.
+
+```sh
+./nblood -nosetup -j "$HOME/Games/One Unit Whole Blood" -ini "$HOME/Mods/My Campaign/Blood.ini" -savedir "$HOME/Saves/My Campaign"
+./rednukem -nosetup -gamegrp "$HOME/Games/Redneck Rampage/Redneck/GAME66.CON"
+./rednukem -nosetup -gamegrp "$HOME/Games/Duke Nukem 64 (USA).n64"
+./pcexhumed -nosetup -gamegrp "$HOME/Games/PowerSlave DOS/STUFF.DAT"
+```
+
+Duke Nukem 64 requires a Rednukem build with OpenGL enabled. A build made with `USE_OPENGL=0` can recognize the ROM but cannot run it.
+
+Automatic discovery checks native Steam, Flatpak and Snap libraries. For loose DOS assets, exact filenames take priority within each search directory. The engine also checks mixed-case names and DOS path separators.
+
+By default, profiles are stored under `$XDG_CONFIG_HOME` when it is an absolute path, otherwise under `$HOME/.config`. Existing profiles are left in place. To keep using a previous profile under `$HOME/.config`, launch with `XDG_CONFIG_HOME="$HOME/.config" ./nblood` or the corresponding port name.
 
 ## Building from source
 See: https://wiki.eduke32.com/wiki/Main_Page
