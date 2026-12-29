@@ -2724,43 +2724,74 @@ void TenProcess(CGameMenuItem7EA1C *pItem)
     UNREFERENCED_PARAMETER(pItem);
 }
 
-static void UpdateSaveGameItemText(int nSlot)
+static void UpdateSaveGameItemText(int slot, bool empty = false)
 {
-    switch (nSlot) // set save slot text flag
+    CGameMenuItemZEditBitmap *const items[kManualSaveSlots] = {
+        &itemSaveGame1, &itemSaveGame2, &itemSaveGame3, &itemSaveGame4, &itemSaveGame5,
+        &itemSaveGame6, &itemSaveGame7, &itemSaveGame8, &itemSaveGame9, &itemSaveGame10,
+    };
+    items[slot]->at37 = empty;
+}
+
+class SavePrompt : public CGameMenuItemYesNoQuit
+{
+    CGameMenu menu;
+    CGameMenuItemTitle title;
+    char question[64] = {};
+    CGameMenuItemText text;
+
+public:
+    explicit SavePrompt(const char *heading)
+        : CGameMenuItemYesNoQuit("[Y/N]", 0, 20, 110, 280, 1, 0),
+          title(heading, 1, 160, 20, 2038), text(question, 0, 160, 100, 1)
     {
-    case 0:
-        itemSaveGame1.at37 = 0;
-        break;
-    case 1:
-        itemSaveGame2.at37 = 0;
-        break;
-    case 2:
-        itemSaveGame3.at37 = 0;
-        break;
-    case 3:
-        itemSaveGame4.at37 = 0;
-        break;
-    case 4:
-        itemSaveGame5.at37 = 0;
-        break;
-    case 5:
-        itemSaveGame6.at37 = 0;
-        break;
-    case 6:
-        itemSaveGame7.at37 = 0;
-        break;
-    case 7:
-        itemSaveGame8.at37 = 0;
-        break;
-    case 8:
-        itemSaveGame9.at37 = 0;
-        break;
-    case 9:
-        itemSaveGame10.at37 = 0;
-        break;
-    default:
-        break;
+        extern CGameMenuItemQAV itemBloodQAV;
+        menu.Add(&title, false);
+        menu.Add(&text, false);
+        menu.Add(this, true);
+        menu.Add(&itemBloodQAV, false);
     }
+
+    void Ask(const char *action, int slot)
+    {
+        Bsnprintf(question, sizeof(question), "%s \"%s\"?", action, strRestoreGameStrings[slot]);
+        gGameMenuMgr.Push(&menu, -1);
+    }
+};
+
+class DeleteSavePrompt : public SavePrompt
+{
+public:
+    int slot;
+    DeleteSavePrompt() : SavePrompt("DELETE") {}
+
+    bool Event(CGameMenuEvent &event) override
+    {
+        if (event.at0 == kMenuEventKey && event.at2 == sc_Y)
+        {
+            if (!DeleteSaveSlot(slot))
+                viewSetMessage("Could not delete saved game");
+            else if (slot == kQuickSaveSlot)
+            {
+                itemLoadGameQuick.bEnable = 0;
+                menuLoadGame.SetFocusItem(&itemLoadGame1);
+            }
+            else
+                UpdateSaveGameItemText(slot, true);
+            return true;
+        }
+        return event.at0 == kMenuEventEscape || (event.at0 == kMenuEventKey && event.at2 == sc_N);
+    }
+};
+
+void ConfirmDeleteSave(int slot)
+{
+    if ((unsigned)slot >= kSaveSlotCount || !gSaveGameOptions[slot].zLevelName[0])
+        return;
+
+    static DeleteSavePrompt prompt;
+    prompt.slot = slot;
+    prompt.Ask("Delete", slot);
 }
 
 static void SaveSlot(int slot, char const *name)
@@ -2774,10 +2805,10 @@ static void SaveSlot(int slot, char const *name)
     Bstrncpyz(gGameOptions.szUserGameName, name, sizeof(gGameOptions.szUserGameName));
     Bstrncpyz(gGameOptions.szSaveGameName, path, sizeof(gGameOptions.szSaveGameName));
     gGameOptions.nSaveGameSlot = slot;
+    CaptureSavePreview(slot);
     viewLoadingScreen(gMenuPicnum, "Saving", "Saving Your Game", name);
     videoNextPage();
     LoadSave::SaveGame(path);
-    gGameOptions.picEntry = gSavedOffset;
     gSaveGameOptions[slot] = gGameOptions;
     UpdateSavedInfo(slot);
     if (slot == kQuickSaveSlot)
