@@ -1979,7 +1979,9 @@ static void G_BonusCutscenes(void)
             videoNextPage();
             if (ud.lockout == 0)
             {
-                Anim_Play("turdmov.anm");
+                // TURD66.ANM is an empty placeholder for the base game sequence.
+                if (!RR66)
+                    Anim_Play("turdmov.anm");
                 I_ClearAllInput();
                 videoClearScreen(0L);
                 videoNextPage();
@@ -2004,7 +2006,7 @@ static void G_BonusCutscenes(void)
             videoNextPage();
             if (ud.lockout == 0)
             {
-                Anim_Play("rr_outro.anm");
+                Anim_Play(RR66 ? "end66.anm" : "rr_outro.anm");
                 I_ClearAllInput();
                 videoClearScreen(0L);
                 videoNextPage();

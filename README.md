@@ -78,6 +78,7 @@ A port of several BUILD Engine games derived from the Duke Nukem 3D codebase, ba
 
 * Duke Nukem 3D: Atomic Edition
 * Redneck Rampage
+* Redneck Rampage: Suckin' Grits on Route 66
 * Redneck Rampage: Rides Again
 * Duke Nukem 64
 * NAM/NAPALM
@@ -92,6 +93,12 @@ A port of several BUILD Engine games derived from the Duke Nukem 3D codebase, ba
     * NAM: NAM.GRP, NAM.RTS, CON files
     * World War II GI: WW2GI.GRP, WW2GI.RTS, CON files
 3. Launch Rednukem
+
+### Route 66
+
+Keep the original Redneck Rampage installation intact, including `REDNECK.GRP`, the expansion's `*66.CON`, `*66.ART` and `*66.ANM` files, and the `ROUTE66` map directory. Select **Redneck Rampage: Route 66** (`GAME66.CON`) in the launcher. No files need to be renamed.
+
+If the installation is outside the search paths, run `rednukem -setup -j "path/to/Redneck"`. To start the expansion directly, use `rednukem -nosetup -gamegrp GAME66.CON` with the same `-j` option if needed.
 
 ## Building from source
 See: https://wiki.eduke32.com/wiki/Main_Page

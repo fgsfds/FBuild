@@ -35,6 +35,7 @@ extern int g_useCwd;
 #define GAMEFLAG_RRRA       0x00000080
 #define GAMEFLAG_DEER       0x00000100
 #define GAMEFLAG_REALITY    0x00000200
+#define GAMEFLAG_RR66       0x00000400
 //#define GAMEFLAG_DUKEBETA   0x00000060 // includes 0x20 since it's a shareware beta
 //#define GAMEFLAG_FURY       0x00000080
 //#define GAMEFLAG_STANDALONE 0x00000100
@@ -48,6 +49,7 @@ extern int     g_addonNum;
 #define DUKE                (g_gameType & GAMEFLAG_DUKE)
 #define RR                  (g_gameType & GAMEFLAG_RR)
 #define RRRA                (g_gameType & GAMEFLAG_RRRA)
+#define RR66                (g_gameType & GAMEFLAG_RR66)
 #define NAM                 (g_gameType & GAMEFLAG_NAM)
 #define NAPALM              (g_gameType & GAMEFLAG_NAPALM)
 #define WW2GI               (g_gameType & GAMEFLAG_WW2GI)
