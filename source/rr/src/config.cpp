@@ -1075,9 +1075,15 @@ static void CONFIG_GetMD4EntryName(char m[], uint8_t const * const md4)
             B_BIG32(B_UNBUF32(&md4[8])), B_BIG32(B_UNBUF32(&md4[12])));
 }
 
+static bool CONFIG_HaveMapID(uint8_t const *mapmd4)
+{
+    static const uint8_t empty[16] = {};
+    return Bmemcmp(mapmd4, empty, sizeof(empty)) != 0;
+}
+
 int32_t CONFIG_GetMapBestTime(char const * const mapname, uint8_t const * const mapmd4)
 {
-    if (!ud.config.setupread || ud.config.scripthandle < 0)
+    if (!ud.config.setupread || ud.config.scripthandle < 0 || !CONFIG_HaveMapID(mapmd4))
         return -1;
 
     char m[37];
@@ -1089,13 +1095,15 @@ int32_t CONFIG_GetMapBestTime(char const * const mapname, uint8_t const * const 
         // fall back to map filenames
         char m2[BMAX_PATH];
         char const * const p = CONFIG_GetMapEntryName(m2, mapname);
-        SCRIPT_GetNumber(ud.config.scripthandle, "MapTimes", p, &t);
+        if (SCRIPT_GetNumber(ud.config.scripthandle, "MapTimes", p, &t))
+            return -1;
     }
-    return t;
+    return t > 0 ? t : -1;
 }
 
 int32_t CONFIG_SetMapBestTime(uint8_t const * const mapmd4, int32_t const tm)
 {
+    if (!CONFIG_HaveMapID(mapmd4)) return -1;
     if (ud.config.scripthandle < 0) ud.config.scripthandle = SCRIPT_Init(g_setupFileName);
     if (ud.config.scripthandle < 0) return -1;
 

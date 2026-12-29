@@ -22,6 +22,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 #include "duke3d.h"
 #include "savedir.h"
+#include "md4.h"
 #include "premap.h"
 #include "prlights.h"
 #include "savegame.h"
@@ -368,6 +369,41 @@ static void sv_postudload();
 static int different_user_map;
 
 // XXX: keyboard input 'blocked' after load fail? (at least ESC?)
+// Snapshots contain the level geometry, but the best time belongs to the
+// original map file and may have improved since the save was made.
+static void G_RestoreMapBestTime(int mapIdx)
+{
+    ud.playerbest = -1;
+    Bmemset(g_loadedMapHack.md4, 0, sizeof(g_loadedMapHack.md4));
+    char const *filename = RR && g_lastLevel ? "endgame.map" :
+                           !VOLUMEONE && Menu_HaveUserMap() ? boardfilename : g_mapInfo[mapIdx].filename;
+    if (REALITY || !filename || !filename[0])
+        return;
+
+    auto const file = kopen4load(filename, VOLUMEONE);
+    if (file == buildvfs_kfd_invalid)
+        return;
+
+    MD4_CTX context;
+    md4init(&context);
+    int remaining = kfilelength(file);
+    uint8_t buffer[16384];
+    while (remaining > 0)
+    {
+        int const size = min(remaining, (int)sizeof(buffer));
+        if (kread(file, buffer, size) != size)
+            break;
+        md4block(&context, buffer, size);
+        remaining -= size;
+        if (!remaining)
+        {
+            md4finish(g_loadedMapHack.md4, &context);
+            ud.playerbest = CONFIG_GetMapBestTime(filename, g_loadedMapHack.md4);
+        }
+    }
+    kclose(file);
+}
+
 int32_t G_LoadPlayer(savebrief_t & sv)
 {
     int const fil = G_OpenSave(sv.path);
@@ -447,6 +483,9 @@ int32_t G_LoadPlayer(savebrief_t & sv)
         Bsprintf(tempbuf, "Loading save game file \"%s\" failed (code %d), cannot recover.", sv.path, status);
         G_GameExit(tempbuf);
     }
+
+    else
+        G_RestoreMapBestTime(mapIdx);
 
     sv_postudload();  // ud.m_XXX = ud.XXX
     kclose(fil);
