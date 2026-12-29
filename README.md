@@ -60,6 +60,8 @@ If you have a digital copy of PowerSlave (DOS Classic Edition) installed, such a
 
 4. Launch PCExhumed.
 
+Each new key, mouse or controller press skips one startup sequence. You can skip either logo, the intro movie or the skull independently.
+
 ### Notes
 Demo playback is not yet working.
 

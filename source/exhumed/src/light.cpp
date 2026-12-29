@@ -356,7 +356,7 @@ void FadeToWhite()
     }
 }
 
-void FadeOut(int bFadeMusic)
+void FadeOut(int bFadeMusic, bool (*cancel)())
 {
     if (bFadeMusic) {
         StartfadeCDaudio();
@@ -372,6 +372,9 @@ void FadeOut(int bFadeMusic)
 #endif
     for (int i = 64; i > 0; i--)
     {
+        if (cancel && cancel())
+            break;
+
         int v4 = 0;
         palette_t *pPal = curpalettefaded;
 
@@ -488,7 +491,7 @@ int DoFadeIn()
     return v2;
 }
 
-void FadeIn()
+void FadeIn(bool (*cancel)())
 {
 #ifdef USE_OPENGL
     if (videoGetRenderMode() >= REND_POLYMOST)
@@ -510,7 +513,7 @@ void FadeIn()
 
         // need to page flip in each iteration of the loop for non DOS version
         videoNextPage();
-    } while (val);
+    } while (val && !(cancel && cancel()));
 }
 
 void FixPalette()

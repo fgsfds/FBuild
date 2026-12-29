@@ -176,11 +176,11 @@ void ClearAllKeys()
     KB_FlushKeyboardQueue();
 }
 
-void WaitNoKey(int nSecs, void (*pFunc) (void))
+void WaitForIntro(int nSecs, void (*pFunc) (void))
 {
     int nTotalTime = (kTimerTicks * nSecs) + (int)totalclock;
 
-    while (nTotalTime > (int)totalclock)
+    while (nTotalTime > (int)totalclock && !IntroSkipRequested())
     {
         HandleAsync();
         if (pFunc) {
