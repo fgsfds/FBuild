@@ -23,6 +23,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include <stdio.h>
 #include "build.h"
 #include "compat.h"
+#include "savedir.h"
 #include "crc32.h"
 #include "lz4.h"
 #include "mmulti.h"
@@ -160,7 +161,7 @@ void LoadSave::LoadGame(char *pzFile)
         memset(qsector_filler,0,sizeof(qsector_filler[0])*kMaxSectors);
         automapping = 1;
     }
-    hLFile = kopen4load(pzFile, 0);
+    hLFile = g_saveDir[0] ? kopen4loadlocal(pzFile) : kopen4load(pzFile, 0);
     if (hLFile == -1)
         ThrowError("Error loading save file.");
     LoadSave *rover = head.next;
@@ -572,14 +573,15 @@ void LoadSavedInfo(void)
 {
     int const bakpathsearchmode = pathsearchmode;
     pathsearchmode = 1;
-    auto pList = klistpath(buildvfs_has_moddir() ? g_modDir : "./", "game*.sav", BUILDVFS_FIND_FILE);
+    char const *dir = g_saveDir[0] ? g_saveDir : (buildvfs_has_moddir() ? g_modDir : "./");
+    auto pList = klistpath(dir, "game*.sav", BUILDVFS_FIND_FILE);
     int nCount = 0;
     for (auto pIterator = pList; pIterator != NULL && nCount < 10; pIterator = pIterator->next, nCount++)
     {
         uint32_t uINICRC = 0;
-        int hFile = kopen4loadfrommod(pIterator->name, 0);
+        int hFile = G_OpenSave(pIterator->name);
         if (hFile == -1)
-            ThrowError("Error loading save file header.");
+            continue;
         int id = 0;
         short version = 0;
         if ((uint32_t)kread(hFile, &id, sizeof(id)) != sizeof(id))

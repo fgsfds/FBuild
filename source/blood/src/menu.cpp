@@ -21,6 +21,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 //-------------------------------------------------------------------------
 #include "compat.h"
+#include "savedir.h"
 #include "mmulti.h"
 #include "common_game.h"
 #include "fx_man.h"
@@ -2751,6 +2752,15 @@ static void UpdateSaveGameItemText(int nSlot)
     }
 }
 
+static bool GetSavePath(char (&path)[BMAX_PATH], int slot)
+{
+    char name[16];
+    if ((unsigned)slot >= 10)
+        return false;
+    Bsnprintf(name, sizeof(name), "game00%02d.sav", slot);
+    return G_SavePath(path, name) >= 0;
+}
+
 short gQuickLoadSlot = -1;
 short gQuickSaveSlot = -1;
 
@@ -2765,7 +2775,7 @@ void SaveGame(CGameMenuItemZEditBitmap *pItem, CGameMenuEvent *event)
         gGameMenuMgr.Deactivate();
         return;
     }
-    if (G_ModDirSnprintf(strSaveGameName, BMAX_PATH, "game00%02d.sav", nSlot))
+    if (!GetSavePath(strSaveGameName, nSlot))
         return;
     memset(gGameOptions.szUserGameName, 0, sizeof(gGameOptions.szSaveGameName));
     strcpy(gGameOptions.szUserGameName, strRestoreGameStrings[nSlot]);
@@ -2796,7 +2806,7 @@ void QuickSaveGame(void)
         gGameMenuMgr.Deactivate();
         return;
     }*/
-    if (G_ModDirSnprintf(strSaveGameName, BMAX_PATH, "game00%02d.sav", gQuickSaveSlot))
+    if (!GetSavePath(strSaveGameName, gQuickSaveSlot))
         return;
     memset(gGameOptions.szUserGameName, 0, sizeof(gGameOptions.szSaveGameName));
     strcpy(gGameOptions.szUserGameName, strRestoreGameStrings[gQuickSaveSlot]);
@@ -2822,11 +2832,11 @@ void LoadGame(CGameMenuItemZEditBitmap *pItem, CGameMenuEvent *event)
     int nSlot = pItem->at28;
     if (gGameOptions.nGameType != kGameTypeSinglePlayer)
         return;
-    if (G_ModDirSnprintf(strLoadGameName, BMAX_PATH, "game00%02d.sav", nSlot))
+    if (!GetSavePath(strLoadGameName, nSlot))
         return;
     int const bakpathsearchmode = pathsearchmode;
     pathsearchmode = 1;
-    if (!testkopen(strLoadGameName, 0))
+    if (g_saveDir[0] ? !buildvfs_exists(strLoadGameName) : !testkopen(strLoadGameName, 0))
     {
         pathsearchmode = bakpathsearchmode;
         return;
@@ -2844,11 +2854,11 @@ void QuickLoadGame(void)
     char strLoadGameName[BMAX_PATH];
     if (gGameOptions.nGameType != kGameTypeSinglePlayer)
         return;
-    if (G_ModDirSnprintf(strLoadGameName, BMAX_PATH, "game00%02d.sav", gQuickLoadSlot))
+    if (!GetSavePath(strLoadGameName, gQuickLoadSlot))
         return;
     int const bakpathsearchmode = pathsearchmode;
     pathsearchmode = 1;
-    if (!testkopen(strLoadGameName, 0))
+    if (g_saveDir[0] ? !buildvfs_exists(strLoadGameName) : !testkopen(strLoadGameName, 0))
     {
         pathsearchmode = bakpathsearchmode;
         return;

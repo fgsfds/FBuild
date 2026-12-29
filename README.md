@@ -104,6 +104,14 @@ Keep the original Redneck Rampage installation intact, including `REDNECK.GRP`, 
 
 If the installation is outside the search paths, run `rednukem -setup -j "path/to/Redneck"`. To start the expansion directly, use `rednukem -nosetup -gamegrp GAME66.CON` with the same `-j` option if needed.
 
+## Launching from a frontend
+
+NBlood, Rednukem and PCExhumed accept `-nosetup` on the first run. Use `-quick` to skip the intro and add `-nodemo` in NBlood or Rednukem to suppress automatic demos. Rednukem still accepts an explicit `-d DEMO1.DMO`. Use `-game_dir "path/to/mod"` for a folder campaign and `-j "path/to/game"` for game data.
+
+Use `-savedir "path/to/saves"` to keep a campaign's saves separate from the game files. Relative paths start in the launch directory. The port can create the final directory if its parent exists. Existing saves stay in their original locations. Without this option the port uses its normal save location.
+
+For example, launch Route 66 with `rednukem -nosetup -quick -nodemo -gamegrp GAME66.CON -savedir "Route 66 saves"`. To return to the original game, select `-gamegrp REDNECK.GRP` with the original game's `-j` path and a different save directory. Use `-usecwd` to disable automatic installation discovery when providing all data paths explicitly.
+
 ## Building from source
 See: https://wiki.eduke32.com/wiki/Main_Page
 

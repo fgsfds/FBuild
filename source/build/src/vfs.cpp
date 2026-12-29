@@ -13,6 +13,7 @@
 #include "osd.h"
 #include "pragmas.h"
 #include "vfs.h"
+#include "savedir.h"
 #include "cache1d.h"
 
 #ifdef __cplusplus
@@ -887,6 +888,52 @@ buildvfs_kfd kopen4load(const char *filename, char searchfirst)
 }
 
 char g_modDir[BMAX_PATH] = "/";
+char g_saveDir[BMAX_PATH] = {};
+
+bool G_SetSaveDir(char const *dir)
+{
+    if (!dir || !dir[0] || dir[0] == '-')
+        return false;
+
+    // Resolve before the profile switch so relative paths use the caller's cwd.
+    char cwd[BMAX_PATH], path[BMAX_PATH];
+    if (buildvfs_is_absolute(dir))
+    {
+        if (Bstrlen(dir) >= sizeof(path))
+            return false;
+        Bstrcpy(path, dir);
+    }
+    else if (!buildvfs_getcwd(cwd, sizeof(cwd)) ||
+             (unsigned)Bsnprintf(path, sizeof(path), "%s/%s", cwd, dir) >= sizeof(path))
+        return false;
+
+    // Reserve room for the longest generated filename and temporary suffix.
+    if (Bstrlen(path) + sizeof("/game0000.sav_tmp") > sizeof(path) ||
+        (!buildvfs_isdir(path) && buildvfs_mkdir(path, S_IRWXU) != 0) || access(path, 2) != 0)
+        return false;
+
+    Bstrcpy(g_saveDir, path);
+    LOG_F(INFO, "Using save directory %s", g_saveDir);
+    return true;
+}
+
+int G_SavePath(char (&path)[BMAX_PATH], char const *name)
+{
+    char const *dir = g_saveDir[0] ? g_saveDir : (buildvfs_has_moddir() ? g_modDir : nullptr);
+    if (g_saveDir[0] && (Bstrchr(name, '/') || Bstrchr(name, '\\') || Bstrchr(name, ':')))
+        return -1;
+    int const length = dir ? Bsnprintf(path, sizeof(path), "%s/%s", dir, name)
+                           : Bsnprintf(path, sizeof(path), "%s", name);
+    return (unsigned)length < sizeof(path) ? length : -1;
+}
+
+buildvfs_kfd G_OpenSave(char const *name)
+{
+    if (!g_saveDir[0])
+        return kopen4loadfrommod(name, 0);
+    char path[BMAX_PATH];
+    return G_SavePath(path, name) < 0 ? buildvfs_kfd_invalid : kopen4loadlocal(path);
+}
 
 void buildvfs_add_moddir(char const *root)
 {

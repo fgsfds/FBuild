@@ -23,6 +23,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "build.h"
 #include "mmulti.h"
 #include "compat.h"
+#include "savedir.h"
 #include "renderlayer.h"
 #include "vfs.h"
 #include "fx_man.h"
@@ -1258,6 +1259,7 @@ SWITCH switches[] = {
     { "conf", 43, 1 },
     { "noconsole", 43, 0 },
     { "s", 44, 1 },
+    { "savedir", 45, 1 },
     { NULL, 0, 0 }
 };
 
@@ -1272,6 +1274,7 @@ void PrintHelp(void)
         "-cachesize #\tSet cache size in kB\n"
         "-cfg [file.cfg]\tUse an alternate configuration file\n"
         "-client [host]\tConnect to a multiplayer game\n"
+        "-savedir [dir]\tStore saved games in a separate directory\n"
         "-game_dir [dir]\tSpecify game data directory\n"
         "-g [file.grp]\tLoad additional game data\n"
         "-h [file.def]\tLoad an alternate definitions file\n"
@@ -1570,6 +1573,10 @@ void ParseOptions(void)
             G_AddPath(OptArgv[0]);
             break;
         case 43: // conf, noconsole
+            break;
+        case 45:
+            if (OptArgc < 1 || !G_SetSaveDir(OptArgv[0]))
+                ThrowError("Invalid or inaccessible -savedir directory");
             break;
         case 44:
             if (OptArgc < 1)
