@@ -528,6 +528,41 @@ void Paths_ParseSteamLibraryVDF(const char *fn, PathsParseFunc func)
     Steam_VisitLibraries(fn, [func](const char *path) { func(path); return false; });
 }
 
+#if defined __linux__ || defined EDUKE32_BSD
+void Paths_FindSteamLibraries(const char *home, PathsParseFunc func)
+{
+    if (!home || !*home)
+        return;
+
+    // A native install and its compatibility symlinks often refer to the same directory.
+    struct Bstat seen[6];
+    int count = 0;
+    auto scan = [&](const char *base, const char *suffix)
+    {
+        char root[BMAX_PATH], vdf[BMAX_PATH];
+        struct Bstat st;
+        if (!base || base[0] != '/' ||
+            (unsigned)Bsnprintf(root, sizeof(root), "%s/%s", base, suffix) >= sizeof(root) ||
+            Bstat(root, &st) != 0 || !S_ISDIR(st.st_mode))
+            return;
+        for (int i = 0; i < count; ++i)
+            if (seen[i].st_dev == st.st_dev && seen[i].st_ino == st.st_ino)
+                return;
+        seen[count++] = st;
+        func(root);
+        if ((unsigned)Bsnprintf(vdf, sizeof(vdf), "%s/steamapps/libraryfolders.vdf", root) < sizeof(vdf))
+            Paths_ParseSteamLibraryVDF(vdf, func);
+    };
+
+    scan(home, ".steam/steam");
+    scan(home, ".local/share/Steam");
+    scan(getenv("XDG_DATA_HOME"), "Steam");
+    scan(home, ".var/app/com.valvesoftware.Steam/.steam/steam");
+    scan(home, ".var/app/com.valvesoftware.Steam/.local/share/Steam");
+    scan(home, "snap/steam/common/.local/share/Steam");
+}
+#endif
+
 SteamInstall::SteamInstall(int appId, const char *library, const char *legacyName, const char *marker)
 {
     auto accept = [&](const char *root)
@@ -537,7 +572,7 @@ SteamInstall::SteamInstall(int appId, const char *library, const char *legacyNam
 
         char check[BMAX_PATH];
         if ((unsigned)Bsnprintf(check, sizeof(check), "%s/%s", root, marker) >= sizeof(check)
-            || !buildvfs_exists(check))
+            || !buildvfs_resolve_path(check))
             return false;
 
         Bstrcpy(path, root);
@@ -598,7 +633,7 @@ bool SteamInstall::add(const char *suffix, int user) const
 {
     char dir[BMAX_PATH];
     return path[0] && (unsigned)Bsnprintf(dir, sizeof(dir), "%s%s", path, suffix) < sizeof(dir)
-        && addsearchpath_user(dir, user) == 0;
+        && buildvfs_resolve_path(dir) && addsearchpath_user(dir, user) == 0;
 }
 
 void Paths_ParseXDGDesktopFile(const char * fn, PathsParseFunc func)

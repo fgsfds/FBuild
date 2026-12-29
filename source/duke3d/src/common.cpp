@@ -600,18 +600,7 @@ void G_AddSearchPaths(void)
     const char *xdg_config_path = getenv("XDG_CONFIG_HOME");
 
     // Steam
-    Bsnprintf(buf, sizeof(buf), "%s/.steam/steam", homepath);
-    Duke_AddSteamPaths(buf);
-
-    Bsnprintf(buf, sizeof(buf), "%s/.steam/steam/steamapps/libraryfolders.vdf", homepath);
-    Paths_ParseSteamLibraryVDF(buf, Duke_AddSteamPaths);
-
-    // Steam Flatpak
-    Bsnprintf(buf, sizeof(buf), "%s/.var/app/com.valvesoftware.Steam/.steam/steam", homepath);
-    Duke_AddSteamPaths(buf);
-
-    Bsnprintf(buf, sizeof(buf), "%s/.var/app/com.valvesoftware.Steam/.steam/steam/steamapps/libraryfolders.vdf", homepath);
-    Paths_ParseSteamLibraryVDF(buf, Duke_AddSteamPaths);
+    Paths_FindSteamLibraries(homepath, Duke_AddSteamPaths);
 
     // Duke Nukem 3D: Atomic Edition - GOG.com
     Bsnprintf(buf, sizeof(buf), "%s/GOG Games/Duke Nukem 3D Atomic Edition", homepath);
