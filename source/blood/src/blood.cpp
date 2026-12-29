@@ -1367,7 +1367,9 @@ void ParseOptions(void)
         case 2:
             if (OptArgc < 1)
                 ThrowError("Missing argument");
-            strcpy(gUserMapFilename, OptArgv[0]);
+            if (Bstrlen(OptArgv[0]) >= sizeof(gUserMapFilename))
+                ThrowError("Path too long: %s", OptArgv[0]);
+            Bstrcpy(gUserMapFilename, OptArgv[0]);
             bAddUserMap = 1;
             bNoDemo = 1;
             break;
@@ -1452,7 +1454,9 @@ void ParseOptions(void)
         case 9:
             if (OptArgc < 1)
                 ThrowError("Missing argument");
-            strcpy(SetupFilename, OptArgv[0]);
+            if (Bstrlen(OptArgv[0]) >= sizeof(SetupFilename))
+                ThrowError("Path too long: %s", OptArgv[0]);
+            Bstrcpy(SetupFilename, OptArgv[0]);
             break;
         case 10:
             if (OptArgc < 1)
@@ -1463,12 +1467,14 @@ void ParseOptions(void)
             break;
         case -2:
         {
-            const char *k = strrchr(OptFull, '.');
+            const char *k = PathExtension(OptFull);
             if (k)
             {
                 if (!Bstrcasecmp(k, ".map"))
                 {
-                    strcpy(gUserMapFilename, OptFull);
+                    if (Bstrlen(OptFull) >= sizeof(gUserMapFilename))
+                        ThrowError("Path too long: %s", OptFull);
+                    Bstrcpy(gUserMapFilename, OptFull);
                     bAddUserMap = 1;
                     bNoDemo = 1;
                 }
@@ -1486,7 +1492,9 @@ void ParseOptions(void)
             }
             else
             {
-                strcpy(gUserMapFilename, OptFull);
+                if (Bstrlen(OptFull) >= sizeof(gUserMapFilename))
+                    ThrowError("Path too long: %s", OptFull);
+                Bstrcpy(gUserMapFilename, OptFull);
                 bAddUserMap = 1;
                 bNoDemo = 1;
             }
