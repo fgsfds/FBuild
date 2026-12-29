@@ -11236,6 +11236,49 @@ int32_t AutoAlignWalls(int32_t w0, uint32_t flags, int32_t nrecurs)
     return numaligned;
 }
 
+// Return the encoded length without a terminator. A null destination measures
+// the same argument so callers can allocate exactly once.
+size_t testplay_quote_arg(char *dest, const char *arg)
+{
+    size_t len = 0;
+    auto put = [&](char c) { if (dest) dest[len] = c; ++len; };
+#ifdef _WIN32
+    // CreateProcess passes a command line to the C runtime. Backslashes before
+    // a quote (including the closing quote) need to be doubled.
+    put('"');
+    while (*arg)
+    {
+        size_t slashes = strspn(arg, "\\");
+        arg += slashes;
+        if (!*arg || *arg == '"')
+            slashes *= 2;
+        for (size_t i = 0; i < slashes; ++i)
+            put('\\');
+        if (!*arg)
+            break;
+        if (*arg == '"')
+            put('\\');
+        put(*arg++);
+    }
+    put('"');
+#else
+    // system() uses /bin/sh. Only an apostrophe needs escaping inside single quotes.
+    put('\'');
+    for (; *arg; ++arg)
+    {
+        if (*arg == '\'')
+        {
+            put('\'');
+            put('\\');
+            put('\'');
+        }
+        put(*arg);
+    }
+    put('\'');
+#endif
+    return len;
+}
+
 #define PLAYTEST_MAPNAME "autosave_playtest.map"
 
 void test_map(int32_t mode)
@@ -11257,7 +11300,6 @@ void test_map(int32_t mode)
     {
         char const *param = " -map " PLAYTEST_MAPNAME " -noinstancechecking";
         char current_cwd[BMAX_PATH];
-        int32_t slen = 0;
         buildvfs_FILE fp;
 
         if ((program_origcwd[0] == '\0') || !buildvfs_getcwd(current_cwd, BMAX_PATH))
@@ -11277,9 +11319,16 @@ void test_map(int32_t mode)
 #endif
             if (lastslash)
             {
-                slen = lastslash-mapster32_fullpath+1;
-                Bstrncpy(game_executable, mapster32_fullpath, slen);
-                Bstrncpy(game_executable+slen, DefaultGameExec, sizeof(game_executable)-slen);
+                size_t const prefix = lastslash - mapster32_fullpath + 1;
+                if (prefix + Bstrlen(DefaultGameExec) >= sizeof(game_executable))
+                {
+                    if (current_cwd[0])
+                        buildvfs_chdir(current_cwd);
+                    message("Game executable path is too long!");
+                    return;
+                }
+                Bmemcpy(game_executable, mapster32_fullpath, prefix);
+                Bstrcpy(game_executable + prefix, DefaultGameExec);
             }
             else
                 Bstrncpyz(game_executable, DefaultGameLocalExec, sizeof(game_executable));
@@ -11288,15 +11337,11 @@ void test_map(int32_t mode)
         if (current_cwd[0] != '\0') // Temporarily changing back,
             buildvfs_chdir(current_cwd);     // after checking if file exists.
 
-        if (testplay_addparam)
-            slen = Bstrlen(testplay_addparam);
-
-        // Considering the NULL character, quatation marks
-        // and a possible extra space not in testplay_addparam,
-        // the length should be Bstrlen(game_executable)+Bstrlen(param)+(slen+1)+2+1.
-
-        char *fullparam = (char *)Xmalloc(Bstrlen(game_executable)+Bstrlen(param)+slen+8);
-        Bsprintf(fullparam,"\"%s\"",game_executable);
+        size_t const exeLength = testplay_quote_arg(nullptr, game_executable);
+        size_t const extra = testplay_addparam ? Bstrlen(testplay_addparam) + 1 : 0;
+        char *fullparam = (char *)Xmalloc(exeLength + extra + Bstrlen(param) + sizeof(" &"));
+        testplay_quote_arg(fullparam, game_executable);
+        fullparam[exeLength] = 0;
 
         if (testplay_addparam)
         {
