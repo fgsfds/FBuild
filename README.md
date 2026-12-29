@@ -64,7 +64,7 @@ If you have a digital copy of PowerSlave (DOS Classic Edition) installed, such a
 Demo playback is not yet working.
 
 ### Adjusting settings
-We are currently working on fancy new menus for the game. In the meantime, you can edit the settings.cfg file in the game directory that's created on first run.
+Open **Options** from the title or pause menu to change video, sound, keyboard, mouse and controller settings. Select **Apply Changes** to try a new video mode. The old mode returns if you do not confirm.
 
 To invert the mouse, add the line 'in_mouseflip 0' to settings.cfg.
 To change the FOV, add a new line to settings.cfg, e.g. 'fov "120"' where 120 is the desired FOV value between 60 and 140.

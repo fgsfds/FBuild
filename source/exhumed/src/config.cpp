@@ -398,7 +398,8 @@ void CONFIG_SetDefaultKeys(const char (*keyptr)[kMaxGameFuncLen], bool lazy/*=fa
     if (!lazy)
     {
         Bmemset(KeyboardKeys, 0xff, sizeof(KeyboardKeys));
-        CONTROL_ClearAllBinds();
+        for (int i = 0; i < MAXBOUNDKEYS; ++i)
+            CONTROL_FreeKeyBind(i);
     }
 
     for (int i=0; i < ARRAY_SSIZE(gamefunctions); ++i)
@@ -930,7 +931,7 @@ void CONFIG_WriteSetup(uint32_t flags)
 //    SCRIPT_PutNumber(ud.config.scripthandle, "Updates", "LastUpdateCheck", ud.config.LastUpdateCheck, FALSE, FALSE);
 //#endif
 
-    if (gSetup.usemouse)
+    // Preserve button and axis edits even when the device is disabled.
     {
         for (int i=0; i<MAXMOUSEBUTTONS; i++)
         {
@@ -965,7 +966,6 @@ void CONFIG_WriteSetup(uint32_t flags)
         }
     }
 
-    if (gSetup.usejoystick)
     {
         for (int dummy=0; dummy<MAXJOYBUTTONSANDHATS; dummy++)
         {
