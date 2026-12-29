@@ -2774,10 +2774,10 @@ static void SaveSlot(int slot, char const *name)
     Bstrncpyz(gGameOptions.szUserGameName, name, sizeof(gGameOptions.szUserGameName));
     Bstrncpyz(gGameOptions.szSaveGameName, path, sizeof(gGameOptions.szSaveGameName));
     gGameOptions.nSaveGameSlot = slot;
+    CaptureSavePreview(slot);
     viewLoadingScreen(gMenuPicnum, "Saving", "Saving Your Game", name);
     videoNextPage();
     LoadSave::SaveGame(path);
-    gGameOptions.picEntry = gSavedOffset;
     gSaveGameOptions[slot] = gGameOptions;
     UpdateSavedInfo(slot);
     if (slot == kQuickSaveSlot)

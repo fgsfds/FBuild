@@ -22,6 +22,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 //-------------------------------------------------------------------------
 #include <stdio.h>
 #include "build.h"
+#include "colmatch.h"
 #include "compat.h"
 #include "savedir.h"
 #include "crc32.h"
@@ -54,7 +55,118 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 GAMEOPTIONS gSaveGameOptions[kSaveSlotCount];
 char *gSaveGamePic[kSaveSlotCount];
-unsigned int gSavedOffset = 0;
+
+// Append a tagged, palette-indexed image after the original save stream. The
+// game-state reader stops before this optional block, including on older builds.
+static constexpr int kPreviewWidth = 320, kPreviewHeight = 200;
+static constexpr int kPreviewSize = kPreviewWidth * kPreviewHeight;
+static constexpr char kPreviewTag[] = "NBPREV01";
+static int previewSlot = -1;
+
+static char *GetPreviewBuffer(int slot)
+{
+    if (!gSaveGamePic[slot])
+        gSaveGamePic[slot] = (char *)Resource::Alloc(kPreviewSize);
+    return gSaveGamePic[slot];
+}
+
+void CaptureSavePreview(int slot)
+{
+    previewSlot = -1;
+    // Center a 4:3 view, accounting for the non-square pixels of a 320x200 tile.
+    int const width = min(xdim, ydim * 4 / 3);
+    int const height = min(ydim, xdim * 3 / 4);
+    int const left = (xdim - width) / 2, top = (ydim - height) / 2;
+    videoBeginDrawing();
+#ifdef USE_OPENGL
+    palette_t *frame = nullptr;
+    if (videoGetRenderMode() >= REND_POLYMOST)
+    {
+        frame = (palette_t *)Xmalloc(sizeof(palette_t) * width * height);
+        glReadPixels(left, top, width, height, GL_RGBA, GL_UNSIGNED_BYTE, frame);
+    }
+    else
+#endif
+    if (!frameplace)
+    {
+        videoEndDrawing();
+        if (gSaveGamePic[slot])
+            Resource::Free(gSaveGamePic[slot]);
+        gSaveGamePic[slot] = nullptr;
+        return;
+    }
+
+    char *dest = GetPreviewBuffer(slot);
+    for (int y = 0; y < kPreviewHeight; ++y)
+    {
+        int const row = y * height / kPreviewHeight;
+        for (int x = 0; x < kPreviewWidth; ++x)
+        {
+            int const col = x * width / kPreviewWidth;
+#ifdef USE_OPENGL
+            if (frame)
+            {
+                auto const &pixel = frame[(height-1-row)*width + col];
+                *dest++ = paletteGetClosestColor(pixel.r, pixel.g, pixel.b);
+                continue;
+            }
+#endif
+            *dest++ = ((char const *)frameplace)[(top+row)*bytesperline + left+col];
+        }
+    }
+#ifdef USE_OPENGL
+    if (frame)
+        Xfree(frame);
+#endif
+    videoEndDrawing();
+}
+
+static void ReadSavePreview(buildvfs_kfd file, int slot)
+{
+    char tag[sizeof(kPreviewTag)-1];
+    int const offset = kfilelength(file) - kPreviewSize - (int)sizeof(tag);
+    if (offset < 0 || klseek(file, offset, SEEK_SET) < 0 ||
+        kread(file, tag, sizeof(tag)) != sizeof(tag) || Bmemcmp(tag, kPreviewTag, sizeof(tag)))
+        return;
+    if (kread(file, GetPreviewBuffer(slot), kPreviewSize) != kPreviewSize)
+    {
+        Resource::Free(gSaveGamePic[slot]);
+        gSaveGamePic[slot] = nullptr;
+    }
+}
+
+int GetSavePreviewTile(int slot)
+{
+    if (!gSaveGamePic[slot])
+        return -1;
+
+    // As in Duke, draw the row-major image as a rotated Build tile.
+    constexpr int tile = MAXTILES-3;
+    if (previewSlot != slot || !waloff[tile])
+    {
+        // Frame the preview in the display tile only, keeping the saved image intact.
+        constexpr int border = 3, stride = kPreviewWidth + border*2;
+        if (!waloff[tile])
+            tileCreate(tile, kPreviewHeight + border*2, stride);
+        auto *pixels = (char *)waloff[tile];
+        int const black = paletteGetClosestColor(0, 0, 0);
+        int const edge = paletteGetClosestColor(100, 94, 90);
+        Bmemset(pixels, black, stride * (kPreviewHeight + border*2));
+        for (int y = 1; y < kPreviewHeight + border*2 - 1; ++y)
+        {
+            char *row = pixels + y*stride;
+            if (y == 1 || y == kPreviewHeight + border*2 - 2)
+                Bmemset(row+1, edge, stride-2);
+            else
+                row[1] = row[stride-2] = edge;
+            if (y >= border && y < kPreviewHeight + border)
+                Bmemcpy(row+border, gSaveGamePic[slot] + (y-border)*kPreviewWidth, kPreviewWidth);
+        }
+        tileInvalidate(tile, -1, -1);
+        previewSlot = slot;
+    }
+    return tile;
+}
 
 LoadSave LoadSave::head(123);
 FILE *LoadSave::hSFile = NULL;
@@ -312,6 +424,12 @@ void LoadSave::SaveGame(char *pzFile)
     {
         rover->Save();
         rover = rover->next;
+    }
+    if (auto const preview = gSaveGamePic[gGameOptions.nSaveGameSlot])
+    {
+        if (fwrite(kPreviewTag, 1, sizeof(kPreviewTag)-1, hSFile) != sizeof(kPreviewTag)-1 ||
+            fwrite(preview, 1, kPreviewSize, hSFile) != kPreviewSize)
+            ThrowError("Error writing save preview.");
     }
     fclose(hSFile);
     hSFile = NULL;
@@ -604,6 +722,7 @@ void LoadSavedInfo(void)
         {
             gSaveGameOptions[slot] = options;
             UpdateSavedInfo(slot);
+            ReadSavePreview(hFile, slot);
         }
         kclose(hFile);
     }

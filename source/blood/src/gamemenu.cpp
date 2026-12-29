@@ -1177,7 +1177,7 @@ void CGameMenuItemBitmapLS::Draw(void)
         stat = 70;
         picnum = at24;
     }
-    rotatesprite(200<<15,215<<15,32768, ang, picnum, 0, 0, stat|8, 0, 0, xdim-1, ydim-1);
+    rotatesprite(100<<16,110<<16,32768, ang, picnum, 0, 0, stat|8, 0, 0, xdim-1, ydim-1);
 }
 
 bool CGameMenuItemBitmapLS::Event(CGameMenuEvent &event)
@@ -2203,8 +2203,8 @@ void CGameMenuItemZEditBitmap::Draw(void)
         char buffer[32];
         snprintf(buffer, sizeof(buffer), "DIFFICULTY: %s", zDiffStrings[restoreGameDifficulty[at28]]);
         gMenuTextMgr.DrawText(buffer, m_nFont, 20, 50, 32, 0, true);
+        at2c->at24 = GetSavePreviewTile(at28);
     }
-    at2c->at24 = -1;
     if (bScan)
         shade = -128;
     if (m_pzText)

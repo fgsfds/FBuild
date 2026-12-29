@@ -56,7 +56,8 @@ constexpr int kQuickSaveSlot = kManualSaveSlots;
 constexpr int kSaveSlotCount = kQuickSaveSlot + 1;
 
 bool GetSavePath(char (&path)[BMAX_PATH], int slot);
-extern unsigned int gSavedOffset;
+void CaptureSavePreview(int slot);
+int GetSavePreviewTile(int slot);
 extern GAMEOPTIONS gSaveGameOptions[];
 extern char *gSaveGamePic[kSaveSlotCount];
 void UpdateSavedInfo(int nSlot);
