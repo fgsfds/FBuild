@@ -1701,7 +1701,7 @@ int app_main(int argc, char const * const * argv)
     ScanINIFiles();
 
 #ifdef STARTUP_SETUP_WINDOW
-    if (readSetup < 0 || (!gNoSetup && (configversion != BYTEVERSION || gSetup.forcesetup)) || gCommandSetup)
+    if (gCommandSetup || (!gNoSetup && (readSetup < 0 || configversion != BYTEVERSION || gSetup.forcesetup)))
     {
         if (quitevent || !startwin_run())
         {
