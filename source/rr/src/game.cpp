@@ -7966,7 +7966,7 @@ static void G_Startup(void)
     {
         char cwd[BMAX_PATH];
 
-        if (g_modDir[0] != '/' && getcwd(cwd, sizeof(cwd)))
+        if (buildvfs_has_moddir() && getcwd(cwd, sizeof(cwd)))
         {
             Bchdir(g_modDir);
             if (artLoadFiles("tiles%03i.art",MAXCACHE1DSIZE) < 0)

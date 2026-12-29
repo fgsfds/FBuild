@@ -565,7 +565,7 @@ void InstallEngine()
 
     char* cwd;
 
-    if (g_modDir[0] != '/' && (cwd = buildvfs_getcwd(NULL, 0)))
+    if (buildvfs_has_moddir() && (cwd = buildvfs_getcwd(NULL, 0)))
     {
         buildvfs_chdir(g_modDir);
         if (artLoadFiles("tiles%03i.art", MAXCACHE1DSIZE) < 0)

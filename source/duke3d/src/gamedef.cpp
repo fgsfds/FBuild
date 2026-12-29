@@ -2479,7 +2479,7 @@ static void C_SetCfgName(const char *cfgname)
 
     CONFIG_WriteSetup(1);
 
-    if (g_modDir[0] != '/')
+    if (buildvfs_has_moddir())
         Bsnprintf(g_setupFileName, sizeof(g_setupFileName), "%s/%s", g_modDir, temp);
     else
         Bstrncpyz(g_setupFileName, temp, sizeof(g_setupFileName));

@@ -795,18 +795,13 @@ int32_t CONFIG_ReadSetup(void)
     if (dummy > MAXCACHE1DSIZE)
         MAXCACHE1DSIZE = dummy;
 
-    if (g_noSetup == 0 && g_modDir[0] == '/')
+    if (g_noSetup == 0 && !buildvfs_has_moddir())
     {
-        struct Bstat st;
         SCRIPT_GetString(ud.config.scripthandle, "Setup","ModDir",&g_modDir[0]);
-
-        if (Bstat(g_modDir, &st))
+        if (!buildvfs_isdir(g_modDir))
         {
-            if ((st.st_mode & S_IFDIR) != S_IFDIR)
-            {
-                initprintf("Invalid mod dir in cfg!\n");
-                Bsprintf(g_modDir,"/");
-            }
+            initprintf("Invalid mod dir in cfg!\n");
+            Bstrcpy(g_modDir, "/");
         }
     }
 
