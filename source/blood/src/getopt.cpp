@@ -31,7 +31,11 @@ char const * const *margv;
 const char *OptArgv[16];
 int OptArgc;
 const char *OptFull;
-const char *SwitchChars = "-/";
+#ifdef _WIN32
+static const char SwitchChars[] = "-/";
+#else
+static const char SwitchChars[] = "-";
+#endif
 
 int GetOptions(SWITCH *switches)
 {

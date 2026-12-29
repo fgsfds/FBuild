@@ -853,12 +853,9 @@ char const * kfileparent(int32_t const handle)
     return groupname[groupnum];
 }
 
-buildvfs_kfd kopen4load(const char *filename, char searchfirst)
+static int32_t freeFileHandle()
 {
     int32_t newhandle = MAXOPENFILES-1;
-
-    if (filename==NULL)
-        return -1;
 
     while (filehan[newhandle] != -1)
     {
@@ -870,6 +867,27 @@ buildvfs_kfd kopen4load(const char *filename, char searchfirst)
         }
     }
 
+    return newhandle;
+}
+
+// An explicit filesystem path must not fall back to another search root or GRP.
+buildvfs_kfd kopen4loadlocal(char const *filename)
+{
+    int const handle = freeFileHandle();
+    int const fd = buildvfs_open_read(filename);
+    if (fd < 0)
+        return buildvfs_kfd_invalid;
+    filegrp[handle] = GRP_FILESYSTEM;
+    filehan[handle] = fd;
+    filepos[handle] = 0;
+    return handle;
+}
+
+buildvfs_kfd kopen4load(const char *filename, char searchfirst)
+{
+    if (!filename)
+        return buildvfs_kfd_invalid;
+    int const newhandle = freeFileHandle();
     char *lastpfn = NULL;
 
     int32_t h = kopen_internal(filename, &lastpfn, searchfirst, 1, 1, newhandle, filegrp, filehan, filepos);
@@ -907,11 +925,19 @@ buildvfs_kfd kopen4loadfrommod(const char *fileName, char searchfirst)
 {
     buildvfs_kfd kFile = buildvfs_kfd_invalid;
 
-    if (g_modDir[0] != '/' || g_modDir[1] != 0)
+    if (fileName && buildvfs_has_moddir() && !buildvfs_is_absolute(fileName))
     {
-        static char staticFileName[BMAX_PATH];
-        Bsnprintf(staticFileName, sizeof(staticFileName), "%s/%s", g_modDir, fileName);
-        kFile = kopen4load(staticFileName, searchfirst);
+        char path[BMAX_PATH];
+        if ((unsigned)Bsnprintf(path, sizeof(path), "%s/%s", g_modDir, fileName) < sizeof(path))
+        {
+            if (buildvfs_is_absolute(g_modDir))
+            {
+                if (!searchfirst && buildvfs_resolve_path(path))
+                    kFile = kopen4loadlocal(path);
+            }
+            else
+                kFile = kopen4load(path, searchfirst);
+        }
     }
 
     return (kFile == buildvfs_kfd_invalid) ? kopen4load(fileName, searchfirst) : kFile;

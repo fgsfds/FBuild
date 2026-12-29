@@ -2053,10 +2053,10 @@ char CUSTOMDUDE_SETUP::DescriptLoad(int nID)
         Bmemset(path, 0, sizeof(path));
         Bmemset(dir, 0, sizeof(dir));
 
-        if (*g_modDir != '/' && *g_modDir != '\\')
-            Bsprintf(dir, "%s/", g_modDir);
-
-        Bsprintf(path, "%s%s.%s", dir, tmp, fext);
+        if (buildvfs_has_moddir() && (unsigned)Bsnprintf(dir, sizeof(dir), "%s/", g_modDir) >= sizeof(dir))
+            return false;
+        if ((unsigned)Bsnprintf(path, sizeof(path), "%s%s.%s", dir, tmp, fext) >= sizeof(path))
+            return false;
         Bstrcpy(type, fext);
 
         node.type = (char*)type;
@@ -2069,7 +2069,7 @@ char CUSTOMDUDE_SETUP::DescriptLoad(int nID)
             node.path = path;
             hIni = &node;
 
-            pIni = new IniFile(path);
+            pIni = new IniFile(path, INI_DEFAULT | INI_LOCAL);
             return true;
         }
 
@@ -2094,13 +2094,14 @@ char CUSTOMDUDE_SETUP::DescriptLoad(int nID)
                 else if (Bstrncasecmp(pEntry->name, tmp, p-pEntry->name) != 0)       continue;
 
 
-                Bsprintf(path, "%s%s", dir, pEntry->name);
+                if ((unsigned)Bsnprintf(path, sizeof(path), "%s%s", dir, pEntry->name) >= sizeof(path))
+                    continue;
 
                 node.flags |= DICT_EXTERNAL;
                 node.path = path;
                 hIni = &node;
 
-                pIni = new IniFile(path);
+                pIni = new IniFile(path, INI_DEFAULT | INI_LOCAL);
                 Bclosedir(pDir);
                 return true;
             }

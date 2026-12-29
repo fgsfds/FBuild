@@ -66,11 +66,12 @@ IniFile *BloodINI;
 
 void levelInitINI(const char *pzIni)
 {
-    int fp = kopen4loadfrommod(pzIni, 0);
+    bool const local = bINIOverride && buildvfs_is_absolute(pzIni);
+    int fp = local ? kopen4loadlocal(pzIni) : kopen4loadfrommod(pzIni, 0);
     if (fp < 0)
         ThrowError("Initialization: %s does not exist", pzIni);
     kclose(fp);
-    BloodINI = new IniFile(pzIni);
+    BloodINI = new IniFile(pzIni, local ? (INI_DEFAULT | INI_LOCAL) : INI_DEFAULT);
     Bstrncpy(BloodIniFile, pzIni, BMAX_PATH);
     Bstrncpy(BloodIniPre, pzIni, BMAX_PATH);
     ChangeExtension(BloodIniPre, "");
@@ -79,8 +80,23 @@ void levelInitINI(const char *pzIni)
 
 void levelOverrideINI(const char *pzIni)
 {
+    if (!*pzIni || Bstrlen(pzIni) >= sizeof(BloodIniFile))
+        ThrowError("Invalid -ini path");
     bINIOverride = true;
-    strcpy(BloodIniFile, pzIni);
+    Bstrcpy(BloodIniFile, pzIni);
+    if (buildvfs_is_absolute(BloodIniFile))
+    {
+        // Keep the exact file selection and make sibling campaign assets visible.
+        buildvfs_resolve_path(BloodIniFile);
+        char directory[BMAX_PATH];
+        Bstrcpy(directory, BloodIniFile);
+        char *base = directory;
+        for (char *p = directory; *p; ++p)
+            if (*p == '/' || *p == '\\')
+                base = p + 1;
+        *base = 0;
+        G_AddPath(directory);
+    }
 }
 
 static char zSmkPath[BMAX_PATH], zWavPath[BMAX_PATH];

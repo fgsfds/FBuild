@@ -755,7 +755,7 @@ int CONFIG_ReadSetup(void)
     if (cachesize > MAXCACHE1DSIZE)
         MAXCACHE1DSIZE = cachesize;
 
-    if (g_noSetup == 0 && g_modDir[0] == '/')
+    if (g_noSetup == 0 && !buildvfs_has_moddir())
     {
         SCRIPT_GetString(ud.config.scripthandle, "Setup","ModDir",&g_modDir[0]);
 

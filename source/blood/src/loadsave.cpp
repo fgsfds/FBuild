@@ -572,7 +572,7 @@ void LoadSavedInfo(void)
 {
     int const bakpathsearchmode = pathsearchmode;
     pathsearchmode = 1;
-    auto pList = klistpath((g_modDir[0] != '/') ? g_modDir : "./", "game*.sav", BUILDVFS_FIND_FILE);
+    auto pList = klistpath(buildvfs_has_moddir() ? g_modDir : "./", "game*.sav", BUILDVFS_FIND_FILE);
     int nCount = 0;
     for (auto pIterator = pList; pIterator != NULL && nCount < 10; pIterator = pIterator->next, nCount++)
     {
