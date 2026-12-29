@@ -191,6 +191,11 @@ void S_MusicVolume(int32_t volume)
 
 void S_RestartMusic(void)
 {
+    if (RR)
+    {
+        S_EnsureRRMusic();
+        return;
+    }
     if (ud.recstat != 2 && g_player[myconnectindex].ps->gm&MODE_GAME)
     {
         S_PlayLevelMusicOrNothing(g_musicIndex);
@@ -533,6 +538,19 @@ void S_PlayRRMusic(int newTrack)
 
     Bsprintf(fileName, "track%.2d.ogg", g_cdTrack);
     S_PlayMusic(fileName, 0, g_cdTrack);
+}
+
+// Restore a stopped radio without skipping the selected track or restarting
+// a voice already playing. A fresh session starts on the first normal track.
+void S_EnsureRRMusic()
+{
+    if (!RR || !ud.config.MusicToggle)
+        return;
+
+    if (MusicIsWaveform && MusicVoice >= 0 && FX_SoundActive(MusicVoice))
+        S_PauseMusic(false);
+    else
+        S_PlayRRMusic(g_cdTrack >= 2 && g_cdTrack <= 9 ? g_cdTrack : 2);
 }
 
 void S_PlaySpecialMusicOrNothing(unsigned int m)

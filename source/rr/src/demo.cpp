@@ -679,6 +679,11 @@ RECHECK:
         if (g_demo_legacy)
             G_EnterLevel(MODE_DEMO);
 
+        // Stay silent on initial attract mode, but carry a selected radio
+        // station across demo transitions, including legacy demo level loads.
+        if (RR && g_cdTrack >= 2)
+            S_EnsureRRMusic();
+
         lastsyncofs = ktell(g_demo_recFilePtr);
         initsyncofs = lastsyncofs;
         lastsynctic = g_demo_cnt;
