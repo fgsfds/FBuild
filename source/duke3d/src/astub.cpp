@@ -7994,10 +7994,10 @@ static void G_ShowParameterHelp(void)
 }
 
 
-#define COPYARG(i) \
-    Bmemcpy(&testplay_addparam[j], argv[i], lengths[i]); \
-    j += lengths[i]; \
-    testplay_addparam[j++] = ' ';
+#define COPYARG(i) do { \
+    j += testplay_quote_arg(testplay_addparam + j, argv[i]); \
+    testplay_addparam[j++] = ' '; \
+} while (0)
 
 #if defined(RENDERTYPEWIN) && defined(USE_OPENGL)
 extern char forcegl;
@@ -8005,7 +8005,8 @@ extern char forcegl;
 
 static void G_CheckCommandLine(int32_t argc, char const * const * argv)
 {
-    int32_t i = 1, j, maxlen=0, *lengths;
+    int32_t i = 1, j;
+    size_t maxlen = 0;
     const char *c, *k;
 
     mapster32_fullpath = argv[0];
@@ -8032,14 +8033,9 @@ static void G_CheckCommandLine(int32_t argc, char const * const * argv)
         LOG_F(INFO, "%s", tempbuf);
     }
 
-    lengths = (int32_t *)Xmalloc(argc*sizeof(int32_t));
-    for (j=1; j<argc; j++)
-    {
-        lengths[j] = Bstrlen(argv[j]);
-        maxlen += lengths[j];
-    }
-
-    testplay_addparam = (char *)Xmalloc(maxlen+argc);
+    for (j = 1; j < argc; ++j)
+        maxlen += testplay_quote_arg(nullptr, argv[j]) + 1;
+    testplay_addparam = (char *)Xmalloc(maxlen);
     testplay_addparam[0] = 0;
 
     j = 0;
@@ -8370,7 +8366,6 @@ static void G_CheckCommandLine(int32_t argc, char const * const * argv)
         i++;
     }
 
-    Xfree(lengths);
 
     if (j > 0)
     {

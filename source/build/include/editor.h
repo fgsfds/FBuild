@@ -111,6 +111,7 @@ extern const char* DefaultGameLocalExec;
 extern char program_origcwd[BMAX_PATH];
 extern const char *mapster32_fullpath;
 extern char *testplay_addparam;
+size_t testplay_quote_arg(char *dest, const char *arg);
 extern const char *g_namesFileName;
 
 extern int32_t gridlock;
