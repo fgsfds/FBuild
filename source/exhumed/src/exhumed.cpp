@@ -1870,7 +1870,6 @@ int app_main(int argc, char const* const* argv)
 
     int i;
 
-    int stopTitle = kFalse;
     levelnew = 1;
 
     wConsoleNode = 0;
@@ -2360,13 +2359,8 @@ int app_main(int argc, char const* const* argv)
     }
 
     if (doTitle)
-    {
-        while (!stopTitle)
-        {
-            DoTitle();
-            stopTitle = kTrue;
-        }
-    }
+        DoTitle();
+
     // loc_11811:
     if (forcelevel > -1)
     {
@@ -2913,115 +2907,95 @@ void DoGameOverScene()
     SetOverscan(BASEPAL);
 }
 
-#ifdef USE_OPENGL
-void FadeOutScreen(int nTile)
+// Count presses, not held states. Keep the current skip latched through
+// fades and cleanup, then consume just one press at the stage boundary.
+static struct
 {
-    int f = 0;
+    int pending;
+    bool keys[MAXKEYBOARDSCAN];
+    int32_t buttons;
+} introInput;
 
-    while (f <= 255)
-    {
-        HandleAsync();
-
-        overwritesprite(0, 0, nTile, 0, 2, kPalNormal);
-
-        fullscreen_tint_gl(0, 0, 0, f);
-        f += 4;
-
-        WaitTicks(2);
-
-        videoNextPage();
-    }
-
-    EraseScreen(overscanindex);
+static void IntroKey(int32_t key, int32_t down)
+{
+    if ((unsigned)key >= MAXKEYBOARDSCAN)
+        return;
+    if (down && !introInput.keys[key])
+        ++introInput.pending;
+    introInput.keys[key] = down != 0;
 }
 
-void FadeInScreen(int nTile)
+static void IntroMouse(int32_t button, int32_t down)
 {
-    int f = 255;
+    if (down && button >= 1 && button <= 3)
+        ++introInput.pending;
+}
 
-    while (f >= 0)
+bool IntroSkipRequested()
+{
+    int32_t buttons;
+    joyReadButtons(&buttons);
+    if (buttons & ~introInput.buttons)
+        ++introInput.pending;
+    introInput.buttons = buttons;
+    return quitevent || introInput.pending != 0;
+}
+
+static void FinishIntroStage()
+{
+    if (introInput.pending)
+        --introInput.pending;
+}
+
+#ifdef USE_OPENGL
+static void FadeLogo(int tile, bool fadeIn)
+{
+    for (int f = 0; f <= 255 && !IntroSkipRequested(); f += 4)
     {
         HandleAsync();
-
-        overwritesprite(0, 0, nTile, 0, 2, kPalNormal);
-
-        fullscreen_tint_gl(0, 0, 0, f);
-        f -= 4;
-
+        overwritesprite(0, 0, tile, 0, 2, kPalNormal);
+        fullscreen_tint_gl(0, 0, 0, fadeIn ? 255 - f : f);
         WaitTicks(2);
-
         videoNextPage();
     }
+    if (!fadeIn)
+        EraseScreen(overscanindex);
 }
 #endif
 
-void DoTitle()
+static void ShowLogo(int tile, bool sound)
+{
+#ifdef USE_OPENGL
+    if (videoGetRenderMode() > REND_CLASSIC)
+        FadeLogo(tile, true);
+#endif
+    if (IntroSkipRequested())
+        return;
+
+    overwritesprite(0, 0, tile, 0, 2, kPalNormal);
+    videoNextPage();
+    if (videoGetRenderMode() == REND_CLASSIC)
+        FadeIn(IntroSkipRequested);
+    if (IntroSkipRequested())
+        return;
+
+    if (sound)
+        PlayLogoSound();
+    WaitForIntro(2, nullptr);
+    if (IntroSkipRequested())
+        return;
+
+    if (videoGetRenderMode() == REND_CLASSIC)
+        FadeOut(0, IntroSkipRequested);
+#ifdef USE_OPENGL
+    else
+        FadeLogo(tile, false);
+#endif
+}
+
+static void ShowTitleSkull()
 {
     short skullDurations[] = { 6, 25, 43, 50, 68, 78, 101, 111, 134, 158, 173, 230, 6000 };
-
-    videoSetViewableArea(0, 0, xdim - 1, ydim - 1);
-
-//  if (videoGetRenderMode() == REND_CLASSIC)
-//     BlackOut();
-
-#ifdef USE_OPENGL
-    // for OpenGL, fade from black to the publisher logo
-    if (videoGetRenderMode() > REND_CLASSIC)
-        FadeInScreen(EXHUMED ? kTileBMGLogo : kTilePIELogo);
-#endif
-
-    overwritesprite(0, 0, EXHUMED ? kTileBMGLogo : kTilePIELogo, 0, 2, kPalNormal);
-    videoNextPage();
-
-    if (videoGetRenderMode() == REND_CLASSIC)
-        FadeIn();
-
-    ClearAllKeys();
-
-    WaitAnyKey(2);
-
-    if (videoGetRenderMode() == REND_CLASSIC)
-        FadeOut(0);
-#ifdef USE_OPENGL
-    else
-        FadeOutScreen(EXHUMED ? kTileBMGLogo : kTilePIELogo);
-#endif
-
-    SetOverscan(BASEPAL);
-
-    int nScreenTile = seq_GetSeqPicnum(kSeqScreens, 0, 0);
-
-#ifdef USE_OPENGL
-    if (videoGetRenderMode() > REND_CLASSIC)
-        FadeInScreen(nScreenTile);
-#endif
-
-    overwritesprite(0, 0, nScreenTile, 0, 2, kPalNormal);
-    videoNextPage();
-
-    if (videoGetRenderMode() == REND_CLASSIC)
-        FadeIn();
-
-    PlayLogoSound();
-
-    WaitAnyKey(2);
-
-    if (videoGetRenderMode() == REND_CLASSIC)
-        FadeOut(0);
-#ifdef USE_OPENGL
-    else
-        FadeOutScreen(nScreenTile);
-#endif
-
-    ClearAllKeys();
-
-    PlayMovie("book.mov");
-
-    if (videoGetRenderMode() == REND_CLASSIC)
-        FadeOut(0);
-
-    SetOverscan(BASEPAL);
-    GrabPalette();
 
     SetLocalChan(1);
     PlayLocalSound(StaticSound[59], 0);
@@ -3030,10 +3004,8 @@ void DoTitle()
 
     EraseScreen(4);
 
-    playCDtrack(19, true);
-
     videoNextPage();
-    FadeIn();
+    FadeIn(IntroSkipRequested);
     WaitVBL();
 
     int String_Copyright = FindGString("COPYRIGHT");
@@ -3049,7 +3021,9 @@ void DoTitle()
     overwritesprite(161, 130, kSkullJaw, 0, 3, kPalNormal);
     videoNextPage();
 
-    WaitNoKey(2, KeyFn1);
+    WaitForIntro(2, KeyFn1);
+    if (IntroSkipRequested())
+        return;
 
     if (time(0) & 0xF) {
         PlayGameOverSound();
@@ -3065,7 +3039,7 @@ void DoTitle()
 
     int esi = 130;
 
-    while (LocalSoundPlaying() && !KB_KeyWaiting())
+    while (LocalSoundPlaying() && !IntroSkipRequested())
     {
         HandleAsync();
 
@@ -3130,8 +3104,45 @@ void DoTitle()
         videoNextPage();
     }
 
-    WaitNoKey(1, KeyFn1);
+    WaitForIntro(1, KeyFn1);
+}
 
+void DoTitle()
+{
+    auto const previousKey = keypresscallback;
+    auto const previousMouse = g_mouseCallback;
+    introInput = {};
+    keySetCallback(IntroKey);
+    mouseSetCallback(IntroMouse);
+
+    videoSetViewableArea(0, 0, xdim - 1, ydim - 1);
+    ShowLogo(EXHUMED ? kTileBMGLogo : kTilePIELogo, false);
+    if (IntroSkipRequested() && videoGetRenderMode() == REND_CLASSIC)
+        BlackOut();
+    FinishIntroStage();
+
+    SetOverscan(BASEPAL);
+    ShowLogo(seq_GetSeqPicnum(kSeqScreens, 0, 0), true);
+    if (IntroSkipRequested())
+        StopLocalSound();
+    FinishIntroStage();
+
+    if (!IntroSkipRequested())
+        PlayMovie("book.mov");
+    if (!IntroSkipRequested() && videoGetRenderMode() == REND_CLASSIC)
+        FadeOut(0, IntroSkipRequested);
+    FinishIntroStage();
+
+    GrabPalette();
+    playCDtrack(19, true);
+    if (!IntroSkipRequested())
+        ShowTitleSkull();
+
+    // Consume the skip so Escape or Enter cannot activate the main menu.
+    keySetCallback(previousKey);
+    mouseSetCallback(previousMouse);
+    ClearAllKeys();
+    KB_FlushKeyboardQueueScans();
     videoSetViewableArea(nViewLeft, nViewTop, nViewRight, nViewBottom);
 }
 
