@@ -311,18 +311,13 @@ static void Exhumed_Add_GOG_Linux(const char * path)
 }
 #endif
 
-#if defined EDUKE32_OSX || defined __linux__ || defined EDUKE32_BSD
-static void Exhumed_AddSteamPaths(const char *path)
+#if defined EDUKE32_OSX || defined __linux__ || defined EDUKE32_BSD || defined _WIN32
+static void Exhumed_AddSteamPaths(const char *library)
 {
-    char buf[BMAX_PATH];
-
-    // PowerSlave (DOS Classic Edition) - Steam
-    Bsnprintf(buf, sizeof(buf), "%s/steamapps/common/PowerslaveCE", path);
-    addsearchpath(buf);
-    Bsnprintf(buf, sizeof(buf), "%s/steamapps/common/PowerslaveCE/PWRSLAVE", path);
-    addsearchpath(buf);
-    Bsnprintf(buf, sizeof(buf), "%s/steamapps/common/PowerslaveCE/PWRSLAVE/MUSIC", path);
-    addsearchpath(buf);
+    SteamInstall powerslave(1260020, library, "PowerslaveCE", "PWRSLAVE/STUFF.DAT");
+    powerslave.add();
+    powerslave.add("/PWRSLAVE");
+    powerslave.add("/PWRSLAVE/MUSIC");
 }
 #endif
 #endif
@@ -417,16 +412,7 @@ void G_AddSearchPaths(void)
     char buf[BMAX_PATH] = { 0 };
     DWORD bufsize;
 
-    // PowerSlave (DOS Classic Edition) - Steam
-    bufsize = sizeof(buf);
-    if (Paths_ReadRegistryValue(R"(SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 1260020)", "InstallLocation", buf, &bufsize))
-    {
-        char* const suffix = buf + bufsize - 1;
-        DWORD const remaining = sizeof(buf) - bufsize;
-
-        Bstrncpy(suffix, "/PWRSLAVE", remaining);
-        addsearchpath(buf);
-    }
+    Exhumed_AddSteamPaths(nullptr);
 
     // Powerslave - GOG.com
     bufsize = sizeof(buf);

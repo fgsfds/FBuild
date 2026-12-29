@@ -509,7 +509,7 @@ static void ProcessDN64Groups(void)
     }
 }
 
-int32_t ScanGroups(void)
+int32_t ScanGroups(char *worldTourGrp)
 {
     struct grpcache *fg, *fgg;
 
@@ -530,6 +530,27 @@ int32_t ScanGroups(void)
         BUILDVFS_FIND_REC *srch = klistpath("/", extension, BUILDVFS_FIND_FILE);
         ProcessGroups(srch);
         klistfree(srch);
+    }
+
+    // klistpath merges identical basenames across search paths. Both Steam games
+    // ship REDNECK.GRP, so look up the original by its distinct relative path.
+    if (FindGroup(RRRA_CRC) && !FindGroup(RR_CRC))
+    {
+        char name[] = "Redneck/REDNECK.GRP";
+        BUILDVFS_FIND_REC original = {};
+        original.name = name;
+        ProcessGroups(&original);
+    }
+
+    // World Tour and Atomic have different contents under the same basename.
+    if (*worldTourGrp && FindGroup(DUKE15_CRC) && !FindGroup(DUKEWT_CRC))
+    {
+        BUILDVFS_FIND_REC wt = {};
+        wt.name = worldTourGrp;
+        int const oldMode = pathsearchmode;
+        pathsearchmode = 1;
+        ProcessGroups(&wt);
+        pathsearchmode = oldMode;
     }
 
     ProcessDN64Groups();

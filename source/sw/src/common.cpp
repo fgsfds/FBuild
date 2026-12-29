@@ -118,37 +118,36 @@ static void SW_Add_GOG_SWCC_Linux(const char * path)
 #endif
 
 #ifndef EDUKE32_TOUCH_DEVICES
-#if defined EDUKE32_OSX || defined __linux__ || defined EDUKE32_BSD
-static void SW_AddSteamPaths(const char *basepath)
+#if defined EDUKE32_OSX || defined __linux__ || defined EDUKE32_BSD || defined _WIN32
+static bool SW_AddSteamData(const char *library)
 {
-    char buf[BMAX_PATH];
+    SteamInstall redux(225160, library, "Shadow Warrior Classic", "gameroot");
+    redux.add("/gameroot", SEARCHPATH_REMOVE);
+    redux.add("/gameroot/addons", SEARCHPATH_REMOVE);
+    redux.add("/gameroot/classic", SEARCHPATH_REMOVE);
+    if (redux.add("/gameroot/classic/MUSIC"))
+        return true;
 
-    // Shadow Warrior Classic Redux - Steam
-    static char const s_SWCR_Steam[] = "steamapps/common/Shadow Warrior Classic/gameroot";
-    Bsnprintf(buf, sizeof(buf), "%s/%s", basepath, s_SWCR_Steam);
-    addsearchpath_user(buf, SEARCHPATH_REMOVE);
-    Bsnprintf(buf, sizeof(buf), "%s/%s/addons", basepath, s_SWCR_Steam);
-    addsearchpath_user(buf, SEARCHPATH_REMOVE);
-    Bsnprintf(buf, sizeof(buf), "%s/%s/classic", basepath, s_SWCR_Steam);
-    addsearchpath_user(buf, SEARCHPATH_REMOVE);
-    Bsnprintf(buf, sizeof(buf), "%s/%s/classic/MUSIC", basepath, s_SWCR_Steam);
-    if (addsearchpath(buf) == 0)
-        return;
+    SteamInstall classic(238070, library, "Shadow Warrior Original", "gameroot/Sw.grp");
+    classic.add("/gameroot", SEARCHPATH_REMOVE);
+    if (classic.add("/gameroot/MUSIC"))
+        return true;
 
-    // Shadow Warrior Classic (1997) - Steam
-    static char const s_SWC_Steam[] = "steamapps/common/Shadow Warrior Original/gameroot";
-    Bsnprintf(buf, sizeof(buf), "%s/%s", basepath, s_SWC_Steam);
-    addsearchpath_user(buf, SEARCHPATH_REMOVE);
-    Bsnprintf(buf, sizeof(buf), "%s/%s/MUSIC", basepath, s_SWC_Steam);
-    if (addsearchpath(buf) == 0)
-        return;
-
-    // Shadow Warrior (Classic) - 3D Realms Anthology - Steam
+    SteamInstall anthology(358400, library, "Shadow Warrior DOS", "Shadow Warrior");
 #if defined EDUKE32_OSX
-    Bsnprintf(buf, sizeof(buf), "%s/steamapps/common/Shadow Warrior DOS/Shadow Warrior.app/Contents/Resources/sw", basepath);
-    addsearchpath(buf);
+    anthology.add("/Shadow Warrior.app/Contents/Resources/sw");
+#else
+    anthology.add("/Shadow Warrior");
 #endif
+    return false;
 }
+
+#if defined EDUKE32_OSX || defined __linux__ || defined EDUKE32_BSD
+static void SW_AddSteamPaths(const char *library)
+{
+    SW_AddSteamData(library);
+}
+#endif
 #endif
 #endif
 #endif
@@ -268,37 +267,8 @@ static void SW_AddSearchPaths()
     char buf[BMAX_PATH] = {0};
     DWORD bufsize;
 
-    // Shadow Warrior Classic Redux - Steam
-    bufsize = sizeof(buf);
-    if (Paths_ReadRegistryValue(R"(SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 225160)", "InstallLocation", buf, &bufsize))
-    {
-        char * const suffix = buf + bufsize - 1;
-        DWORD const remaining = sizeof(buf) - bufsize;
-
-        Bstrncpy(suffix, "/gameroot", remaining);
-        addsearchpath_user(buf, SEARCHPATH_REMOVE);
-        Bstrncpy(suffix, "/gameroot/addons", remaining);
-        addsearchpath_user(buf, SEARCHPATH_REMOVE);
-        Bstrncpy(suffix, "/gameroot/classic", remaining);
-        addsearchpath_user(buf, SEARCHPATH_REMOVE);
-        Bstrncpy(suffix, "/gameroot/classic/MUSIC", remaining);
-        if (addsearchpath(buf) == 0)
-            return;
-    }
-
-    // Shadow Warrior Classic (1997) - Steam
-    bufsize = sizeof(buf);
-    if (Paths_ReadRegistryValue(R"(SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 238070)", "InstallLocation", buf, &bufsize))
-    {
-        char * const suffix = buf + bufsize - 1;
-        DWORD const remaining = sizeof(buf) - bufsize;
-
-        Bstrncpy(suffix, "/gameroot", remaining);
-        addsearchpath_user(buf, SEARCHPATH_REMOVE);
-        Bstrncpy(suffix, "/gameroot/MUSIC", remaining);
-        if (addsearchpath(buf) == 0)
-            return;
-    }
+    if (SW_AddSteamData(nullptr))
+        return;
 
     // Shadow Warrior Classic Redux - GOG.com
     bufsize = sizeof(buf);
@@ -328,17 +298,6 @@ static void SW_AddSearchPaths()
     {
         if (SW_Add_GOG_SWCC(buf) == 0)
             return;
-    }
-
-    // Shadow Warrior (Classic) - 3D Realms Anthology - Steam
-    bufsize = sizeof(buf);
-    if (Paths_ReadRegistryValue(R"(SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 358400)", "InstallLocation", buf, &bufsize))
-    {
-        char * const suffix = buf + bufsize - 1;
-        DWORD const remaining = sizeof(buf) - bufsize;
-
-        Bstrncpy(suffix, "/Shadow Warrior", remaining);
-        addsearchpath(buf);
     }
 
     // Shadow Warrior - 3D Realms Anthology

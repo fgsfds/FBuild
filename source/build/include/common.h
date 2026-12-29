@@ -165,6 +165,16 @@ void Paths_ParseXDGDesktopFilesFromGOG(const char * homepath, const char * game,
 
 #ifdef __cplusplus
 }
+
+// Pass a library root on Unix, or nullptr for Windows registry and manifest discovery.
+class SteamInstall
+{
+    char path[BMAX_PATH] = {};
+
+public:
+    SteamInstall(int appId, const char *library, const char *legacyName, const char *marker);
+    bool add(const char *suffix = "", int user = 0) const;
+};
 #endif
 
 #endif

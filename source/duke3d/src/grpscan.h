@@ -98,7 +98,7 @@ extern grpinfo_t *listgrps;
 
 extern grpfile_t * FindGroup(int32_t crcval);
 
-int32_t ScanGroups(void);
+int32_t ScanGroups(char *worldTourGrp);
 void FreeGroups(void);
 
 #ifdef __cplusplus
