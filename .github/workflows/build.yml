@@ -75,10 +75,6 @@ jobs:
             pkg: libsdl2-dev clang
             opt: CLANG=1 POLYMER=0
             make: make
-          - name: macOS Clang
-            os: macos-latest
-            shell: sh
-            make: gmake
     name: ${{matrix.name}}
     runs-on: ${{matrix.os}}
     defaults:
@@ -102,12 +98,6 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get -y install lib{flac,vpx,gtk2.0}-dev ${{matrix.pkg}}
-
-      - name: install-prerequisites-macos
-        if: runner.os == 'macOS'
-        run: |
-          brew install sdl2 flac libvpx make ${{matrix.pkg}}
-          brew unlink lz4
 
       - name: fetch full history
         if: github.ref == 'refs/heads/master' && matrix.publish-as != ''

@@ -9,14 +9,22 @@ name: Publish
     branches: [master]
 
 permissions:
+  actions: read
   contents: write
 
 jobs:
   release:
+    # The release action tags github.sha. Never tag a newer commit with stale artifacts.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_sha == github.sha &&
+      (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')
     runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
 
       - name: Prepare files
         run: |
@@ -36,8 +44,7 @@ jobs:
       - uses: >-
           dawidd6/action-download-artifact@d63b86af1b34672e53c440b1b83979861906bad7
         with:
-          workflow: build.yml
-          workflow_conclusion: success
+          run_id: ${{ github.event.workflow_run.id }}
           path: ./upload
 
       - name: Package
