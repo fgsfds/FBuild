@@ -96,6 +96,7 @@ void G_ShowDebugHelp(void)
 #if defined RENDERTYPEWIN
         "-nodinput\t\tDisable DirectInput (joystick) support\n"
 #endif
+        "-nodemo\t\tSkip automatic demo playback\n"
         "-nologo/-quick\tSkip intro anim\n"
         "-ns\t\tDisable sound\n"
         "-nm\t\tDisable music\n"
@@ -489,6 +490,12 @@ void G_CheckCommandLine(int32_t argc, char const * const * argv)
                 if (!Bstrcasecmp(c+1, "condebug"))
                 {
                     g_scriptDebug = 1;
+                    i++;
+                    continue;
+                }
+                if (!Bstrcasecmp(c+1, "nodemo"))
+                {
+                    g_noDemo = true;
                     i++;
                     continue;
                 }
