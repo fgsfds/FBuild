@@ -83,7 +83,7 @@ SWBOOL MenuButtonAutoRun = FALSE;
 SWBOOL MenuButtonAutoAim = FALSE;
 // misc load-save vars
 short LastSaveNum = 99;
-char SaveGameDescr[10][80];
+char SaveGameDescr[kQuickSaveSlot + 1][80];
 char BackupSaveGameDescr[80];
 short screen_tile = -1;
 
@@ -476,6 +476,7 @@ MenuItem load_i[] =
     {DefOption(0, NULL), SD_XSTART, SD_LINE(7), 0, m_defshade, 0, MNU_GetLoadCustom, NULL, NULL},
     {DefOption(0, NULL), SD_XSTART, SD_LINE(8), 0, m_defshade, 0, MNU_GetLoadCustom, NULL, NULL},
     {DefOption(0, NULL), SD_XSTART, SD_LINE(9), 0, m_defshade, 0, MNU_GetLoadCustom, NULL, NULL},
+    {DefOption(0, NULL), SD_XSTART, SD_LINE(10), 0, m_defshade, 0, MNU_GetLoadCustom, NULL, NULL},
     {DefNone}
 };
 
@@ -491,6 +492,7 @@ MenuItem save_i[] =
     {DefOption(0, NULL), SD_XSTART, SD_LINE(7), 0, m_defshade, 0, MNU_GetSaveCustom, NULL, NULL},
     {DefOption(0, NULL), SD_XSTART, SD_LINE(8), 0, m_defshade, 0, MNU_GetSaveCustom, NULL, NULL},
     {DefOption(0, NULL), SD_XSTART, SD_LINE(9), 0, m_defshade, 0, MNU_GetSaveCustom, NULL, NULL},
+    {DefOption(0, NULL), SD_XSTART, SD_LINE(10), 0, m_defshade, 0, MNU_GetSaveCustom, NULL, NULL},
     {DefNone}
 };
 
@@ -500,7 +502,7 @@ MenuGroup quickloadgroup = {0, 0, NULL, NULL, 0, 0, m_defshade, MNU_QuickLoadCus
 MenuGroup ordergroup = {0, 0, NULL, NULL, 0, 0, m_defshade, MNU_OrderCustom, NULL, 0};
 
 // save and load function calls
-MenuGroup SaveGameGroup = {100, 5, "^Save Game", save_i, pic_savegame, 0, m_defshade, MNU_LoadSaveDraw, MNU_LoadSaveMove, 0};
+MenuGroup SaveGameGroup = {100, 5, "^Save Game", save_i, pic_savegame, 0, m_defshade, MNU_LoadSaveDraw, MNU_LoadSaveMove, 1};
 MenuGroup LoadGameGroup = {100, 5, "^Load Game", load_i, pic_loadgame, 0, m_defshade, MNU_LoadSaveDraw, MNU_LoadSaveMove, 0};
 
 #define MAIN_YSTART 32
@@ -2602,6 +2604,12 @@ void LoadSaveMsg(const char *msg)
 }
 
 
+// Keep the existing game0.sav through game9.sav filenames for manual saves.
+static int SaveSlotForRow(int row)
+{
+    return row == 0 ? kQuickSaveSlot : row - 1;
+}
+
 ////////////////////////////////////////////////
 //  Load Game menu
 //  This function gets called whenever you
@@ -2615,7 +2623,7 @@ MNU_GetLoadCustom(void)
 {
     short load_num;
 
-    load_num = currentmenu->cursor;
+    load_num = SaveSlotForRow(currentmenu->cursor);
 
     // no saved game exists - don't do anything
     if (SaveGameDescr[load_num][0] == '\0')
@@ -2630,7 +2638,7 @@ MNU_GetLoadCustom(void)
 
         QuickLoadNum = load_num;
         // the (Quick)Save menu should default to the last loaded game
-        SaveGameGroup.cursor = load_num;
+        SaveGameGroup.cursor = load_num == kQuickSaveSlot ? 1 : load_num + 1;
 
         ExitMenus();
         ExitLevel = TRUE;
@@ -2653,7 +2661,7 @@ MNU_GetLoadCustom(void)
 
     QuickLoadNum = load_num;
     // the (Quick)Save menu should default to the last loaded game
-    SaveGameGroup.cursor = load_num;
+    SaveGameGroup.cursor = load_num == kQuickSaveSlot ? 1 : load_num + 1;
 
     ready2send = 1;
     LastSaveNum = -1;
@@ -2683,7 +2691,9 @@ MNU_GetSaveCustom(void)
     short save_num;
     extern SWBOOL InMenuLevel;
 
-    save_num = currentmenu->cursor;
+    save_num = SaveSlotForRow(currentmenu->cursor);
+    if (save_num == kQuickSaveSlot)
+        return FALSE;
 
     if (InMenuLevel)
         return FALSE;
@@ -2694,7 +2704,7 @@ MNU_GetSaveCustom(void)
 
         if (DoQuickSave(save_num) == FALSE)
         {
-            LoadGameGroup.cursor = save_num;
+            LoadGameGroup.cursor = save_num + 1;
         }
 
         ResumeAction();
@@ -2733,7 +2743,9 @@ MNU_DrawLoadSave(short game_num)
     rotatesprite(SS_XSTART << 16, SS_YSTART << 16, MZ, 0, pic_loadsavescreen,
                  0, 0, MenuDrawFlags | ROTATE_SPRITE_CORNER, 0, 0, xdim - 1, ydim - 1);
 
-    // description box
+    // The original artwork covers ten rows. Extend it by one for the quicksave.
+    rotatesprite(SD_XSTART << 16, SD_LINE(1) << 16, MZ, 0, pic_savedescr,
+                 0, 0, MenuDrawFlags | ROTATE_SPRITE_CORNER, 0, 0, xdim - 1, ydim - 1);
     rotatesprite((SD_XSTART) << 16, (SD_YSTART) << 16, MZ, 0, pic_savedescr,
                  0, 0, MenuDrawFlags | ROTATE_SPRITE_CORNER, 0, 0, xdim - 1, ydim - 1);
 
@@ -2758,14 +2770,14 @@ MNU_LoadSaveMove(UserCall /*call*/, MenuItem_p /*item*/)
     if (!UsingMenus)
         return TRUE;
 
-    game_num = currentmenu->cursor;
+    game_num = SaveSlotForRow(currentmenu->cursor);
 
     // read all descr first time through - LastSaveNum starts at 99
     if (LastSaveNum == 99)
     {
         memset(SaveGameDescr, '\0', sizeof(SaveGameDescr));
 
-        for (i = 0; i < 10; i++)
+        for (i = 0; i <= kQuickSaveSlot; i++)
             LoadGameDescr(i, SaveGameDescr[i]);
     }
 
@@ -2858,9 +2870,12 @@ MNU_LoadSaveDraw(UserCall UNUSED(call), MenuItem_p UNUSED(item))
     MNU_DrawLoadSave(game_num);
 
     // print game descriptions
-    for (i = 0; i < 10; i++)
+    for (int row = 0; row <= kQuickSaveSlot; ++row)
     {
-        if (i == game_num && MenuInputMode && !SavePrompt)
+        i = SaveSlotForRow(row);
+        if (i == kQuickSaveSlot && !SaveGameDescr[i][0])
+            MNU_DrawString(SD_XSTART + 4, SD_LINE(row) + 2, "Quicksave - Empty", 1, 16);
+        else if (row == game_num && MenuInputMode && !SavePrompt)
         {
             static SWBOOL cur_show;
             char tmp[sizeof(SaveGameDescr[0])*2];
@@ -2875,11 +2890,11 @@ MNU_LoadSaveDraw(UserCall UNUSED(call), MenuItem_p UNUSED(item))
             else
                 strcpy(tmp, SaveGameDescr[i]);
 
-            MNU_DrawString(SD_XSTART + 4, SD_YSTART + (i * SD_YOFF) + 2, tmp, 1, 16);
+            MNU_DrawString(SD_XSTART + 4, SD_LINE(row) + 2, tmp, 1, 16);
         }
         else if (SaveGameDescr[i][0] != '\0')
         {
-            MNU_DrawString(SD_XSTART + 4, SD_YSTART + (i * SD_YOFF) + 2, SaveGameDescr[i], 1, 16);
+            MNU_DrawString(SD_XSTART + 4, SD_LINE(row) + 2, SaveGameDescr[i], 1, 16);
         }
     }
 

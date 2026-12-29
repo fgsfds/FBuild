@@ -132,7 +132,26 @@ void G_ResetInterpolations(void)
         G_SetInterpolation(g_animatePtr[i]);
 }
 
-savebrief_t g_lastautosave, g_lastusersave, g_freshload;
+savebrief_t g_lastautosave, g_lastusersave, g_freshload, g_quicksave;
+
+static char const *QuickSaveName()
+{
+    return FURY ? "quick-fury.esv" : "quick-eduke32.esv";
+}
+
+bool G_IsQuickSave(savebrief_t const &sv)
+{
+    return !Bstrcmp(sv.path, QuickSaveName());
+}
+
+void G_QuickSave()
+{
+    Bstrcpy(g_quicksave.path, QuickSaveName());
+    Bstrcpy(g_quicksave.name, "Quicksave");
+    G_SavePlayerMaybeMulti(g_quicksave);
+    g_quickload = &g_quicksave;
+}
+
 int32_t g_lastAutoSaveArbitraryID = -1;
 bool g_saveRequested;
 bool g_skipReturnToCenter;
@@ -151,6 +170,8 @@ static void ReadSaveGameHeaders_CACHE1D(BUILDVFS_FIND_REC *f)
     for (; f != nullptr; f = f->next)
     {
         char const * fn = f->name;
+        if (!Bstrncmp(fn, "quick-", 6) && Bstrcmp(fn, QuickSaveName()))
+            continue;
         buildvfs_kfd fil = kopen4loadfrommod(fn, 0);
         if (fil == buildvfs_kfd_invalid)
             continue;
@@ -227,6 +248,7 @@ static void ReadSaveGameHeaders_Internal(void)
     ReadSaveGameHeaders_CACHE1D(findfiles_default);
     klistfree(findfiles_default);
 
+    g_quicksave.reset();
     g_nummenusaves = 0;
     for (int x = g_numinternalsaves-1; x >= 0; --x)
     {
@@ -248,7 +270,17 @@ static void ReadSaveGameHeaders_Internal(void)
         menusave_t & msv = g_internalsaves[x];
         if (!msv.isUnreadable)
         {
-            g_menusaves[y++] = msv;
+            if (G_IsQuickSave(msv.brief))
+            {
+                for (int i = y; i > 0; --i)
+                    g_menusaves[i] = g_menusaves[i-1];
+                g_menusaves[0] = msv;
+                if (!msv.isOldVer)
+                    g_quicksave = msv.brief;
+                ++y;
+            }
+            else
+                g_menusaves[y++] = msv;
         }
     }
 
@@ -809,7 +841,18 @@ void G_DeleteSave(savebrief_t const & sv)
         return;
     }
 
-    buildvfs_unlink(temp);
+#ifdef USE_PHYSFS
+    if (!buildvfs_unlink(temp))
+#else
+    if (buildvfs_unlink(temp) != 0)
+#endif
+        return;
+    if (!Bstrcmp(sv.path, g_quicksave.path))
+        g_quicksave.reset();
+    if (g_quickload && !Bstrcmp(sv.path, g_quickload->path))
+        g_quickload = nullptr;
+    if (!Bstrcmp(sv.path, g_lastusersave.path))
+        g_lastusersave.reset();
     Bstrcat(temp, ".ext");
     buildvfs_unlink(temp);
 }

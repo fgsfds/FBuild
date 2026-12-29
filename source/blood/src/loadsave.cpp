@@ -52,8 +52,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 #define LZ4_THRESHOLD_SIZE (0x8000)
 
-GAMEOPTIONS gSaveGameOptions[10];
-char *gSaveGamePic[10];
+GAMEOPTIONS gSaveGameOptions[kSaveSlotCount];
+char *gSaveGamePic[kSaveSlotCount];
 unsigned int gSavedOffset = 0;
 
 LoadSave LoadSave::head(123);
@@ -569,56 +569,53 @@ void MyLoadSave::Save(void)
     Write(&skyInfo, sizeof(skyInfo));
 }
 
+bool GetSavePath(char (&path)[BMAX_PATH], int slot)
+{
+    if ((unsigned)slot >= kSaveSlotCount)
+        return false;
+    char name[16];
+    Bsnprintf(name, sizeof(name), "game00%02d.sav", slot);
+    return G_SavePath(path, name) >= 0;
+}
+
 void LoadSavedInfo(void)
 {
     int const bakpathsearchmode = pathsearchmode;
     pathsearchmode = 1;
-    char const *dir = g_saveDir[0] ? g_saveDir : (buildvfs_has_moddir() ? g_modDir : "./");
-    auto pList = klistpath(dir, "game*.sav", BUILDVFS_FIND_FILE);
-    int nCount = 0;
-    for (auto pIterator = pList; pIterator != NULL && nCount < 10; pIterator = pIterator->next, nCount++)
+    // Read by slot, not directory order. Empty manual slots must not shift the quicksave.
+    for (int slot = 0; slot < kSaveSlotCount; ++slot)
     {
-        uint32_t uINICRC = 0;
-        int hFile = G_OpenSave(pIterator->name);
-        if (hFile == -1)
+        char path[BMAX_PATH];
+        if (!GetSavePath(path, slot))
             continue;
-        int id = 0;
-        short version = 0;
-        if ((uint32_t)kread(hFile, &id, sizeof(id)) != sizeof(id))
+        auto const hFile = g_saveDir[0] ? kopen4loadlocal(path) : kopen4load(path, 0);
+        if (hFile == buildvfs_kfd_invalid)
+            continue;
+
+        int id;
+        short version;
+        uint32_t iniCRC;
+        GAMEOPTIONS options;
+        if (kread(hFile, &id, sizeof(id)) == sizeof(id) && id == 0x5653424e &&
+            kread(hFile, &version, sizeof(version)) == sizeof(version) && version == BYTEVERSION &&
+            kread(hFile, &iniCRC, sizeof(iniCRC)) == sizeof(iniCRC) &&
+            iniCRC == Bcrc32(pINISelected->zName, (unsigned int)BMAX_PATH, 0) &&
+            kread(hFile, &options, sizeof(options)) == sizeof(options) && options.nSaveGameSlot == slot)
         {
-            kclose(hFile);
-            continue;
+            gSaveGameOptions[slot] = options;
+            UpdateSavedInfo(slot);
         }
-        if (id != 0x5653424e/*'VSBN'*/)
-        {
-            kclose(hFile);
-            continue;
-        }
-        kread(hFile, &version, sizeof(version));
-        if (version != BYTEVERSION)
-        {
-            kclose(hFile);
-            continue;
-        }
-        kread(hFile, &uINICRC, sizeof(uINICRC));
-        if (uINICRC != Bcrc32(pINISelected->zName, (unsigned int)BMAX_PATH, 0))
-        {
-            kclose(hFile);
-            continue;
-        }
-        if ((uint32_t)kread(hFile, &gSaveGameOptions[nCount], sizeof(gSaveGameOptions[0])) != sizeof(gSaveGameOptions[0]))
-            ThrowError("Error reading save file.");
-        UpdateSavedInfo(nCount);
         kclose(hFile);
     }
-    klistfree(pList);
     pathsearchmode = bakpathsearchmode;
 }
 
 void UpdateSavedInfo(int nSlot)
 {
-    strcpy(strRestoreGameStrings[gSaveGameOptions[nSlot].nSaveGameSlot], gSaveGameOptions[nSlot].szUserGameName);
-    restoreGameDifficulty[gSaveGameOptions[nSlot].nSaveGameSlot] = gSaveGameOptions[nSlot].nDifficulty;
+    auto &name = strRestoreGameStrings[nSlot];
+    Bmemcpy(name, gSaveGameOptions[nSlot].szUserGameName, sizeof(name)-1);
+    name[sizeof(name)-1] = 0;
+    restoreGameDifficulty[nSlot] = ClipRange(gSaveGameOptions[nSlot].nDifficulty, 0, 4);
 }
 
 static MyLoadSave *myLoadSave;

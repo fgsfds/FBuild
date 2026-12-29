@@ -2449,6 +2449,8 @@ int COVERinsertsprite(short sectnum, short statnum);   //returns (short)spritenu
 
 void AudioUpdate(void); // stupid
 
+constexpr int kQuickSaveSlot = 10;
+extern char SaveGameDescr[kQuickSaveSlot + 1][80];
 extern short LastSaveNum;
 extern short QuickLoadNum;
 void LoadSaveMsg(const char *msg);

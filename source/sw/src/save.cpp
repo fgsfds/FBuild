@@ -72,7 +72,6 @@ extern int lastUpdate;
 extern uint8_t RedBookSong[40];
 extern char UserMapName[80];
 extern char LevelSong[16];
-extern char SaveGameDescr[10][80];
 extern int PlayClock;
 extern short TotalKillable;
 extern short LevelSecrets;
