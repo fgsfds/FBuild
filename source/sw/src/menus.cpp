@@ -61,6 +61,7 @@ short TimeLimitTable[9] = {0,3,5,10,15,20,30,45,60};
 short QuickLoadNum = -1;
 char QuickLoadDescrDialog[128];
 SWBOOL SavePrompt = FALSE;
+static short deleteSlot = -1;
 extern SWBOOL InMenuLevel, LoadGameOutsideMoveLoop, LoadGameFromDemo;
 extern uint8_t RedBookSong[40];
 extern SWBOOL ExitLevel, NewGame;
@@ -2793,6 +2794,46 @@ MNU_LoadSaveMove(UserCall /*call*/, MenuItem_p /*item*/)
 
     LastSaveNum = game_num;
 
+    if (!MenuInputMode && KB_KeyPressed(sc_Delete))
+    {
+        KB_ClearKeyDown(sc_Delete);
+        if (screen_tile != -1 && SaveGameDescr[game_num][0])
+        {
+            KB_ClearKeysDown();
+            KB_FlushKeyboardQueue();
+            deleteSlot = game_num;
+            MenuInputMode = TRUE;
+        }
+        return TRUE;
+    }
+
+    if (deleteSlot >= 0)
+    {
+        if (KB_KeyPressed(sc_Y))
+        {
+            char path[32];
+            sprintf(path, "game%d.sav", deleteSlot);
+            if (unlink(path) == 0)
+            {
+                if (QuickLoadNum == deleteSlot)
+                    QuickLoadNum = -1;
+                SaveGameDescr[deleteSlot][0] = 0;
+                screen_tile = -1;
+                LastSaveNum = 99;
+            }
+            else
+                adduserquote("Could not delete save");
+        }
+        else if (!KB_KeyPressed(sc_N) && !KB_KeyPressed(sc_Escape))
+            return TRUE;
+
+        deleteSlot = -1;
+        MenuInputMode = FALSE;
+        KB_ClearKeysDown();
+        KB_FlushKeyboardQueue();
+        return TRUE;
+    }
+
     // input mode check
     if (MenuInputMode)
     {
@@ -2875,7 +2916,7 @@ MNU_LoadSaveDraw(UserCall UNUSED(call), MenuItem_p UNUSED(item))
         i = SaveSlotForRow(row);
         if (i == kQuickSaveSlot && !SaveGameDescr[i][0])
             MNU_DrawString(SD_XSTART + 4, SD_LINE(row) + 2, "Quicksave - Empty", 1, 16);
-        else if (row == game_num && MenuInputMode && !SavePrompt)
+        else if (row == game_num && MenuInputMode && !SavePrompt && deleteSlot < 0)
         {
             static SWBOOL cur_show;
             char tmp[sizeof(SaveGameDescr[0])*2];
@@ -2908,7 +2949,9 @@ MNU_LoadSaveDraw(UserCall UNUSED(call), MenuItem_p UNUSED(item))
         MNU_DrawString(SS_XSTART + 13, SS_YSTART + 100 + 10, SaveGameInfo1, 1, 16);
         MNU_DrawString(SS_XSTART + 13, SS_YSTART + 100 + 18, SaveGameInfo2, 1, 16);
 
-        if (SavePrompt)
+        if (deleteSlot >= 0)
+            MNU_DrawString(SS_XSTART + SS_BORDER_SIZE + 5, SS_YSTART + SS_BORDER_SIZE + 47, "Delete save (Y/N)?", 1, 16);
+        else if (SavePrompt)
         {
             MNU_DrawString(SS_XSTART + SS_BORDER_SIZE + 5, SS_YSTART + SS_BORDER_SIZE + 47, "Overwrite previous", 1, 16);
             MNU_DrawString(SS_XSTART + SS_BORDER_SIZE + 5, SS_YSTART + SS_BORDER_SIZE + 47 + 12, "  saved game (Y/N)", 1, 16);
