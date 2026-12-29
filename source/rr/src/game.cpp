@@ -8330,8 +8330,7 @@ int app_main(int argc, char const * const * argv)
     G_ScanGroups();
 
 #ifdef STARTUP_SETUP_WINDOW
-    bool const directRoute66 = g_noSetup && g_selectedGrp && (g_selectedGrp->type->game & GAMEFLAG_RR66);
-    if ((readSetup < 0 && !directRoute66) || (!g_noSetup && (ud.configversion != BYTEVERSION_EDUKE32 || ud.setup.forcesetup)) || g_commandSetup)
+    if (g_commandSetup || (!g_noSetup && (readSetup < 0 || ud.configversion != BYTEVERSION_EDUKE32 || ud.setup.forcesetup)))
     {
         if (quitevent || !startwin_run())
         {

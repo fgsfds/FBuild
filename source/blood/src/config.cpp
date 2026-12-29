@@ -703,7 +703,7 @@ int CONFIG_ReadSetup(void)
         if (buildvfs_exists(SetupFilename))  // JBF 20031211
             scripthandle = SCRIPT_Load(SetupFilename);
 #if !defined(EDUKE32_TOUCH_DEVICES) && !defined(EDUKE32_STANDALONE)
-        else if (buildvfs_exists(SETUPFILENAME))
+        else if (!gNoSetup && buildvfs_exists(SETUPFILENAME))
         {
             int const i = wm_ynbox("Import Configuration Settings",
                                    "The configuration file \"%s\" was not found. "

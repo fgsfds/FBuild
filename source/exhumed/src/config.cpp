@@ -550,7 +550,7 @@ int CONFIG_ReadSetup()
     {
         if (buildvfs_exists(setupfilename))  // JBF 20031211
             scripthandle = SCRIPT_Load(setupfilename);
-        else if (buildvfs_exists(kSetupFilename))
+        else if (!g_noSetup && buildvfs_exists(kSetupFilename))
         {
             int const i = wm_ynbox("Import Configuration Settings",
                 "The configuration file \"%s\" was not found. "
