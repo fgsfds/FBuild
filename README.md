@@ -90,7 +90,7 @@ NBlood also recognizes its earlier enhanced recordings by their header.
 ### Other gameplay fixes
 
 - **Rednukem** handles Alt Weapon and Last Weapon correctly and restores the right map’s best time when loading a save.
-- **Duke Nukem 64** on Linux supports absolute paths. Users can launch ROMs by absolute path and get a clear message when OpenGL is required.
+- **Duke Nukem 64** includes alternate ammo in both directions of the weapon wheel and its preview. Linux users can launch ROMs by absolute path and get a clear message when OpenGL is required.
 
 ### Demo playback and recording
 

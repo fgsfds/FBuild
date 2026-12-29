@@ -41,7 +41,7 @@ These notes cover changes since the upstream base `af094bfa6`. Use `git log --on
 - In NBlood, NotBlood and Rednukem, manually save, quicksave twice, then reload the manual slot. Quicksaves belong in their own top slot. Manual saves and autosaves must survive. In both Blood ports, F9 loads only the quicksave and opens Load Game when it is missing. NotBlood separately offers to restore the latest save on death.
 - NBlood previews show the saved gameplay frame and correct name even with gaps in the list. Older saves without previews remain loadable. Test both cancellation and confirmation of Delete in NBlood, NotBlood and PCExhumed. Check NotBlood's ten manual slots, quicksave, level-start and key autosaves, previews and foreign-save protection.
 - PCExhumed has Options on title and pause screens, with game lettering and frames, video Apply and rollback, display, sound, keyboard, mouse and controller settings.
-- Rednukem tracks the last equipped weapon, handles Alt Weapon and supports switching back to the last weapon. Check the OpenGL requirement for Duke64.
+- Rednukem tracks the last equipped weapon, handles Alt Weapon and cycles Duke64 alternate ammo in both directions, including wheel previews. Check the OpenGL requirement for Duke64.
 
 ### Game-specific regressions
 

@@ -3591,34 +3591,27 @@ void G_AlignWarpElevators(void)
     }
 }
 
-int P_NextWeapon(DukePlayer_t* p, int k, int j)
+int P_NextWeapon(DukePlayer_t* p, int k, int direction)
 {
-    int i, l;
-    int f = 0;
+    // Duke64 shares this order between the wheel preview and the input handler.
+    int const order[] = {
+        KNEE_WEAPON, PISTOL_WEAPON, BOWLINGBALL_WEAPON, SHOTGUN_WEAPON, MOTORCYCLE_WEAPON,
+        CHAINGUN_WEAPON, DEVISTATOR_WEAPON, HANDBOMB_WEAPON, SHRINKER_WEAPON, GROW_WEAPON,
+        RPG_WEAPON, BOAT_WEAPON, TRIPBOMB_WEAPON, FREEZE_WEAPON,
+    };
+    int const count = ARRAY_SSIZE(order);
+    bool const fromRemote = k == HANDREMOTE_WEAPON;
+    int pos = 0;
+    while (pos < count && order[pos] != (fromRemote ? HANDBOMB_WEAPON : k))
+        ++pos;
+    if (fromRemote && direction < 0 && p->ammo_amount[HANDBOMB_WEAPON] > 0)
+        ++pos;
 
-    while (1)
+    for (int step = 0; step < count; ++step)
     {
-        if (k == HANDREMOTE_WEAPON)
-        {
-            if (j == -1)
-            {
-                k = HANDBOMB_WEAPON;
-                if (p->ammo_amount[k] > 0)
-                    f = 1;
-                else
-                    k = DEVISTATOR_WEAPON;
-            }
-            else
-                k = SHRINKER_WEAPON;
-        }
-        else
-        {
-            k += j;
-        }
-        if (k < 0)
-            k = 10;
-        if (k > 10)
-            k = 0;
+        pos = (pos + count + direction) % count;
+        k = order[pos];
+        int i, l;
         if (k == HANDBOMB_WEAPON && (p->gotweapon&(1<<HANDBOMB_WEAPON)))
         {
             if (p->ammo_amount[HANDBOMB_WEAPON] == 0)
@@ -3643,7 +3636,7 @@ int P_NextWeapon(DukePlayer_t* p, int k, int j)
                 }
                 if (l < 5)
                     return HANDBOMB_WEAPON;
-                if (!f)
+                if (!fromRemote)
                     return HANDREMOTE_WEAPON;
 
                 continue;
@@ -3651,18 +3644,13 @@ int P_NextWeapon(DukePlayer_t* p, int k, int j)
         }
         if (p->gotweapon&(1<<k))
         {
-            if (k == PISTOL_WEAPON && (p->subweapon&(1<<PISTOL_WEAPON)) && p->ammo_amount[BOWLINGBALL_WEAPON])
-                return BOWLINGBALL_WEAPON;
-            if (k == SHOTGUN_WEAPON && (p->subweapon&(1<<SHOTGUN_WEAPON)) && p->ammo_amount[MOTORCYCLE_WEAPON])
-                return MOTORCYCLE_WEAPON;
-            if (k == RPG_WEAPON && (p->subweapon&(1<<RPG_WEAPON)) && p->ammo_amount[BOAT_WEAPON])
-                return BOAT_WEAPON;
             if (k == KNEE_WEAPON)
                 return KNEE_WEAPON;
             if (p->ammo_amount[k] > 0)
                 return k;
         }
     }
+    return KNEE_WEAPON;
 }
 
 int P_HandleSubweapon(DukePlayer_t *const pPlayer, int weapon, int subweapon)
@@ -3922,19 +3910,11 @@ CHECKINV1:
             int weaponNum = ((playerBits & (15 << SK_WEAPON_BITS)) >> SK_WEAPON_BITS) - 1;
             if (weaponNum == 10 || weaponNum == 11)
             {
-                int currentWeapon = pPlayer->dn64_372;
-                if (currentWeapon == BOWLINGBALL_WEAPON)
-                    currentWeapon = PISTOL_WEAPON;
-                else if (currentWeapon == MOTORCYCLE_WEAPON)
-                    currentWeapon = SHOTGUN_WEAPON;
-                else if (currentWeapon == BOAT_WEAPON)
-                    currentWeapon = RPG_WEAPON;
-
                 weaponNum = (weaponNum == 10 ? -1 : 1);  // JBF: prev (-1) or next (1) weapon choice
                 
                 pPlayer->dn64_374 = weaponNum * -60;
 
-                int nextWeapon = P_NextWeapon(pPlayer, currentWeapon, weaponNum);
+                int nextWeapon = P_NextWeapon(pPlayer, pPlayer->dn64_372, weaponNum);
 
                 if (pPlayer->holster_weapon)
                 {

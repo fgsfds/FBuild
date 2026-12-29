@@ -338,12 +338,6 @@ void RT_DrawWeaponWheel(DukePlayer_t *const pPlayer, bool drawhud)
         float y = bordery2;
         float yfactor = drawhud ? 1.f : 1.5f;
         int weaponNum = pPlayer->dn64_372;
-        if (weaponNum == BOWLINGBALL_WEAPON)
-            weaponNum = PISTOL_WEAPON;
-        else if (weaponNum == MOTORCYCLE_WEAPON)
-            weaponNum = SHOTGUN_WEAPON;
-        else if (weaponNum == BOAT_WEAPON)
-            weaponNum = RPG_WEAPON;
         int wl1 = P_NextWeapon(pPlayer, weaponNum, -1);
         int wr1 = P_NextWeapon(pPlayer, weaponNum, 1);
         int wl2 = P_NextWeapon(pPlayer, wl1, -1);
