@@ -51,9 +51,14 @@ public:
     static void SaveGame(char *);
 };
 
+constexpr int kManualSaveSlots = 10;
+constexpr int kQuickSaveSlot = kManualSaveSlots;
+constexpr int kSaveSlotCount = kQuickSaveSlot + 1;
+
+bool GetSavePath(char (&path)[BMAX_PATH], int slot);
 extern unsigned int gSavedOffset;
 extern GAMEOPTIONS gSaveGameOptions[];
-extern char *gSaveGamePic[10];
+extern char *gSaveGamePic[kSaveSlotCount];
 void UpdateSavedInfo(int nSlot);
 void LoadSavedInfo(void);
 void LoadSaveSetup(void);
