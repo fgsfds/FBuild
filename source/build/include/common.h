@@ -81,7 +81,7 @@ static inline char *dup_filename(const char *fn)
 
 static inline void realloc_copy(char **fn, const char *buf)
 {
-    uint8_t len = Bstrlen(buf) + 1;
+    size_t const len = Bstrlen(buf) + 1;
     *fn = (char *)Xrealloc(*fn, len);
     Bstrncpy(*fn, buf, len);
 }
