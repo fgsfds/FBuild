@@ -301,21 +301,33 @@ static int32_t Blood_Add_FS(char * const buf, size_t const size, size_t const ch
 }
 #endif
 
-#if defined EDUKE32_OSX || defined __linux__ || defined EDUKE32_BSD
-static void Blood_AddSteamPaths(const char *basepath)
+#if defined EDUKE32_OSX || defined __linux__ || defined EDUKE32_BSD || defined _WIN32
+static bool Blood_AddSteamData(const char *library)
 {
-    char buf[BMAX_PATH];
+    // Prefer the bundled DOS releases, which contain the original INI and cutscenes.
+    SteamInstall fresh(1010750, library, "Blood", "BLOOD.RFF");
+    SteamInstall refreshed(3884520, library, "Blood - Refreshed Supply", "BLOOD.RFF");
+    if (fresh.add("/DOS/C/BLOOD") || refreshed.add("/DOS/BLOOD121"))
+        return true;
 
-    // Blood: Fresh Supply - Steam
-    size_t const charsWritten = Bsnprintf(buf, sizeof(buf), "%s/steamapps/common/Blood", basepath);
-    if (Blood_Add_FS_DOS(buf, sizeof(buf), charsWritten) == 0)
-        return;
-    Blood_Add_FS(buf, sizeof(buf), charsWritten);
+    if (SteamInstall(299030, library, "One Unit Whole Blood", "BLOOD.RFF").add())
+        return true;
 
-    // Blood: One Unit Whole Blood - Steam
-    Bsnprintf(buf, sizeof(buf), "%s/steamapps/common/One Unit Whole Blood", basepath);
-    addsearchpath(buf);
+    for (auto game : { &fresh, &refreshed })
+        if (game->add())
+        {
+            game->add("/addons/Cryptic Passage", SEARCHPATH_CRYPTIC);
+            return true;
+        }
+    return false;
 }
+
+#if defined EDUKE32_OSX || defined __linux__ || defined EDUKE32_BSD
+static void Blood_AddSteamPaths(const char *library)
+{
+    Blood_AddSteamData(library);
+}
+#endif
 #endif
 #endif
 
@@ -329,18 +341,7 @@ void G_AddSearchPaths(void)
     const char *xdg_config_path = getenv("XDG_CONFIG_HOME");
 
     // Steam
-    Bsnprintf(buf, sizeof(buf), "%s/.steam/steam", homepath);
-    Blood_AddSteamPaths(buf);
-
-    Bsnprintf(buf, sizeof(buf), "%s/.steam/steam/steamapps/libraryfolders.vdf", homepath);
-    Paths_ParseSteamLibraryVDF(buf, Blood_AddSteamPaths);
-
-    // Steam Flatpak
-    Bsnprintf(buf, sizeof(buf), "%s/.var/app/com.valvesoftware.Steam/.steam/steam", homepath);
-    Blood_AddSteamPaths(buf);
-
-    Bsnprintf(buf, sizeof(buf), "%s/.var/app/com.valvesoftware.Steam/.steam/steam/steamapps/libraryfolders.vdf", homepath);
-    Paths_ParseSteamLibraryVDF(buf, Blood_AddSteamPaths);
+    Paths_FindSteamLibraries(homepath, Blood_AddSteamPaths);
 
     // Blood: One Unit Whole Blood - GOG.com
     Bsnprintf(buf, sizeof(buf), "%s/GOG Games/Blood One Unit Whole Blood", homepath);
@@ -396,15 +397,8 @@ void G_AddSearchPaths(void)
     char buf[BMAX_PATH] = {0};
     DWORD bufsize;
 
-    // Blood: Fresh Supply - Steam
-    bufsize = sizeof(buf);
-    if (Paths_ReadRegistryValue(R"(SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 1010750)", "InstallLocation", buf, &bufsize))
-    {
-        size_t const charsWritten = bufsize - 1;
-        if (Blood_Add_FS_DOS(buf, sizeof(buf), charsWritten) == 0)
-            return;
-        Blood_Add_FS(buf, sizeof(buf), charsWritten);
-    }
+    if (Blood_AddSteamData(nullptr))
+        return;
 
     // Blood: Fresh Supply - GOG.com
     bufsize = sizeof(buf);
@@ -414,14 +408,6 @@ void G_AddSearchPaths(void)
         if (Blood_Add_FS_DOS(buf, sizeof(buf), charsWritten) == 0)
             return;
         Blood_Add_FS(buf, sizeof(buf), charsWritten);
-    }
-
-    // Blood: One Unit Whole Blood - Steam
-    bufsize = sizeof(buf);
-    if (Paths_ReadRegistryValue(R"(SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 299030)", "InstallLocation", buf, &bufsize))
-    {
-        if (addsearchpath(buf) == 0)
-            return;
     }
 
     // Blood: One Unit Whole Blood - GOG.com

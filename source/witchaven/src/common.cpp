@@ -391,19 +391,21 @@ void G_LoadGroups(int32_t autoload)
 }
 
 #ifndef EDUKE32_TOUCH_DEVICES
-#if defined EDUKE32_OSX || defined __linux__ || defined EDUKE32_BSD
-static void WH_AddSteamPaths(const char *basepath)
+#if defined EDUKE32_OSX || defined __linux__ || defined EDUKE32_BSD || defined _WIN32
+static bool WH_AddSteamData(const char *library)
 {
-    char buf[BMAX_PATH];
-
-    // Witchaven - Steam
-    Bsnprintf(buf, sizeof(buf), "%s/steamapps/common/Witchaven/Enhanced/GAME/WHAVEN", basepath);
-    addsearchpath(buf);
-
-    // Witchaven II: Blood Vengeance - Steam
-    Bsnprintf(buf, sizeof(buf), "%s/steamapps/common/Witchaven II Blood Vengeance/Enhanced/GAME/WHAVEN2", basepath);
-    addsearchpath(buf);
+    // Both games use the same filenames. Keep the first game's data together.
+    return SteamInstall(1655410, library, "Witchaven", "Enhanced/GAME/WHAVEN/TILES000.ART").add("/Enhanced/GAME/WHAVEN")
+        || SteamInstall(1655430, library, "Witchaven II Blood Vengeance", "Enhanced/GAME/WHAVEN2/TILES000.ART")
+            .add("/Enhanced/GAME/WHAVEN2");
 }
+
+#if defined EDUKE32_OSX || defined __linux__ || defined EDUKE32_BSD
+static void WH_AddSteamPaths(const char *library)
+{
+    WH_AddSteamData(library);
+}
+#endif
 #endif
 #endif
 
@@ -417,18 +419,7 @@ void G_AddSearchPaths(void)
     const char *xdg_config_path = getenv("XDG_CONFIG_HOME");
 
     // Steam
-    Bsnprintf(buf, sizeof(buf), "%s/.steam/steam", homepath);
-    WH_AddSteamPaths(buf);
-
-    Bsnprintf(buf, sizeof(buf), "%s/.steam/steam/steamapps/libraryfolders.vdf", homepath);
-    Paths_ParseSteamLibraryVDF(buf, WH_AddSteamPaths);
-
-    // Steam Flatpak
-    Bsnprintf(buf, sizeof(buf), "%s/.var/app/com.valvesoftware.Steam/.steam/steam", homepath);
-    WH_AddSteamPaths(buf);
-
-    Bsnprintf(buf, sizeof(buf), "%s/.var/app/com.valvesoftware.Steam/.steam/steam/steamapps/libraryfolders.vdf", homepath);
-    Paths_ParseSteamLibraryVDF(buf, WH_AddSteamPaths);
+    Paths_FindSteamLibraries(homepath, WH_AddSteamPaths);
 
     if (xdg_config_path) {
         Bsnprintf(buf, sizeof(buf), "%s/" APPBASENAME, xdg_config_path);
@@ -477,23 +468,8 @@ void G_AddSearchPaths(void)
     char buf[BMAX_PATH] = { 0 };
     DWORD bufsize;
 
-    // Witchaven - Steam
-    bufsize = sizeof(buf);
-    if (Paths_ReadRegistryValue(R"(SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 1655410)", "InstallLocation", buf, &bufsize))
-    {
-        Bsnprintf(buf, sizeof(buf), "%s/Enhanced/GAME/WHAVEN", buf);
-        if (addsearchpath(buf) == 0)
-            return;
-    }
-
-    // Witchaven II: Blood Vengeance - Steam
-    bufsize = sizeof(buf);
-    if (Paths_ReadRegistryValue(R"(SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 1655430)", "InstallLocation", buf, &bufsize))
-    {
-        Bsnprintf(buf, sizeof(buf), "%s/Enhanced/GAME/WHAVEN2", buf);
-        if (addsearchpath(buf) == 0)
-            return;
-    }
+    if (WH_AddSteamData(nullptr))
+        return;
 
     // Witchaven - GOG.com
     bufsize = sizeof(buf);

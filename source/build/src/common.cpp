@@ -459,57 +459,181 @@ static char * KeyValues_GetValue(char *& buf, char * const bufend)
     return KeyValues_NormalizeToken(buf, bufend);
 }
 
-void Paths_ParseSteamLibraryVDF(const char * fn, PathsParseFunc func)
+// Steam uses KeyValues for both libraryfolders.vdf and appmanifest_<id>.acf.
+template <typename Visitor>
+static void Steam_ReadFile(const char *filename, const char *section, Visitor visit)
 {
-    buildvfs_fd const fd = buildvfs_open_read(fn);
+    buildvfs_fd const fd = buildvfs_open_read(filename);
     if (fd == buildvfs_fd_invalid)
         return;
 
-    int32_t size = buildvfs_length(fd);
-    if (size <= 0)
-        return;
-
-    auto const bufstart = (char *)Xmalloc(size+1);
-    char * buf = bufstart;
-    auto readsize = (int32_t)buildvfs_read(fd, buf, size);
-    buildvfs_close(fd);
-    if (readsize != size)
-        LOG_F(WARNING, "Read %d bytes from %s, expected %d", readsize, fn, size);
-
-    char * const bufend = buf + readsize;
-    bufend[0] = '\0';
-
-    KeyValues_SeekToKey(buf, bufend, "LibraryFolders");
-    if (buf < bufend && buf[0] == '{')
+    auto const size = buildvfs_length(fd);
+    if (size <= 0 || size > 16*1024*1024)
     {
-        ++buf;
-
-        for (int i = 1; ; ++i)
-        {
-            char * seeker = buf;
-            char key[24];
-            snprintf(key, ARRAY_SIZE(key), "%d", i);
-            KeyValues_SeekToKey(seeker, bufend, key);
-            if (seeker >= bufend || seeker[0] == '}')
-                break;
-
-            if (seeker[0] == '{')
-            {
-                ++seeker;
-                KeyValues_SeekToKey(seeker, bufend, "path");
-                if (seeker >= bufend || seeker[0] == '}' || seeker[0] == '{')
-                    break;
-            }
-
-            char * value = KeyValues_GetValue(seeker, bufend);
-            if (value == nullptr)
-                break;
-
-            func(value);
-        }
+        buildvfs_close(fd);
+        return;
     }
 
-    Xfree(bufstart);
+    char *data = (char *)Xmalloc(size+1);
+    auto const count = buildvfs_read(fd, data, size);
+    buildvfs_close(fd);
+    if (count == size)
+    {
+        char *buf = data, *end = data + size;
+        *end = '\0';
+        KeyValues_SeekToKey(buf, end, section);
+        if (buf < end && *buf == '{')
+            visit(buf+1, end);
+    }
+    Xfree(data);
+}
+
+template <typename Visitor>
+static void Steam_VisitLibraries(const char *filename, Visitor visit)
+{
+    Steam_ReadFile(filename, "libraryfolders", [&](char *buf, char *end)
+    {
+        // IDs can have gaps. Library 0 is the Steam directory already checked by the caller.
+        KeyValues_SkipWhitespace(buf, end);
+        while (buf < end && *buf != '}')
+        {
+            char const *key = KeyValues_GetValue(buf, end);
+            KeyValues_SkipWhitespace(buf, end);
+            if (buf >= end || *buf == '}')
+                break;
+
+            char *value = buf;
+            KeyValues_SkipNextWhatever(buf, end);
+            if (!key || !isdigit((unsigned char)*key) || !Bstrcmp(key, "0"))
+                continue;
+
+            // Older clients store a plain string instead of an object with a path field.
+            if (*value == '{')
+            {
+                ++value;
+                KeyValues_SeekToKey(value, buf, "path");
+            }
+            if (value < buf && *value == '"')
+            {
+                char const *path = KeyValues_GetValue(value, buf);
+                if (path && *path && visit(path))
+                    break;
+            }
+        }
+    });
+}
+
+void Paths_ParseSteamLibraryVDF(const char *fn, PathsParseFunc func)
+{
+    Steam_VisitLibraries(fn, [func](const char *path) { func(path); return false; });
+}
+
+#if defined __linux__ || defined EDUKE32_BSD
+void Paths_FindSteamLibraries(const char *home, PathsParseFunc func)
+{
+    if (!home || !*home)
+        return;
+
+    // A native install and its compatibility symlinks often refer to the same directory.
+    struct Bstat seen[6];
+    int count = 0;
+    auto scan = [&](const char *base, const char *suffix)
+    {
+        char root[BMAX_PATH], vdf[BMAX_PATH];
+        struct Bstat st;
+        if (!base || base[0] != '/' ||
+            (unsigned)Bsnprintf(root, sizeof(root), "%s/%s", base, suffix) >= sizeof(root) ||
+            Bstat(root, &st) != 0 || !S_ISDIR(st.st_mode))
+            return;
+        for (int i = 0; i < count; ++i)
+            if (seen[i].st_dev == st.st_dev && seen[i].st_ino == st.st_ino)
+                return;
+        seen[count++] = st;
+        func(root);
+        if ((unsigned)Bsnprintf(vdf, sizeof(vdf), "%s/steamapps/libraryfolders.vdf", root) < sizeof(vdf))
+            Paths_ParseSteamLibraryVDF(vdf, func);
+    };
+
+    scan(home, ".steam/steam");
+    scan(home, ".local/share/Steam");
+    scan(getenv("XDG_DATA_HOME"), "Steam");
+    scan(home, ".var/app/com.valvesoftware.Steam/.steam/steam");
+    scan(home, ".var/app/com.valvesoftware.Steam/.local/share/Steam");
+    scan(home, "snap/steam/common/.local/share/Steam");
+}
+#endif
+
+SteamInstall::SteamInstall(int appId, const char *library, const char *legacyName, const char *marker)
+{
+    auto accept = [&](const char *root)
+    {
+        if (!root || !*root || Bstrlen(root) >= sizeof(path))
+            return false;
+
+        char check[BMAX_PATH];
+        if ((unsigned)Bsnprintf(check, sizeof(check), "%s/%s", root, marker) >= sizeof(check)
+            || !buildvfs_resolve_path(check))
+            return false;
+
+        Bstrcpy(path, root);
+        return true;
+    };
+
+    auto tryLibrary = [&](const char *base)
+    {
+        char file[BMAX_PATH];
+        if ((unsigned)Bsnprintf(file, sizeof(file), "%s/steamapps/appmanifest_%d.acf", base, appId) >= sizeof(file))
+            return false;
+
+        Steam_ReadFile(file, "AppState", [&](char *buf, char *end)
+        {
+            KeyValues_SeekToKey(buf, end, "installdir");
+            if (buf >= end || *buf != '"')
+                return;
+            char const *dir = KeyValues_GetValue(buf, end);
+            if (!dir || !*dir || strpbrk(dir, "/\\:") || !Bstrcmp(dir, ".") || !Bstrcmp(dir, ".."))
+                return;
+            if ((unsigned)Bsnprintf(file, sizeof(file), "%s/steamapps/common/%s", base, dir) < sizeof(file))
+                accept(file);
+        });
+        return path[0] != 0;
+    };
+
+    if (library)
+    {
+        // Retain the old Unix paths for manually copied games without manifests.
+        if (!tryLibrary(library) && legacyName
+            && (unsigned)Bsnprintf(path, sizeof(path), "%s/steamapps/common/%s", library, legacyName) >= sizeof(path))
+            path[0] = 0;
+        return;
+    }
+
+#if defined _WIN32 && !defined EDUKE32_STANDALONE
+    char key[BMAX_PATH], root[BMAX_PATH] = {};
+    Bsnprintf(key, sizeof(key), R"(SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App %d)", appId);
+    DWORD size = sizeof(root);
+    if (Paths_ReadRegistryValue(key, "InstallLocation", root, &size) && accept(root))
+        return;
+
+    size = sizeof(root);
+    if (!Paths_ReadRegistryValue(R"(SOFTWARE\Valve\Steam)", "InstallPath", root, &size)
+        || !root[0] || !buildvfs_exists(root))
+    {
+        size = sizeof(root);
+        if (SHGetValueA(HKEY_CURRENT_USER, R"(Software\Valve\Steam)", "SteamPath", nullptr, root, &size) != ERROR_SUCCESS
+            || !root[0])
+            return;
+    }
+    if (!tryLibrary(root) && (unsigned)Bsnprintf(key, sizeof(key), "%s/steamapps/libraryfolders.vdf", root) < sizeof(key))
+        Steam_VisitLibraries(key, tryLibrary);
+#endif
+}
+
+bool SteamInstall::add(const char *suffix, int user) const
+{
+    char dir[BMAX_PATH];
+    return path[0] && (unsigned)Bsnprintf(dir, sizeof(dir), "%s%s", path, suffix) < sizeof(dir)
+        && buildvfs_resolve_path(dir) && addsearchpath_user(dir, user) == 0;
 }
 
 void Paths_ParseXDGDesktopFile(const char * fn, PathsParseFunc func)
@@ -518,38 +642,61 @@ void Paths_ParseXDGDesktopFile(const char * fn, PathsParseFunc func)
     if (fd == buildvfs_fd_invalid)
         return;
 
-    int32_t size = buildvfs_length(fd);
-    if (size <= 0)
+    auto const size = buildvfs_length(fd);
+    if (size <= 0 || size > 1024 * 1024)
+    {
+        buildvfs_close(fd);
         return;
-
-    auto const bufstart = (char *)Xmalloc(size+1);
-    char * buf = bufstart;
-    auto readsize = (int32_t)buildvfs_read(fd, buf, size);
+    }
+    auto const bufstart = (char *)Xmalloc(size + 1);
+    auto const readsize = buildvfs_read(fd, bufstart, size);
     buildvfs_close(fd);
     if (readsize != size)
-        LOG_F(WARNING, "Read %d bytes from %s, expected %d", readsize, fn, size);
-
-    char * const bufend = buf + readsize;
-    bufend[0] = '\0';
-
-    static char const s_PathEquals[] = "Path=";
-
-    while (buf < bufend)
     {
-        if (Bstrncmp(buf, s_PathEquals, ARRAY_SIZE(s_PathEquals)-1) == 0)
+        Xfree(bufstart);
+        return;
+    }
+
+    bufstart[size] = 0;
+    for (char *line = bufstart; *line; )
+    {
+        char *value = line + strspn(line, " \t");
+        line += strcspn(line, "\r\n");
+        if (*line)
+            *line++ = 0;
+        if (Bstrncmp(value, "Path", 4))
+            continue;
+        value += 4;
+        value += strspn(value, " \t");
+        if (*value != '=')
+            continue;
+        ++value;
+        value += strspn(value, " \t");
+        size_t length = Bstrlen(value);
+        while (length && (value[length-1] == ' ' || value[length-1] == '\t'))
+            value[--length] = 0;
+        if (length >= 2 && value[0] == '"' && value[length-1] == '"')
         {
-            const char * path = buf += ARRAY_SIZE(s_PathEquals)-1;
-
-            while (buf < bufend && *buf != '\n')
-                ++buf;
-            *buf = '\0';
-
-            func(path);
-
-            break;
+            value[length-1] = 0;
+            ++value;
         }
 
-        while (buf < bufend && *buf++ != '\n') { }
+        // Desktop entry string escapes are not shell syntax.
+        char *out = value;
+        for (const char *p = value; *p; ++p)
+        {
+            if (*p == '\\' && p[1] && strchr("s \\tnr", p[1]))
+            {
+                ++p;
+                *out++ = *p == 's' ? ' ' : *p == 't' ? '\t' : *p == 'n' ? '\n' : *p == 'r' ? '\r' : *p;
+            }
+            else
+                *out++ = *p;
+        }
+        *out = 0;
+        if (*value && Bstrlen(value) < BMAX_PATH)
+            func(value);
+        break;
     }
 
     Xfree(bufstart);
@@ -560,9 +707,12 @@ void Paths_ParseXDGDesktopFilesFromGOG(const char * homepath, const char * game,
     static char const * const locations[] = { ".local/share/applications", "Desktop" };
     char buf[BMAX_PATH];
 
-    for (char const * location : locations)
-    {
-        Bsnprintf(buf, sizeof(buf), "%s/%s/gog_com-%s_1.desktop", homepath, location, game);
+    const char *data = getenv("XDG_DATA_HOME");
+    if (data && data[0] == '/' &&
+        (unsigned)Bsnprintf(buf, sizeof(buf), "%s/applications/gog_com-%s_1.desktop", data, game) < sizeof(buf))
         Paths_ParseXDGDesktopFile(buf, func);
-    }
+
+    for (char const *location : locations)
+        if (homepath && (unsigned)Bsnprintf(buf, sizeof(buf), "%s/%s/gog_com-%s_1.desktop", homepath, location, game) < sizeof(buf))
+            Paths_ParseXDGDesktopFile(buf, func);
 }

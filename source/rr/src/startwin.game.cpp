@@ -206,7 +206,7 @@ static void PopulateForm(int32_t pgs)
 
         for (auto fg = foundgrps; fg; fg=fg->next)
         {
-            Bsprintf(buf, "%s\t%s", fg->type->name, fg->filename);
+            Bsprintf(buf, "%s\t%s", fg->type->name, loguru::filename(fg->filename));
             int const j = ListBox_AddString(hwnd, buf);
             (void)ListBox_SetItemData(hwnd, j, (LPARAM)fg);
             if (settings.grp == fg)

@@ -159,12 +159,25 @@ int Paths_ReadRegistryValue(char const * const SubKey, char const * const Value,
 #endif
 
 using PathsParseFunc = void(*)(const char *);
+#if defined __linux__ || defined EDUKE32_BSD
+void Paths_FindSteamLibraries(const char *home, PathsParseFunc func);
+#endif
 void Paths_ParseSteamLibraryVDF(const char * fn, PathsParseFunc func);
 void Paths_ParseXDGDesktopFile(const char * fn, PathsParseFunc func);
 void Paths_ParseXDGDesktopFilesFromGOG(const char * homepath, const char * game, PathsParseFunc func);
 
 #ifdef __cplusplus
 }
+
+// Pass a library root on Unix, or nullptr for Windows registry and manifest discovery.
+class SteamInstall
+{
+    char path[BMAX_PATH] = {};
+
+public:
+    SteamInstall(int appId, const char *library, const char *legacyName, const char *marker);
+    bool add(const char *suffix = "", int user = 0) const;
+};
 #endif
 
 #endif

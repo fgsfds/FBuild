@@ -191,6 +191,7 @@ extern int32_t kpzbufsiz;
 extern int32_t kpzbufload(const char *);
 
 #ifdef USE_PHYSFS
+static inline bool buildvfs_resolve_path(char *path) { return buildvfs_exists(path); }
 using buildvfs_kfd = PHYSFS_File *;
 #define buildvfs_kfd_invalid (nullptr)
 
@@ -257,6 +258,7 @@ int32_t     addsearchpath_user(const char *p, int32_t user);
 #define addsearchpath(a) addsearchpath_user(a, 0)
 int32_t     removesearchpath(const char *p);
 void     removesearchpaths_withuser(int32_t usermask);
+bool buildvfs_resolve_path(char *path);
 int32_t		findfrompath(const char *fn, char **where);
 buildvfs_kfd     openfrompath(const char *fn, int32_t flags, int32_t mode);
 buildvfs_FILE fopenfrompath(const char *fn, const char *mode);
