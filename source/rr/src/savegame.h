@@ -104,7 +104,9 @@ struct menusave_t
     }
 };
 
-extern savebrief_t g_lastautosave, g_lastusersave, g_freshload;
+extern savebrief_t g_lastautosave, g_lastusersave, g_freshload, g_quicksave;
+void G_QuickSave();
+bool G_IsQuickSave(savebrief_t const &sv);
 extern int32_t g_lastAutoSaveArbitraryID;
 extern bool g_saveRequested;
 extern savebrief_t * g_quickload;
