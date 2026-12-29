@@ -4388,19 +4388,12 @@ FunctionKeys(PLAYERp pp)
             CONTROL_ClearButton(gamefunc_Quick_Save);
             if (!TEST(pp->Flags, PF_DEAD))
             {
-                KEY_PRESSED(KEYSC_ESC) = 1;
-                if (QuickLoadNum < 0)
-                {
-                    KEY_PRESSED(KEYSC_ESC) = 1;
-                    ControlPanelType = ct_savemenu;
-                }
-                else
-                {
-                    KB_ClearKeysDown();
-                    KB_FlushKeyboardQueue();
-                    DoQuickSave(QuickLoadNum);
-                    ResumeAction();
-                }
+                KB_ClearKeysDown();
+                KB_FlushKeyboardQueue();
+                strcpy(SaveGameDescr[kQuickSaveSlot], "Quicksave");
+                DoQuickSave(kQuickSaveSlot);
+                LastSaveNum = 99;
+                ResumeAction();
             }
         }
 
@@ -4411,14 +4404,18 @@ FunctionKeys(PLAYERp pp)
 
             if (!TEST(pp->Flags, PF_DEAD))
             {
-                if (QuickLoadNum < 0)
+                SaveGameDescr[kQuickSaveSlot][0] = 0;
+                LoadGameDescr(kQuickSaveSlot, SaveGameDescr[kQuickSaveSlot]);
+                if (!SaveGameDescr[kQuickSaveSlot][0])
                 {
                     KEY_PRESSED(KEYSC_ESC) = 1;
                     ControlPanelType = ct_loadmenu;
                 }
                 else
                 {
+                    QuickLoadNum = kQuickSaveSlot;
                     DoQuickLoad();
+                    LastSaveNum = 99;
                     ResumeAction();
                 }
             }
