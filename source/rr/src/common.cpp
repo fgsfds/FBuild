@@ -362,19 +362,22 @@ static int32_t G_LoadGrpDependencyChain(grpfile_t const * const grp)
 
     int32_t i;
 
-#ifdef USE_OPENGL
     if (grp->type->game & GAMEFLAG_REALITY)
     {
-        return RT_InitGRP(grp->filename);
-    }
-    else
+#ifdef USE_OPENGL
+        i = RT_InitGRP(grp->filename);
+        if (i >= 0)
+            LOG_F(INFO, "Loaded Duke Nukem 64 ROM: %s", grp->filename);
+        return i;
+#else
+        LOG_F(ERROR, "Found %s, but Duke Nukem 64 requires a Rednukem build with OpenGL support.", grp->filename);
+        return -1;
 #endif
-    {
-        i = G_TryLoadingGrp(grp->filename);
-
-        if (grp->type->postprocessing)
-            grp->type->postprocessing(i);
     }
+
+    i = G_TryLoadingGrp(grp->filename);
+    if (grp->type->postprocessing)
+        grp->type->postprocessing(i);
 
     return i;
 }
