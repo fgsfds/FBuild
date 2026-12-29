@@ -1021,11 +1021,19 @@ buildvfs_kfd kopen4loadfrommod(const char *fileName, char searchfirst)
 {
     buildvfs_kfd kFile = buildvfs_kfd_invalid;
 
-    if (g_modDir[0] != '/' || g_modDir[1] != 0)
+    if (fileName && buildvfs_has_moddir() && !buildvfs_is_absolute(fileName))
     {
-        static char staticFileName[BMAX_PATH];
-        Bsnprintf(staticFileName, sizeof(staticFileName), "%s/%s", g_modDir, fileName);
-        kFile = kopen4load(staticFileName, searchfirst);
+        char path[BMAX_PATH];
+        if ((unsigned)Bsnprintf(path, sizeof(path), "%s/%s", g_modDir, fileName) < sizeof(path))
+        {
+            if (buildvfs_is_absolute(g_modDir))
+            {
+                if (!searchfirst && buildvfs_resolve_path(path))
+                    kFile = kopen4loadlocal(path);
+            }
+            else
+                kFile = kopen4load(path, searchfirst);
+        }
     }
 
     return (kFile == buildvfs_kfd_invalid) ? kopen4load(fileName, searchfirst) : kFile;
