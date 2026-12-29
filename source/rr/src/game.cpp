@@ -6192,7 +6192,6 @@ rrcoolexplosion1:
             break;
         case BILLYRAY__STATICRR:
         case BILLYRAYSTAYPUT__STATICRR:
-            if (!RRRA) break;
             if (t->picnum >= BILLYRAY + 5 && t->picnum <= BILLYRAY + 9)
                 t->shade = -127;
             break;
