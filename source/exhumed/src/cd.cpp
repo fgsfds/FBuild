@@ -45,15 +45,14 @@ Currently playing music must keep playing on return to map screen or exit from t
 void setCDaudiovolume(int val)
 {
     if (trackhandle > 0) {
+        if (!MusicToggle)
+            val = 0;
         FX_SetPan(trackhandle, val, val, val);
     }
 }
 
 bool playCDtrack(int nTrack, bool bLoop)
 {
-//  if (!MusicToggle)
-//      return true;
-
     static const char *tracknameformats[] = { "Track%02d", "exhumed%02d", "track%02d" };
 
     if (nTrack < 2) {
@@ -100,7 +99,8 @@ bool playCDtrack(int nTrack, bool bLoop)
 
     kclose(hFile);
 
-    trackhandle = FX_Play(pTrack, nRead, bLoop ? 0 : -1, 0, 0, MusicVolume, MusicVolume, MusicVolume, FX_MUSIC_PRIORITY, fix16_one, MUSIC_ID);
+    int const volume = MusicToggle ? MusicVolume : 0;
+    trackhandle = FX_Play(pTrack, nRead, bLoop ? 0 : -1, 0, 0, volume, volume, volume, FX_MUSIC_PRIORITY, fix16_one, MUSIC_ID);
     if (trackhandle <= FX_Ok)
     {
         OSD_Printf("Error playing music track %s\n", filename);

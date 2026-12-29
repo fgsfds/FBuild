@@ -49,9 +49,8 @@ extern short nBeforeScene[];
 
 int showmap(short nLevel, short nLevelNew, short nLevelBest);
 void ClearCinemaSeen();
-void menu_DoPlasma();
+void menu_DoPlasma(bool wide = false);
 int menu_Menu(int val);
-void menu_AdjustVolume();
 short menu_GameLoad(int nSlot);
 void menu_GameLoad2(buildvfs_kfd hFile, bool bIsDemo = false);
 void menu_GameSave2(FILE *fp);

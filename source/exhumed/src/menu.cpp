@@ -44,6 +44,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "light.h"
 #include "cd.h"
 #include "config.h"
+#include "mouse.h"
+#include "osdcmds.h"
 
 #include <assert.h>
 
@@ -96,7 +98,7 @@ int plasma_A[5] = {0};
 int plasma_B[5] = {0};
 int plasma_C[5] = {0};
 
-short nMenuKeys[] = { sc_N, sc_L, sc_M, sc_V, sc_Q, sc_None }; // select a menu item using the keys. 'N' for New Gane, 'V' for voume etc. 'M' picks Training for some reason...
+short nMenuKeys[] = { sc_N, sc_L, sc_M, sc_O, sc_Q, sc_None };
 
 int zoomsize = 0;
 
@@ -106,7 +108,7 @@ enum {
     kMenuNewGame = 0,
     kMenuLoadGame,
     kMenuTraining,
-    kMenuVolume,
+    kMenuSettings,
     kMenuQuitGame,
     kMenuMaxItems
 };
@@ -324,7 +326,7 @@ int nLogoTile;
 #define kPlasmaWidth	320
 #define kPlasmaHeight	80
 
-void menu_DoPlasma()
+void menu_DoPlasma(bool wide)
 {
     if (!nLogoTile)
         nLogoTile = EXHUMED ? kExhumedLogo : kPowerslaveLogo;
@@ -559,8 +561,18 @@ void menu_DoPlasma()
     // draw the fire urn/lamp thingies
     int dword_9AB5F = ((int)totalclock/16) & 3;
 
-    overwritesprite(50,  150, kTile3512 + dword_9AB5F, 0, 3, kPalNormal);
-    overwritesprite(270, 150, kTile3512 + ((dword_9AB5F + 2) & 3), 0, 3, kPalNormal);
+    if (wide)
+    {
+        // Leave space for the cursor and the outer key binding columns.
+        for (int side = 0; side < 2; ++side)
+            rotatesprite((side ? 306 : 14) << 16, 145 << 16, 40960, 0,
+                         kTile3512 + ((dword_9AB5F + side * 2) & 3), 0, kPalNormal, RS_AUTO, 0, 0, xdim - 1, ydim - 1);
+    }
+    else
+    {
+        overwritesprite(50, 150, kTile3512 + dword_9AB5F, 0, 3, kPalNormal);
+        overwritesprite(270, 150, kTile3512 + ((dword_9AB5F + 2) & 3), 0, 3, kPalNormal);
+    }
 
     // TEMP
     int time = (int)totalclock + 4;
@@ -890,160 +902,6 @@ int menu_DrawTheMap(int nLevel, int nLevelNew, int nLevelBest)
 
     MySetView(nViewLeft, nViewTop, nViewRight, nViewBottom);
     return nLevelNew + 1;
-}
-
-void menu_AdjustVolume()
-{
-    int nOption = 1;
-    int var_8 = 0;
-
-    while (1)
-    {
-        HandleAsync();
-
-        menu_DoPlasma();
-
-        overwritesprite(80, 50, kMenuMusicTile, (Sin((int)totalclock << 4) >> 9) * (nOption == 0), 2, kPalNormal);
-        overwritesprite(55, 75, kMenuBlankTitleTile, 0, 2, kPalNormal);
-
-        seq_DrawGunSequence(
-            SeqOffsets[kSeqSlider], // eax
-            MusicVolume % 3, // pick one of 3 frames?
-            (MusicVolume >> 1) - 93, // ebx. must be x???
-            -22,
-            0,
-            0);
-
-        overwritesprite(80, 110, kMenuSoundFxTile, (Sin((int)totalclock << 4) >> 9) * (nOption == 1), 2, kPalNormal);
-        overwritesprite(55, 135, kMenuBlankTitleTile, 0, 2, kPalNormal);
-
-        seq_DrawGunSequence(
-            SeqOffsets[kSeqSlider],
-            FXVolume % 3,
-            (FXVolume / 2) - 93,
-            38,
-            0,
-            0);
-
-        int y = (60 * nOption) + 38;
-
-        overwritesprite(60,  y, kMenuCursorTile, 0, 2, kPalNormal);
-        overwritesprite(206, y, kMenuCursorTile, 0, 10, kPalNormal);
-
-        videoNextPage();
-
-        if (KB_KeyDown[sc_Escape] || KB_KeyDown[sc_Return] || KB_KeyDown[sc_Space])
-        {
-            PlayLocalSound(StaticSound[kSoundSwitchFoot], 0);
-            KB_KeyDown[sc_Escape] = 0;
-            KB_KeyDown[sc_Space]  = 0;
-            KB_KeyDown[sc_Return] = 0;
-            return;
-        }
-
-        if (KB_KeyDown[sc_UpArrow])
-        {
-            if (nOption > 0)
-            {
-                nOption--;
-                PlayLocalSound(StaticSound[kSoundSwitchWtr1], 0);
-            }
-
-            KB_KeyDown[sc_UpArrow] = 0;
-        }
-
-        if (KB_KeyDown[sc_DownArrow])
-        {
-            if (nOption < 1)
-            {
-                nOption++;
-                PlayLocalSound(StaticSound[kSoundSwitchWtr1], 0);
-            }
-
-            KB_KeyDown[sc_DownArrow] = 0;
-        }
-
-        if ((int)totalclock <= var_8) {
-            continue;
-        }
-
-        var_8 = (int)totalclock + 5;
-
-        if (KB_KeyDown[sc_LeftArrow])
-        {
-            switch (nOption)
-            {
-                case 0:
-                {
-                    if (MusicVolume > 3) {
-                        MusicVolume -= 4;
-                    }
-
-// TODO				SetMusicVolume();
-    				setCDaudiovolume(MusicVolume);
-                    continue;
-                }
-
-                case 1:
-                {
-                    if (FXVolume > 3) {
-                        FXVolume -= 4;
-                    }
-
-                    SetMasterFXVolume(FXVolume);
-
-                    if (LocalSoundPlaying()) {
-                        UpdateLocalSound();
-                    }
-                    else {
-                        PlayLocalSound(StaticSound[kSoundAmbientStone], 0);
-                    }
-                    continue;
-                }
-            }
-        }
-
-        if (KB_KeyDown[sc_RightArrow])
-        {
-            switch (nOption)
-            {
-                case 0:
-                {
-                    if (MusicVolume < 252) {
-                        MusicVolume += 4;
-                    }
-
-//  				SetMusicVolume();
-    				setCDaudiovolume(MusicVolume);
-                    continue;
-                }
-
-                case 1:
-                {
-                    if (FXVolume < 252) {
-                        FXVolume += 4;
-                    }
-
-                    SetMasterFXVolume(FXVolume);
-
-                    if (LocalSoundPlaying()) {
-                        UpdateLocalSound();
-                    }
-                    else {
-                        PlayLocalSound(StaticSound[kSoundAmbientStone], 0);
-                    }
-                    continue;
-                }
-            }
-        }
-
-        if (GetLocalSound() != 23) {
-            continue;
-        }
-        else {
-            StopLocalSound();
-        }
-    }
 }
 
 // All campaign names precede the corresponding GameStat records in savgamea.sav.
@@ -1663,6 +1521,777 @@ void menu_ResetZoom()
     PlayLocalSound(StaticSound[kSoundItemUse], 0);
 }
 
+// The game ships whole buttons rather than a title font. Source the letter
+// columns from those buttons so the colors follow the installed game's art.
+struct TitleLetter { char ch; int tile, x, width; };
+
+static const TitleLetter *menu_TitleLetter(char ch)
+{
+    static constexpr TitleLetter letters[] = {
+        { ' ', 0, 0, 5 },                { 'A', kMenuLoadGameTile, 49, 14 },
+        { 'B', kTile3467, 42, 10 },      { 'C', kMenuMusicTile, 95, 13 },
+        { 'D', kMenuLoadGameTile, 64, 13 }, { 'E', kMenuNewGameTile, 115, 12 },
+        { 'F', kMenuSoundFxTile, 101, 11 }, { 'G', kMenuNewGameTile, 73, 12 },
+        { 'H', kTile3462, 75, 12 },      { 'I', kTile3462, 75, 4 },
+        { 'K', kTile3462, 48, 11 },      { 'L', kMenuLoadGameTile, 22, 10 },
+        { 'M', kMenuMusicTile, 50, 13 }, { 'N', kTile3462, 80, 11 },
+        { 'O', kMenuLoadGameTile, 33, 15 }, { 'P', kTile3467, 42, 10 },
+        { 'R', kTile3462, 48, 11 },      { 'S', kMenuSoundFxTile, 32, 11 },
+        { 'T', kTile3462, 36, 11 },      { 'U', kMenuMusicTile, 64, 13 },
+        { 'V', kTile3463, 39, 12 },      { 'X', kMenuSoundFxTile, 112, 12 },
+        { 'Y', kTile3467, 77, 11 },
+    };
+    for (auto const &letter : letters)
+        if (letter.ch == ch)
+            return &letter;
+    return nullptr;
+}
+
+static void menu_CopyLetter(int tile, int x, TitleLetter const &letter)
+{
+    // B, H and K do not appear on the original buttons. Use the bowls of
+    // P, the stems of I and the diagonal leg of R for these three letters.
+    switch (letter.ch)
+    {
+        case ' ': break;
+        case 'B':
+            tileCopySection(letter.tile, letter.x, 4, 10, 6, tile, x, 4);
+            for (int i = 0; i < 6; ++i)
+                tileCopySection(letter.tile, letter.x, 9 - i, 10, 1, tile, x, 10 + i);
+            break;
+        case 'H':
+            tileCopySection(letter.tile, letter.x, 3, 4, 14, tile, x, 3);
+            tileCopySection(letter.tile, letter.x, 3, 4, 14, tile, x + 8, 3);
+            tileCopySection(kTile3462, 38, 4, 6, 3, tile, x + 3, 8);
+            break;
+        case 'K':
+            for (int i = 0; i < 6; ++i)
+            {
+                tileCopySection(letter.tile, letter.x, 10 + i, 11, 1, tile, x, 10 + i);
+                tileCopySection(letter.tile, letter.x, 10 + i, 11, 1, tile, x, 9 - i);
+            }
+            break;
+        case 'Y':
+            // The A in PLAYER extends underneath the left arm of the Y.
+            tileCopySection(letter.tile, letter.x, 3, 11, 7, tile, x, 3);
+            tileCopySection(letter.tile, letter.x + 3, 10, 5, 7, tile, x + 3, 10);
+            break;
+        default:
+            tileCopySection(letter.tile, letter.x, 3, letter.width, 14, tile, x, 3);
+            break;
+    }
+}
+
+// Keep the main button intact and reuse one scratch tile for the active page.
+// Extend the middle of the frame for long names without scaling its borders.
+static int menu_TitleTile(const char *title)
+{
+    constexpr int canvas = 255;
+    static char lastTitle[64];
+    bool const mainButton = !Bstrcmp(title, "OPTIONS");
+    int const tile = MAXUSERTILES + (mainButton ? 0 : 1);
+    if (waloff[tile] && (mainButton || !Bstrcmp(title, lastTitle)))
+        return tile;
+
+    int width = -1;
+    for (auto p = title; *p; ++p)
+    {
+        auto const *letter = menu_TitleLetter(*p);
+        if (!letter || (letter->tile && (tilesiz[letter->tile].x != 157 || tilesiz[letter->tile].y != 20)))
+            return -1;
+        width += letter->width + 1;
+    }
+
+    int const frame = max(157, width + 18) | 1;
+    int const size = mainButton ? 157 : canvas;
+    if (frame > size || tilesiz[kMenuNewGameTile].x != 157 || tilesiz[kMenuNewGameTile].y != 20 ||
+        tilesiz[kMenuBlankTitleTile].x < 157 || tilesiz[kMenuBlankTitleTile].y < 20 ||
+        (!waloff[tile] && !tileCreate(tile, size, 20)))
+        return -1;
+
+    Bmemset((void *)waloff[tile], 255, size * 20);
+    int const left = (size - frame) / 2;
+    tileCopySection(kMenuNewGameTile, 0, 0, 8, 20, tile, left, 0);
+    tileCopySection(kMenuNewGameTile, 149, 0, 8, 20, tile, left + frame - 8, 0);
+    for (int i = 8; i < frame - 8; i += 128)
+    {
+        int const span = min(128, frame - 8 - i);
+        tileCopySection(kMenuNewGameTile, 8, 0, span, 3, tile, left + i, 0);
+        tileCopySection(kMenuBlankTitleTile, 12, 3, span, 14, tile, left + i, 3);
+        tileCopySection(kMenuNewGameTile, 8, 17, span, 3, tile, left + i, 17);
+    }
+    int x = (size - width) / 2;
+    for (auto p = title; *p; ++p)
+    {
+        auto const &letter = *menu_TitleLetter(*p);
+        menu_CopyLetter(tile, x, letter);
+        x += letter.width + 1;
+    }
+    tileInvalidate(tile, -1, -1);
+    if (!mainButton)
+        Bsnprintf(lastTitle, sizeof(lastTitle), "%s", title);
+    return tile;
+}
+
+static int menu_OptionsTile()
+{
+    int const tile = menu_TitleTile("OPTIONS");
+    return tile < 0 ? kTile3463 : tile;
+}
+
+static bool menu_Pressed(int key)
+{
+    if (!KB_KeyDown[key])
+        return false;
+    KB_KeyDown[key] = 0;
+    return true;
+}
+
+// Keep text legible over the flames. Fit long labels and key names within
+// their columns, using the same glyph advances for sizing and drawing.
+static void menu_Text(int anchor, int y, const char *text, int shade, int width = 276, int zoom = 65536, bool leftAligned = false)
+{
+    int const length = MyGetStringWidth(text);
+    if (!length)
+        return;
+    zoom = min(zoom, (width << 16) / length);
+    int x = (anchor << 16) - (leftAligned ? 0 : length * zoom / 2);
+    int const top = ((y + 4) << 16) - 4 * zoom;
+    for (; *text; ++text)
+    {
+        int const pic = seq_GetSeqPicnum(kSeqFont2, 0, *text - 32);
+        for (int shadow = 1; shadow >= 0; --shadow)
+        {
+            int const offset = shadow << 16;
+            rotatesprite(x + offset, top + offset, zoom, 0, pic, shadow ? 63 : shade, 0,
+                         RS_AUTO | RS_TOPLEFT, 0, 0, xdim - 1, ydim - 1);
+        }
+        x += (tilesiz[pic].x + 1) * zoom;
+    }
+}
+
+static void menu_Heading(const char *title)
+{
+    menu_DoPlasma(true);
+    int const tile = menu_TitleTile(title);
+    if (tile >= 0)
+        rotatesprite(160 << 16, 70 << 16, 65536, 0, tile, 0, 0, RS_AUTO, 0, 0, xdim - 1, ydim - 1);
+    else
+        menu_Text(160, 66, title, -12, 256, 81920);
+}
+
+static void menu_Cursor(int y)
+{
+    rotatesprite(39 << 16, (y + 4) << 16, 28000, 0, kMenuCursorTile, 0, 0, RS_AUTO, 0, 0, xdim - 1, ydim - 1);
+}
+
+static void menu_Row(int y, bool selected, const char *name, const char *value = nullptr, bool disabled = false)
+{
+    int const shade = disabled ? 26 : selected ? -12 + (Sin((int)totalclock << 4) >> 11) : 6;
+    if (selected)
+        menu_Cursor(y);
+    if (!value)
+        menu_Text(160, y, name, shade, 204);
+    else
+    {
+        menu_Text(56, y, name, shade, 136, 57344, true);
+        menu_Text(232, y, value, shade, 78, 57344);
+    }
+}
+
+enum MenuInput { Idle, Back, Select, Left, Right, Clear };
+
+static MenuInput menu_Input(int &row, int count, const char *hint)
+{
+    menu_Text(160, 184, hint, 0, 240, 49152);
+    videoNextPage();
+    if (quitevent || menu_Pressed(sc_Escape))
+        return Back;
+    int const move = menu_Pressed(sc_DownArrow) - menu_Pressed(sc_UpArrow);
+    if (move)
+    {
+        row = (row + move + count) % count;
+        PlayLocalSound(StaticSound[kSoundSwitchWtr1], 0);
+    }
+    else if (menu_Pressed(sc_Return) || menu_Pressed(sc_Space))
+        return Select;
+    else if (menu_Pressed(sc_LeftArrow))
+        return Left;
+    else if (menu_Pressed(sc_RightArrow))
+        return Right;
+    else if (menu_Pressed(sc_Delete))
+        return Clear;
+    return Idle;
+}
+
+struct VideoOptions
+{
+    int w = xres, h = yres, depth = bpp, fs = fullscreen, sync = vsync, limit = r_maxfps;
+
+    bool changed() const
+    {
+        return w != xres || h != yres || depth != bpp || fs != fullscreen || sync != vsync || limit != r_maxfps;
+    }
+
+    // When switching renderers or fullscreen state, prefer the same size.
+    // Otherwise cycle only through resolutions supported in the chosen mode.
+    void choose(int direction, int newDepth, int newFs)
+    {
+        int best = -1, distance = INT_MAX;
+        for (int i = 0; i < validmodecnt; ++i)
+        {
+            auto const &m = validmode[i];
+            if (m.bpp != newDepth || m.fs != newFs || m.xdim < 640 || m.ydim < 400)
+                continue;
+            int const d = abs(m.xdim - w) + abs(m.ydim - h);
+            if (d < distance)
+            {
+                best = i;
+                distance = d;
+            }
+        }
+        if (best < 0)
+            return;
+        if (direction && !distance)
+        {
+            do
+                best = (best + direction + validmodecnt) % validmodecnt;
+            while (validmode[best].bpp != newDepth || validmode[best].fs != newFs ||
+                   validmode[best].xdim < 640 || validmode[best].ydim < 400);
+        }
+        w = validmode[best].xdim;
+        h = validmode[best].ydim;
+        depth = newDepth;
+        fs = newFs;
+    }
+
+    bool apply()
+    {
+        VideoOptions const old;
+        int const renderer = videoGetRenderMode();
+        int const upscale = upscalefactor;
+        bool const success = videoSetGameMode(fs, w, h, depth, upscale) >= 0;
+        if (!success)
+        {
+            if (videoSetGameMode(old.fs, old.w, old.h, old.depth, upscale) < 0)
+                bail2dos("Could not restore video mode");
+            videoSetRenderMode(renderer);
+        }
+        else
+        {
+            videoSetRenderMode(bpp > 8 ? REND_POLYMOST : REND_CLASSIC);
+            r_maxfps = limit;
+        }
+        vsync = videoSetVsync(success ? sync : old.sync);
+        onvideomodechange(bpp > 8);
+        UpdateScreenSize();
+        videoSetViewableArea(0, 0, xdim - 1, ydim - 1);
+        gSetup.xdim = xres;
+        gSetup.ydim = yres;
+        gSetup.bpp = bpp;
+        gSetup.fullscreen = fullscreen;
+        *this = VideoOptions{};
+        return success;
+    }
+};
+
+static void menu_Video()
+{
+    enum { Resolution,
+#ifdef USE_OPENGL
+        Renderer,
+#endif
+        Fullscreen, VSync, Limit, Apply, Count };
+    static constexpr int limits[] = { -1, 0, 30, 60, 75, 100, 120, 144, 165, 240 };
+    VideoOptions pending;
+    int row = 0;
+    const char *status = nullptr;
+    while (!quitevent)
+    {
+        menu_Heading("VIDEO MODE");
+        char size[32], fps[16];
+        Bsprintf(size, "%dX%d", pending.w, pending.h);
+        Bsprintf(fps, "%d", pending.limit);
+        auto draw = [row](int i, const char *label, const char *value) {
+            menu_Row(85 + 14 * i, i == row, label, value);
+        };
+        draw(Resolution, "RESOLUTION", size);
+#ifdef USE_OPENGL
+        draw(Renderer, "RENDERER", pending.depth > 8 ? "OPENGL" : "CLASSIC");
+#endif
+        draw(Fullscreen, "FULLSCREEN", pending.fs ? "ON" : "OFF");
+        draw(VSync, "VSYNC", pending.sync < 0 ? "ADAPTIVE" : pending.sync ? "ON" : "OFF");
+        draw(Limit, "FRAME LIMIT", pending.limit < 0 ? "AUTO" : pending.limit ? fps : "NONE");
+        menu_Row(165, row == Apply, "APPLY CHANGES", nullptr, !pending.changed());
+        MenuInput const input = menu_Input(row, Count, status ? status : "ARROWS CHANGE   ESC BACK");
+        if (input == Back)
+            return;
+        if (input != Left && input != Right && input != Select)
+            continue;
+        int const dir = input == Left ? -1 : 1;
+        status = nullptr;
+        switch (row)
+        {
+            case Resolution: pending.choose(dir, pending.depth, pending.fs); break;
+#ifdef USE_OPENGL
+            case Renderer: pending.choose(0, pending.depth > 8 ? 8 : 32, pending.fs); break;
+#endif
+            case Fullscreen: pending.choose(0, pending.depth, !pending.fs); break;
+            case VSync: pending.sync = (pending.sync + dir + 4) % 3 - 1; break;
+            case Limit:
+            {
+                int i = 0;
+                while (i < ARRAY_SSIZE(limits) && limits[i] != pending.limit)
+                    ++i;
+                pending.limit = limits[(i + dir + ARRAY_SSIZE(limits)) % ARRAY_SSIZE(limits)];
+                break;
+            }
+            case Apply:
+                if (input == Select && pending.changed())
+                    status = pending.apply() ? "CHANGES APPLIED" : "MODE FAILED   RESTORED";
+                break;
+        }
+    }
+}
+
+static void menu_Keyboard()
+{
+    int action = 0, slot = 0;
+    bool waiting = false;
+    const char *message = nullptr;
+    while (!quitevent)
+    {
+        menu_Heading("CONFIGURE KEYS");
+        int const first = clamp(action - 3, 0, kMaxGameFunctions - 7);
+        for (int i = first; i < first + 7; ++i)
+        {
+            char name[kMaxGameFuncLen];
+            Bstrcpy(name, gamefunctions[i]);
+            for (char *p = name; *p; ++p)
+                *p = *p == '_' ? ' ' : Btoupper(*p);
+            int const y = 84 + (i - first) * 13;
+            bool const locked = i == gamefunc_Escape || i == gamefunc_Show_Console;
+            int const shade = locked ? 25 : i == action ? -12 : 8;
+            menu_Text(39, y, name, shade, 125, 49152, true);
+            for (int j = 0; j < 2; ++j)
+            {
+                char key[32];
+                Bstrcpy(key, KB_ScanCodeToString(KeyboardKeys[i][j]));
+                for (char *p = key; *p; ++p)
+                    *p = Btoupper(*p);
+                bool const selected = i == action && j == slot;
+                if (selected)
+                    rotatesprite((175 + j * 61) << 16, (y + 4) << 16, 19000, 0, kMenuCursorTile,
+                                 0, 0, RS_AUTO, 0, 0, xdim - 1, ydim - 1);
+                menu_Text(204 + j * 61, y, selected && waiting ? "PRESS" : key[0] ? key : "NONE",
+                          selected ? -12 : 12, 43, 49152);
+            }
+        }
+
+        int key = 0;
+        if (waiting)
+        {
+            menu_Text(160, 184, "PRESS A KEY OR ESC TO CANCEL", 0, 240, 49152);
+            videoNextPage();
+            key = KB_GetLastScanCode();
+            if (!key)
+                continue;
+            KB_ClearKeysDown();
+            waiting = false;
+            if (key == sc_Escape || key == KeyboardKeys[action][slot])
+                continue;
+            if (!*KB_ScanCodeToString(key) || CONTROL_KeyIsBound(key) || key == KeyboardKeys[gamefunc_Show_Console][0])
+            {
+                message = "KEY UNAVAILABLE";
+                continue;
+            }
+        }
+        else
+        {
+            int previous = action;
+            MenuInput input = menu_Input(action, kMaxGameFunctions, message ? message : "ENTER SET  DEL CLEAR  ESC BACK");
+            if (input == Back)
+                return;
+            if (input == Idle && previous == action)
+                continue;
+            message = nullptr;
+            if (input == Left || input == Right)
+                slot ^= 1;
+            if (action == gamefunc_Escape || action == gamefunc_Show_Console)
+            {
+                message = "RESERVED";
+                continue;
+            }
+            if (input == Select)
+            {
+                KB_ClearLastScanCode();
+                waiting = true;
+            }
+            if (input != Clear)
+                continue;
+        }
+
+        // A console alias or a compound bind must not be lost when changing
+        // just one action. Only replace simple game-function bindings here.
+        auto &keys = KeyboardKeys[action];
+        int const old = keys[slot];
+        char command[kMaxGameFuncLen + 10];
+        Bsprintf(command, "gamefunc_%s", gamefunctions[action]);
+        if (old && old != 0xff && CONTROL_KeyIsBound(old) &&
+            Bstrcasecmp(CONTROL_KeyBinds[old].cmdstr, command))
+        {
+            message = "CUSTOM BIND";
+            continue;
+        }
+        if (old && old != 0xff)
+            CONTROL_FreeKeyBind(old);
+        keys[slot] = key ? key : 0xff;
+        if (key)
+            CONTROL_BindKey(key, command, 1, KB_ScanCodeToString(key));
+        if ((!keys[0] || keys[0] == 0xff) && keys[1] && keys[1] != 0xff)
+        {
+            keys[0] = keys[1];
+            keys[1] = 0xff;
+            slot = 0;
+        }
+        message = nullptr;
+    }
+}
+
+struct Option
+{
+    const char *name;
+    void (*open)() = nullptr;
+    int *value = nullptr;
+    int low = 0, high = 1, step = 1;
+    const char *off = "OFF", *on = "ON";
+    float *decimal = nullptr;
+};
+
+static Option toggle(const char *label, int &value, const char *off = "OFF", const char *on = "ON")
+{
+    return {label, nullptr, &value, 0, 1, 1, off, on};
+}
+
+static Option range(const char *label, int &value, int low, int high, int step = 1)
+{
+    return {label, nullptr, &value, low, high, step};
+}
+
+static Option slider(const char *label, float &value, int low, int high, int step)
+{
+    return {label, nullptr, nullptr, low, high, step, nullptr, nullptr, &value};
+}
+
+static void menu_Change(const Option &item, int dir)
+{
+    if (item.decimal)
+    {
+        // Color controls use hundredths. Mouse sensitivities use whole units.
+        bool const color = item.decimal == &g_videoGamma || item.decimal == &g_videoContrast ||
+                           item.decimal == &g_videoSaturation;
+        float const factor = color ? 100.f : 1.f;
+        *item.decimal = clamp(Blrintf(*item.decimal * factor) + dir * item.step, item.low, item.high) / factor;
+        if (color)
+            videoSetGamma();
+        return;
+    }
+
+    int &v = *item.value;
+    v = item.high == 1 ? !v : clamp(v + dir * item.step, item.low, item.high);
+    if (&v == &screensize)
+    {
+        UpdateScreenSize();
+        videoSetViewableArea(0, 0, xdim - 1, ydim - 1);
+    }
+    else if (&v == &nGamma)
+        mysetbrightness(nGamma);
+    else if (&v == &gSetup.usemouse)
+        CONTROL_MouseEnabled = v && CONTROL_MousePresent;
+    else if (&v == &gSetup.usejoystick)
+        CONTROL_JoystickEnabled = v && CONTROL_JoyPresent;
+    else if (&v == &aimmode)
+        mouseaiming = 0;
+    else if (&v == &mouseaiming)
+        aimmode = !mouseaiming;
+    else if (&v == &MusicVolume || &v == &MusicToggle)
+        setCDaudiovolume(MusicVolume);
+    else if (&v == &FXVolume)
+        SetMasterFXVolume(FXVolume);
+    else if (&v == &SoundToggle && !v)
+        StopAllSounds();
+}
+
+template <size_t N>
+static void menu_Page(const char *title, Option const (&items)[N])
+{
+    int row = 0;
+    while (!quitevent)
+    {
+        menu_Heading(title);
+        int const spacing = min(19, 104 / (int)N);
+        for (int i = 0; i < (int)N; ++i)
+        {
+            auto const &item = items[i];
+            char buf[32];
+            const char *value = nullptr;
+            if (item.decimal)
+            {
+                Bsnprintf(buf, sizeof(buf), item.step == 1 ? "%.0f" : "%.2f", *item.decimal);
+                value = buf;
+            }
+            else if (item.value)
+            {
+                int const n = *item.value;
+                Bsprintf(buf, "%d", item.value == &screensize ? 15 - n : n);
+                value = item.high == 1 ? (n ? item.on : item.off) : buf;
+            }
+            menu_Row(126 + (2 * i - (int)N + 1) * spacing / 2, i == row, item.name, value);
+        }
+        auto const &item = items[row];
+        const char *hint = item.open ? "ENTER SELECT   ESC BACK" : "ARROWS CHANGE   ESC BACK";
+        if (item.value == &gSetup.noautoload)
+            hint = "APPLIES ON NEXT START";
+        auto const input = menu_Input(row, N, hint);
+        if (input == Back)
+            return;
+        if (item.open)
+        {
+            if (input == Select)
+            {
+                PlayLocalSound(StaticSound[kSoundSwitchFoot], 0);
+                item.open();
+                if (!quitevent)
+                    PlayLocalSound(StaticSound[kSoundSwitchFoot], 0);
+            }
+        }
+        else if (input == Select || input == Left || input == Right)
+            menu_Change(item, input == Left ? -1 : 1);
+    }
+}
+
+static void menu_GameSetup()
+{
+    Option const items[] = {
+        toggle("ALWAYS RUN", auto_run),
+        toggle("RUN KEY", runkey_mode, "REVERSE", "RUN"),
+        toggle("AUTOLOAD MODS", gSetup.noautoload, "ON", "OFF"),
+    };
+    menu_Page("GAME SETUP", items);
+}
+
+static void menu_Hud()
+{
+    Option const items[] = {
+        range("SCREEN SIZE", screensize, 0, 14, -1),
+        toggle("CROSSHAIR", gShowCrosshair),
+        toggle("SHOW FPS", r_showfps),
+    };
+    menu_Page("HUD SETUP", items);
+}
+
+static void menu_Color()
+{
+    Option const items[] = {
+        range("BRIGHTNESS", nGamma, 0, 4),
+        slider("GAMMA", g_videoGamma, 75, 125, 5),
+        slider("CONTRAST", g_videoContrast, 50, 150, 5),
+        slider("SATURATION", g_videoSaturation, 0, 200, 5),
+    };
+    menu_Page("COLOR CORRECTION", items);
+}
+
+static void menu_DisplaySetup()
+{
+    Option const items[] = {
+        { "HUD SETUP", menu_Hud },
+        { "COLOR CORRECTION", menu_Color },
+        { "VIDEO MODE", menu_Video },
+        range("FIELD OF VIEW", gFov, 60, 140, 5),
+    };
+    menu_Page("DISPLAY SETUP", items);
+}
+
+static void menu_SoundSetup()
+{
+    Option const items[] = {
+        toggle("SOUND", SoundToggle),
+        toggle("MUSIC", MusicToggle),
+        range("SOUND VOLUME", FXVolume, 0, 255, 4),
+        range("MUSIC VOLUME", MusicVolume, 0, 255, 4),
+    };
+    menu_Page("SOUND SETUP", items);
+}
+
+static void menu_ResetKeys(bool classic)
+{
+    while (!quitevent)
+    {
+        menu_Heading("KEYBOARD SETUP");
+        menu_Text(160, 118, classic ? "USE CLASSIC KEYS?" : "RESTORE DEFAULT KEYS?", 0);
+        menu_Text(160, 143, "Y YES   N NO", 0);
+        videoNextPage();
+        if (menu_Pressed(sc_Escape) || menu_Pressed(sc_N))
+            return;
+        if (menu_Pressed(sc_Y))
+        {
+            CONFIG_SetDefaultKeys(classic ? oldkeydefaults : keydefaults);
+            return;
+        }
+    }
+}
+
+static void menu_KeyboardSetup()
+{
+    Option const items[] = {
+        { "CONFIGURE KEYS", menu_Keyboard },
+        { "RESET TO DEFAULTS", [] { menu_ResetKeys(false); } },
+        { "CLASSIC DEFAULTS", [] { menu_ResetKeys(true); } },
+    };
+    menu_Page("KEYBOARD SETUP", items);
+}
+
+static void menu_Buttons(bool mouse)
+{
+    static const char *const names[] = {
+        "LEFT", "RIGHT", "MIDDLE", "BUTTON 4", "WHEEL UP", "WHEEL DOWN",
+        "BUTTON 5", "BUTTON 6", "BUTTON 7", "BUTTON 8"
+    };
+    int const count = mouse ? MAXMOUSEBUTTONS : MAXJOYBUTTONS;
+    auto *buttons = mouse ? MouseFunctions : JoystickFunctions;
+    int row = 0;
+    while (!quitevent)
+    {
+        menu_Heading(mouse ? "MOUSE BUTTONS" : "CONTROLLER BUTTONS");
+        int const first = clamp(row - 3, 0, count - 7);
+        for (int i = first; i < first + 7; ++i)
+        {
+            int const y = 84 + (i - first) * 13;
+            char label[32], action[kMaxGameFuncLen];
+            Bsprintf(label, "BUTTON %d", i + 1);
+            int const id = buttons[i][0];
+            Bstrcpy(action, (unsigned)id < kMaxGameFunctions ? gamefunctions[id] : "NONE");
+            for (char *p = action; *p; ++p)
+                *p = *p == '_' ? ' ' : Btoupper(*p);
+            if (mouse && CONTROL_KeyIsBound(MAXBOUNDKEYS + i))
+                Bstrcpy(action, "CUSTOM BIND");
+            int const shade = i == row ? -12 : 8;
+            if (i == row)
+                menu_Cursor(y);
+            menu_Text(96, y, mouse ? names[i] : label, shade, 90, 49152);
+            menu_Text(214, y, action, shade, 125, 49152);
+        }
+        auto const input = menu_Input(row, count, "ARROWS CHANGE   DEL CLEAR   ESC BACK");
+        if (input == Back)
+            return;
+        if (input == Idle || (mouse && CONTROL_KeyIsBound(MAXBOUNDKEYS + row)))
+            continue;
+        int &id = buttons[row][0];
+        int const dir = input == Left ? -1 : 1;
+        do
+            id = input == Clear ? -1 : (id + dir + kMaxGameFunctions + 2) % (kMaxGameFunctions + 1) - 1;
+        while (id == gamefunc_Show_Console);
+        CONTROL_MapButton(id, row, 0, mouse ? controldevice_mouse : controldevice_joystick);
+    }
+}
+
+static void menu_Axes()
+{
+    static constexpr int functions[] = { -1, analog_turning, analog_strafing, analog_lookingupanddown, analog_moving };
+    static const char *const names[] = { "NONE", "TURN", "STRAFE", "LOOK", "MOVE" };
+    int axis = 0, row = 0;
+    while (!quitevent)
+    {
+        menu_Heading("EDIT AXES");
+        int mapping = 0;
+        for (int i = 1; i < ARRAY_SSIZE(functions); ++i)
+            if (functions[i] == JoystickAnalogueAxes[axis])
+                mapping = i;
+        char number[16], scaleText[24];
+        Bsprintf(number, "%d", axis + 1);
+        Bsprintf(scaleText, "%.2f", JoystickAnalogueScale[axis] / 24576.f);
+        menu_Row(94, row == 0, "AXIS", number);
+        menu_Row(112, row == 1, "FUNCTION", names[mapping]);
+        menu_Row(130, row == 2, "SENSITIVITY", scaleText);
+        menu_Row(148, row == 3, "INVERT", JoystickAnalogueInvert[axis] ? "ON" : "OFF");
+        auto const input = menu_Input(row, 4, "ARROWS CHANGE   ESC BACK");
+        if (input == Back)
+            return;
+        if (input == Idle || input == Clear)
+            continue;
+        int const dir = input == Left ? -1 : 1;
+        if (row == 0)
+            axis = (axis + dir + MAXJOYAXES) % MAXJOYAXES;
+        else if (row == 1)
+        {
+            JoystickAnalogueAxes[axis] = functions[(mapping + dir + ARRAY_SSIZE(functions)) % ARRAY_SSIZE(functions)];
+            CONTROL_MapAnalogAxis(axis, JoystickAnalogueAxes[axis]);
+        }
+        else if (row == 2)
+        {
+            int &v = JoystickAnalogueScale[axis];
+            v = clamp(v + dir * 3072, 0, 98304);
+            CONTROL_SetAnalogAxisScale(axis, v, controldevice_joystick);
+        }
+        else
+        {
+            JoystickAnalogueInvert[axis] ^= 1;
+            CONTROL_SetAnalogAxisInvert(axis, JoystickAnalogueInvert[axis]);
+        }
+    }
+}
+
+
+static void menu_MouseSetup()
+{
+    Option const items[] = {
+        { "EDIT BUTTONS", [] { menu_Buttons(true); } },
+        toggle("ENABLE MOUSE", gSetup.usemouse),
+        slider("SENSITIVITY", CONTROL_MouseSensitivity, 0, 100, 1),
+        slider("HORIZONTAL", CONTROL_MouseAxesSensitivity[0], 0, 100, 1),
+        slider("VERTICAL", CONTROL_MouseAxesSensitivity[1], 0, 100, 1),
+        toggle("INVERT MOUSE", mouseflip),
+        toggle("AIM KEY", mouseaiming, "TOGGLE", "HOLD"),
+        toggle("MOUSE LOOK", aimmode),
+        range("DEAD ZONE", MouseDeadZone, 0, 512, 4),
+    };
+    menu_Page("MOUSE SETUP", items);
+}
+
+static void menu_ControllerSetup()
+{
+    Option const items[] = {
+        toggle("ENABLE CONTROLLER", gSetup.usejoystick),
+        { "EDIT BUTTONS", [] { menu_Buttons(false); } },
+        { "EDIT AXES AND TRIGGERS", menu_Axes },
+    };
+    menu_Page("CONTROLLER SETUP", items);
+}
+
+static void menu_Controls()
+{
+    Option const items[] = {
+        { "KEYBOARD SETUP", menu_KeyboardSetup },
+        { "MOUSE SETUP", menu_MouseSetup },
+        { "CONTROLLER SETUP", menu_ControllerSetup },
+    };
+    menu_Page("CONTROL SETUP", items);
+}
+
+static void menu_Settings()
+{
+    Option const items[] = {
+        { "GAME SETUP", menu_GameSetup },
+        { "DISPLAY SETUP", menu_DisplaySetup },
+        { "SOUND SETUP", menu_SoundSetup },
+        { "CONTROL SETUP", menu_Controls },
+    };
+    menu_Page("OPTIONS", items);
+    KB_FlushKeyboardQueue();
+    KB_ClearKeysDown();
+}
+
+
 int menu_Menu(int bInLevelMenus)
 {
     GrabPalette();
@@ -1683,7 +2312,7 @@ int menu_Menu(int bInLevelMenus)
 
     menu_ResetZoom();
 
-    short ptr[5];
+    short ptr[kMenuMaxItems];
     memset(ptr, 1, sizeof(ptr));
 
     // disable new game and load game if in multiplayer?
@@ -1705,7 +2334,7 @@ int menu_Menu(int bInLevelMenus)
         while (!ptr[nMenu])
         {
             nMenu++;
-            if (nMenu == 5) {
+            if (nMenu == kMenuMaxItems) {
                 nMenu = 0;
             }
         }
@@ -1729,8 +2358,7 @@ int menu_Menu(int bInLevelMenus)
 
         int y = 65 - tilesiz[kMenuNewGameTile].y / 2;
 
-        // YELLOW loop - Draw the 5 menu options (NEW GAME, TRAINING etc)
-        for (int j = 0; j < 5; j++)
+        for (int j = 0; j < kMenuMaxItems; j++)
         {
             int8_t shade;
 
@@ -1746,7 +2374,9 @@ int menu_Menu(int bInLevelMenus)
 
             picanm[j + kMenuNewGameTile].xofs = 0;
             picanm[j + kMenuNewGameTile].yofs = 0;
-            rotatesprite(160 << 16, (y + tilesiz[j + kMenuNewGameTile].y) << 16, zoomsize, 0, kMenuNewGameTile + j, shade, 0, 2, 0, 0, xdim, ydim);
+            int const tile = j == kMenuSettings ? menu_OptionsTile() : kMenuNewGameTile + j;
+            rotatesprite(160 << 16, (y + tilesiz[tile].y) << 16, zoomsize, 0, tile, shade, 0,
+                         RS_AUTO, 0, 0, xdim - 1, ydim - 1);
 
             y += 22;
         }
@@ -1770,7 +2400,7 @@ int menu_Menu(int bInLevelMenus)
                 break;
             }
 
-            if (KB_KeyDown[nKey])
+            if (KB_KeyDown[nKey] || (l == kMenuSettings && (menu_Pressed(sc_V) || menu_Pressed(sc_S))))
             {
                 goto LABEL_21; // TEMP
             }
@@ -1879,9 +2509,11 @@ LABEL_21:
                     return 3;
                 }
 
-                case kMenuVolume:
+                case kMenuSettings:
                 {
-                    menu_AdjustVolume();
+                    menu_Settings();
+                    if (!quitevent)
+                        PlayLocalSound(StaticSound[kSoundSwitchFoot], 0);
                     menu_ResetZoom();
                     menu_ResetKeyTimer();
                     break;
