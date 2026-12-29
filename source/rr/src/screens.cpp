@@ -1972,6 +1972,9 @@ static void G_BonusCutscenes(void)
 
     if (RR)
     {
+        // Music voices survive FX_StopAllSounds. Stop the radio before the
+        // ending starts so it cannot drown out dialogue.
+        S_StopMusic();
         switch (ud.volume_number)
         {
         case 0:
