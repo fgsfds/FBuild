@@ -118,6 +118,9 @@ int32_t klseek(buildvfs_kfd handle, int32_t offset, int32_t whence)
 #endif
 
 #include <errno.h>
+#if !defined(_WIN32) && !defined(USE_PHYSFS)
+# include <dirent.h>
+#endif
 
 typedef struct _searchpath
 {
@@ -149,6 +152,8 @@ int32_t addsearchpath_user(const char *p, int32_t user)
     struct Bstat st;
     char *s;
     searchpath_t *srch;
+    if (!p || !*p)
+        return -1;
     char *path = Xstrdup(p);
 
     if (path[Bstrlen(path)-1] == '\\')
@@ -277,6 +282,64 @@ void removesearchpaths_withuser(int32_t usermask)
     }
 }
 
+// Resolve DOS asset names one component at a time. Keep exact spellings
+// (including the search root) and never change the length of the caller's buffer.
+bool buildvfs_resolve_path(char *path)
+{
+    if (buildvfs_exists(path))
+        return true;
+#ifndef _WIN32
+    for (char *p = path; *p; ++p)
+        if (*p == '\\')
+            *p = '/';
+
+    for (char *part = path; *part; )
+    {
+        if (*part == '/')
+        {
+            ++part;
+            continue;
+        }
+
+        char *end = part + strcspn(part, "/");
+        char const separator = *end;
+        *end = 0;
+        if (!buildvfs_exists(path))
+        {
+            char const first = *part;
+            *part = 0;
+            DIR *dir = opendir(part == path ? "." : path);
+            *part = first;
+            if (!dir)
+            {
+                *end = separator;
+                return false;
+            }
+
+            // If two files differ only in case, make the fallback deterministic.
+            bool found = false;
+            while (auto entry = readdir(dir))
+                if (!Bstrcasecmp(part, entry->d_name) && (!found || Bstrcmp(entry->d_name, part) < 0))
+                {
+                    Bstrcpy(part, entry->d_name);
+                    found = true;
+                }
+            closedir(dir);
+            if (!found)
+            {
+                *end = separator;
+                return false;
+            }
+        }
+        *end = separator;
+        part = end;
+    }
+    return buildvfs_exists(path);
+#else
+    return false;
+#endif
+}
+
 int32_t findfrompath(const char *fn, char **where)
 {
     // pathsearchmode == 0: tests current dir and then the dirs of the path stack
@@ -288,40 +351,25 @@ int32_t findfrompath(const char *fn, char **where)
 
     if (pathsearchmode)
     {
-        // test unmolested filename first
-        if (buildvfs_exists(fn))
+        char *candidate = Xstrdup(fn);
+        if (buildvfs_resolve_path(candidate))
         {
-            *where = Xstrdup(fn);
+            *where = candidate;
             return 0;
         }
-#ifndef _WIN32
-        else
-        {
-            char *tfn = Bstrtolower(Xstrdup(fn));
-
-            if (buildvfs_exists(tfn))
-            {
-                *where = tfn;
-                return 0;
-            }
-
-            Bstrupr(tfn);
-
-            if (buildvfs_exists(tfn))
-            {
-                *where = tfn;
-                return 0;
-            }
-
-            Xfree(tfn);
-        }
-#endif
+        Xfree(candidate);
     }
 
     char const *cpfn;
 
     for (cpfn = fn; toupperlookup[*cpfn] == '/'; cpfn++) { }
     char *ffn = Xstrdup(cpfn);
+#ifndef _WIN32
+    // Normalize before collapsing relative components in virtual paths.
+    for (char *p = ffn; *p; ++p)
+        if (*p == '\\')
+            *p = '/';
+#endif
 
     Bcorrectfilename(ffn,0);	// compress relative paths
 
@@ -331,57 +379,20 @@ int32_t findfrompath(const char *fn, char **where)
 
     char *pfn = (char *)Xmalloc(allocsiz);
 
-    strcpy(pfn, "./");
-    strcat(pfn, ffn);
-    if (buildvfs_exists(pfn))
+    // Preserve search priority even when an earlier directory has a case mismatch.
+    searchpath_t *sp = nullptr;
+    do
     {
-        *where = pfn;
-        Xfree(ffn);
-        return 0;
-    }
-
-    for (searchpath_t *sp = searchpathhead; sp; sp = sp->next)
-    {
-        char *tfn = Xstrdup(ffn);
-
-        strcpy(pfn, sp->path);
+        strcpy(pfn, sp ? sp->path : "./");
         strcat(pfn, ffn);
-        //initprintf("Trying %s\n", pfn);
-        if (buildvfs_exists(pfn))
+        if (buildvfs_resolve_path(pfn))
         {
             *where = pfn;
             Xfree(ffn);
-            Xfree(tfn);
             return 0;
         }
-
-#ifndef _WIN32
-        //Check with all lowercase
-        strcpy(pfn, sp->path);
-        Bstrtolower(tfn);
-        strcat(pfn, tfn);
-        if (buildvfs_exists(pfn))
-        {
-            *where = pfn;
-            Xfree(ffn);
-            Xfree(tfn);
-            return 0;
-        }
-
-        //Check again with uppercase
-        strcpy(pfn, sp->path);
-        Bstrupr(tfn);
-        strcat(pfn, tfn);
-        if (buildvfs_exists(pfn))
-        {
-            *where = pfn;
-            Xfree(ffn);
-            Xfree(tfn);
-            return 0;
-        }
-#endif
-        Xfree(tfn);
-    }
+        sp = sp ? sp->next : searchpathhead;
+    } while (sp);
 
     Xfree(pfn); Xfree(ffn);
     return -1;
@@ -1194,7 +1205,18 @@ BUILDVFS_FIND_REC *klistpath(const char *_path, const char *mask, int32_t type)
     // we don't need any leading dots and slashes or trailing slashes either
     {
         int32_t i,j;
-        for (i=0; path[i] == '.' || toupperlookup[path[i]] == '/';) i++;
+        i = 0;
+        while (path[i])
+        {
+            if (toupperlookup[path[i]] == '/')
+                ++i;
+            else if (path[i] == '.' && (path[i+1] == 0 || toupperlookup[path[i+1]] == '/'))
+                ++i;
+            else if (path[i] == '.' && path[i+1] == '.' && (path[i+2] == 0 || toupperlookup[path[i+2]] == '/'))
+                i += 2;
+            else
+                break;
+        }
         for (j=0; (path[j] = path[i]); j++,i++) ;
         while (j>0 && toupperlookup[path[j-1]] == '/') j--;
         path[j] = 0;
@@ -1259,14 +1281,11 @@ BUILDVFS_FIND_REC *klistpath(const char *_path, const char *mask, int32_t type)
             if (d==CUR_DIR && (type & BUILDVFS_FIND_NOCURDIR))
                 goto next;
 
-            strcpy(buf, d);
-            if (!pathsearchmode)
-            {
-                // Fix for "autoload" dir in multi-user environments - NY00123
-                strcat(buf, path);
-                if (*path) strcat(buf, "/");
-            }
+            if ((unsigned)Bsnprintf(buf, sizeof(buf), "%s%s", d, pathsearchmode ? "" : path) >= sizeof(buf))
+                goto next;
             dir = Bopendir(buf);
+            if (!dir && !pathsearchmode && buildvfs_resolve_path(buf))
+                dir = Bopendir(buf);
             if (dir)
             {
                 while ((dirent = Breaddir(dir)))

@@ -518,38 +518,61 @@ void Paths_ParseXDGDesktopFile(const char * fn, PathsParseFunc func)
     if (fd == buildvfs_fd_invalid)
         return;
 
-    int32_t size = buildvfs_length(fd);
-    if (size <= 0)
+    auto const size = buildvfs_length(fd);
+    if (size <= 0 || size > 1024 * 1024)
+    {
+        buildvfs_close(fd);
         return;
-
-    auto const bufstart = (char *)Xmalloc(size+1);
-    char * buf = bufstart;
-    auto readsize = (int32_t)buildvfs_read(fd, buf, size);
+    }
+    auto const bufstart = (char *)Xmalloc(size + 1);
+    auto const readsize = buildvfs_read(fd, bufstart, size);
     buildvfs_close(fd);
     if (readsize != size)
-        LOG_F(WARNING, "Read %d bytes from %s, expected %d", readsize, fn, size);
-
-    char * const bufend = buf + readsize;
-    bufend[0] = '\0';
-
-    static char const s_PathEquals[] = "Path=";
-
-    while (buf < bufend)
     {
-        if (Bstrncmp(buf, s_PathEquals, ARRAY_SIZE(s_PathEquals)-1) == 0)
+        Xfree(bufstart);
+        return;
+    }
+
+    bufstart[size] = 0;
+    for (char *line = bufstart; *line; )
+    {
+        char *value = line + strspn(line, " \t");
+        line += strcspn(line, "\r\n");
+        if (*line)
+            *line++ = 0;
+        if (Bstrncmp(value, "Path", 4))
+            continue;
+        value += 4;
+        value += strspn(value, " \t");
+        if (*value != '=')
+            continue;
+        ++value;
+        value += strspn(value, " \t");
+        size_t length = Bstrlen(value);
+        while (length && (value[length-1] == ' ' || value[length-1] == '\t'))
+            value[--length] = 0;
+        if (length >= 2 && value[0] == '"' && value[length-1] == '"')
         {
-            const char * path = buf += ARRAY_SIZE(s_PathEquals)-1;
-
-            while (buf < bufend && *buf != '\n')
-                ++buf;
-            *buf = '\0';
-
-            func(path);
-
-            break;
+            value[length-1] = 0;
+            ++value;
         }
 
-        while (buf < bufend && *buf++ != '\n') { }
+        // Desktop entry string escapes are not shell syntax.
+        char *out = value;
+        for (const char *p = value; *p; ++p)
+        {
+            if (*p == '\\' && p[1] && strchr("s \\tnr", p[1]))
+            {
+                ++p;
+                *out++ = *p == 's' ? ' ' : *p == 't' ? '\t' : *p == 'n' ? '\n' : *p == 'r' ? '\r' : *p;
+            }
+            else
+                *out++ = *p;
+        }
+        *out = 0;
+        if (*value && Bstrlen(value) < BMAX_PATH)
+            func(value);
+        break;
     }
 
     Xfree(bufstart);
@@ -560,9 +583,12 @@ void Paths_ParseXDGDesktopFilesFromGOG(const char * homepath, const char * game,
     static char const * const locations[] = { ".local/share/applications", "Desktop" };
     char buf[BMAX_PATH];
 
-    for (char const * location : locations)
-    {
-        Bsnprintf(buf, sizeof(buf), "%s/%s/gog_com-%s_1.desktop", homepath, location, game);
+    const char *data = getenv("XDG_DATA_HOME");
+    if (data && data[0] == '/' &&
+        (unsigned)Bsnprintf(buf, sizeof(buf), "%s/applications/gog_com-%s_1.desktop", data, game) < sizeof(buf))
         Paths_ParseXDGDesktopFile(buf, func);
-    }
+
+    for (char const *location : locations)
+        if (homepath && (unsigned)Bsnprintf(buf, sizeof(buf), "%s/%s/gog_com-%s_1.desktop", homepath, location, game) < sizeof(buf))
+            Paths_ParseXDGDesktopFile(buf, func);
 }
