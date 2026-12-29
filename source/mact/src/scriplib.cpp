@@ -818,7 +818,7 @@ void SCRIPT_PutString(int32_t scripthandle, char const *sectionname, char const 
     for (q=string; *q; q++)
     {
         if (*q == '\r' || *q == '\n' || *q == '\t' || *q == '\\' || *q == '"') len+=2;
-        else if (*q >= ' ') len++;
+        else if ((unsigned char)*q >= ' ') len++;
     }
     p = raw = (char *)Xmalloc(len);
     *(p++) = '"';
@@ -828,7 +828,7 @@ void SCRIPT_PutString(int32_t scripthandle, char const *sectionname, char const 
         else if (*q == '\n') { *(p++) = '\\'; *(p++) = 'n'; }
         else if (*q == '\t') { *(p++) = '\\'; *(p++) = 't'; }
         else if (*q == '\\' || *q == '"') { *(p++) = '\\'; *(p++) = *q; }
-        else if (*q >= ' ') *(p++) = *q;
+        else if ((unsigned char)*q >= ' ') *(p++) = *q;
     }
     *(p++) = '"';
     *p=0;
@@ -855,12 +855,12 @@ void SCRIPT_PutDoubleString
     for (q=string1; *q; q++)
     {
         if (*q == '\r' || *q == '\n' || *q == '\t' || *q == '\\' || *q == '"') len+=2;
-        else if (*q >= ' ') len++;
+        else if ((unsigned char)*q >= ' ') len++;
     }
     for (q=string2; *q; q++)
     {
         if (*q == '\r' || *q == '\n' || *q == '\t' || *q == '\\' || *q == '"') len+=2;
-        else if (*q >= ' ') len++;
+        else if ((unsigned char)*q >= ' ') len++;
     }
     p = raw = (char *)Xmalloc(len);
     *(p++) = '"';
@@ -870,7 +870,7 @@ void SCRIPT_PutDoubleString
         else if (*q == '\n') { *(p++) = '\\'; *(p++) = 'n'; }
         else if (*q == '\t') { *(p++) = '\\'; *(p++) = 't'; }
         else if (*q == '\\' || *q == '"') { *(p++) = '\\'; *(p++) = *q; }
-        else if (*q >= ' ') *(p++) = *q;
+        else if ((unsigned char)*q >= ' ') *(p++) = *q;
     }
     *(p++) = '"';
     *(p++) = ' ';
@@ -881,7 +881,7 @@ void SCRIPT_PutDoubleString
         else if (*q == '\n') { *(p++) = '\\'; *(p++) = 'n'; }
         else if (*q == '\t') { *(p++) = '\\'; *(p++) = 't'; }
         else if (*q == '\\' || *q == '"') { *(p++) = '\\'; *(p++) = *q; }
-        else if (*q >= ' ') *(p++) = *q;
+        else if ((unsigned char)*q >= ' ') *(p++) = *q;
     }
     *(p++) = '"';
     *p=0;
