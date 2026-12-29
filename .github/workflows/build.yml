@@ -30,15 +30,6 @@ jobs:
             make: make
             opt: SDLCONFIG= LTO=0
             publish-as: win64
-          - name: Windows MSYS2 i686 GCC
-            os: windows-latest
-            shell: 'msys2 {0}'
-            sys: mingw32
-            env: i686
-            make: make
-            opt: SDLCONFIG= LTO=0
-            pkg: nasm
-            publish-as: win32
           - name: Windows MSYS2 x86_64 GCC without SDL
             os: windows-latest
             shell: 'msys2 {0}'
@@ -75,10 +66,6 @@ jobs:
             pkg: libsdl2-dev clang
             opt: CLANG=1 POLYMER=0
             make: make
-          - name: macOS Clang
-            os: macos-latest
-            shell: sh
-            make: gmake
     name: ${{matrix.name}}
     runs-on: ${{matrix.os}}
     defaults:
@@ -102,12 +89,6 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get -y install lib{flac,vpx,gtk2.0}-dev ${{matrix.pkg}}
-
-      - name: install-prerequisites-macos
-        if: runner.os == 'macOS'
-        run: |
-          brew install sdl2 flac libvpx make ${{matrix.pkg}}
-          brew unlink lz4
 
       - name: fetch full history
         if: github.ref == 'refs/heads/master' && matrix.publish-as != ''
