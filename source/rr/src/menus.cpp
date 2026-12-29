@@ -3932,7 +3932,10 @@ static void Menu_SaveReadHeaders()
     Menu_ReadSaveGameHeaders();
 
     for (int i = 0; i < g_nummenusaves; ++i)
+    {
+        MenuEntry_DisableOnCondition(&ME_SAVE[i], G_IsQuickSave(g_menusaves[i].brief));
         MenuEntry_LookDisabledOnCondition(&ME_SAVE[i], g_menusaves[i].isOldVer);
+    }
 }
 
 static void Menu_PreInput(MenuEntry_t *entry)
@@ -4718,6 +4721,8 @@ static int32_t Menu_EntryStringSubmit(/*MenuEntry_t *entry, */char *input)
     {
     case MENU_SAVE:
     {
+        if (M_SAVE.currentEntry > 0 && G_IsQuickSave(g_menusaves[M_SAVE.currentEntry-1].brief))
+            return 0;
         savebrief_t & sv = g_lastusersave = M_SAVE.currentEntry == 0 ? savebrief_t{input} : g_menusaves[M_SAVE.currentEntry-1].brief;
 
         // dirty hack... char 127 in last position indicates an auto-filled name

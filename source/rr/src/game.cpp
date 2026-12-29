@@ -6705,7 +6705,6 @@ void G_HandleLocalKeys(void)
             {
                 KB_ClearKeyDown(sc_F2);
 
-FAKE_F2:
                 if (sprite[g_player[myconnectindex].ps->i].extra <= 0)
                 {
                     P_DoQuote(QUOTE_SAVE_DEAD,g_player[myconnectindex].ps);
@@ -6781,9 +6780,6 @@ FAKE_F3:
 
             g_doQuickSave = 0;
 
-            if (!g_lastusersave.isValid())
-                goto FAKE_F2;
-
             KB_FlushKeyboardQueue();
 
             if (sprite[g_player[myconnectindex].ps->i].extra <= 0)
@@ -6796,20 +6792,7 @@ FAKE_F3:
             G_DrawRooms(myconnectindex,65536);
             g_screenCapture = 0;
 
-            if (g_lastusersave.isValid())
-            {
-                savebrief_t & sv = g_lastusersave;
-
-                // dirty hack... char 127 in last position indicates an auto-filled name
-                if (sv.name[MAXSAVEGAMENAME] == 127)
-                {
-                    strncpy(sv.name, g_mapInfo[ud.volume_number * MAXLEVELS + ud.level_number].name, MAXSAVEGAMENAME);
-                    sv.name[MAXSAVEGAMENAME] = 127;
-                }
-
-                g_quickload = &sv;
-                G_SavePlayerMaybeMulti(sv);
-            }
+            G_QuickSave();
         }
         
         if (BUTTON(gamefunc_Third_Person_View))
@@ -6843,10 +6826,11 @@ FAKE_F3:
 
             g_doQuickSave = 0;
 
-            if (g_quickload == nullptr || !g_quickload->isValid())
+            if (!g_quicksave.isValid())
                 goto FAKE_F3;
-            else if (g_quickload->isValid())
+            else
             {
+                g_quickload = &g_quicksave;
                 KB_FlushKeyboardQueue();
                 KB_ClearKeysDown();
                 S_PauseSounds(true);

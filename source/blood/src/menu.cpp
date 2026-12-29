@@ -92,7 +92,7 @@ void ClearUserMapNameOnLevelChange(CGameMenuItemZCycle *);
 void SetupVideoPolymostMenu(CGameMenuItemChain *);
 #endif
 
-char strRestoreGameStrings[][16] = 
+char strRestoreGameStrings[kSaveSlotCount][16] =
 {
     "<Empty>",
     "<Empty>",
@@ -104,10 +104,12 @@ char strRestoreGameStrings[][16] =
     "<Empty>",
     "<Empty>",
     "<Empty>",
+    "Quicksave: -",
 };
 
-char restoreGameDifficulty[] = 
+char restoreGameDifficulty[kSaveSlotCount] =
 {
+    2,
     2,
     2,
     2,
@@ -303,29 +305,31 @@ CGameMenuItemTitle itemKeysTitle("KEY SETUP", 1, 160, 20, 2038);
 CGameMenuItemKeyList itemKeyList("", 3, 56, 40, 200, 16, NUMGAMEFUNCTIONS, 0);
 
 CGameMenuItemTitle itemSaveTitle("Save Game", 1, 160, 20, 2038);
-CGameMenuItemZEditBitmap itemSaveGame1(NULL, 3, 20, 60, 320, strRestoreGameStrings[0], 16, 1, SaveGame, 0);
-CGameMenuItemZEditBitmap itemSaveGame2(NULL, 3, 20, 70, 320, strRestoreGameStrings[1], 16, 1, SaveGame, 1);
-CGameMenuItemZEditBitmap itemSaveGame3(NULL, 3, 20, 80, 320, strRestoreGameStrings[2], 16, 1, SaveGame, 2);
-CGameMenuItemZEditBitmap itemSaveGame4(NULL, 3, 20, 90, 320, strRestoreGameStrings[3], 16, 1, SaveGame, 3);
-CGameMenuItemZEditBitmap itemSaveGame5(NULL, 3, 20, 100, 320, strRestoreGameStrings[4], 16, 1, SaveGame, 4);
-CGameMenuItemZEditBitmap itemSaveGame6(NULL, 3, 20, 110, 320, strRestoreGameStrings[5], 16, 1, SaveGame, 5);
-CGameMenuItemZEditBitmap itemSaveGame7(NULL, 3, 20, 120, 320, strRestoreGameStrings[6], 16, 1, SaveGame, 6);
-CGameMenuItemZEditBitmap itemSaveGame8(NULL, 3, 20, 130, 320, strRestoreGameStrings[7], 16, 1, SaveGame, 7);
-CGameMenuItemZEditBitmap itemSaveGame9(NULL, 3, 20, 140, 320, strRestoreGameStrings[8], 16, 1, SaveGame, 8);
-CGameMenuItemZEditBitmap itemSaveGame10(NULL, 3, 20, 150, 320, strRestoreGameStrings[9], 16, 1, SaveGame, 9);
+CGameMenuItemZEditBitmap itemSaveGameQuick(NULL, 3, 20, 60, 320, strRestoreGameStrings[kQuickSaveSlot], 16, 1, NULL, kQuickSaveSlot);
+CGameMenuItemZEditBitmap itemSaveGame1(NULL, 3, 20, 70, 320, strRestoreGameStrings[0], 16, 1, SaveGame, 0);
+CGameMenuItemZEditBitmap itemSaveGame2(NULL, 3, 20, 80, 320, strRestoreGameStrings[1], 16, 1, SaveGame, 1);
+CGameMenuItemZEditBitmap itemSaveGame3(NULL, 3, 20, 90, 320, strRestoreGameStrings[2], 16, 1, SaveGame, 2);
+CGameMenuItemZEditBitmap itemSaveGame4(NULL, 3, 20, 100, 320, strRestoreGameStrings[3], 16, 1, SaveGame, 3);
+CGameMenuItemZEditBitmap itemSaveGame5(NULL, 3, 20, 110, 320, strRestoreGameStrings[4], 16, 1, SaveGame, 4);
+CGameMenuItemZEditBitmap itemSaveGame6(NULL, 3, 20, 120, 320, strRestoreGameStrings[5], 16, 1, SaveGame, 5);
+CGameMenuItemZEditBitmap itemSaveGame7(NULL, 3, 20, 130, 320, strRestoreGameStrings[6], 16, 1, SaveGame, 6);
+CGameMenuItemZEditBitmap itemSaveGame8(NULL, 3, 20, 140, 320, strRestoreGameStrings[7], 16, 1, SaveGame, 7);
+CGameMenuItemZEditBitmap itemSaveGame9(NULL, 3, 20, 150, 320, strRestoreGameStrings[8], 16, 1, SaveGame, 8);
+CGameMenuItemZEditBitmap itemSaveGame10(NULL, 3, 20, 160, 320, strRestoreGameStrings[9], 16, 1, SaveGame, 9);
 CGameMenuItemBitmapLS itemSaveGamePic(NULL, 3, 0, 0, 2050);
 
 CGameMenuItemTitle itemLoadTitle("Load Game", 1, 160, 20, 2038);
-CGameMenuItemZEditBitmap itemLoadGame1(NULL, 3, 20, 60, 320, strRestoreGameStrings[0], 16, 1, LoadGame, 0);
-CGameMenuItemZEditBitmap itemLoadGame2(NULL, 3, 20, 70, 320, strRestoreGameStrings[1], 16, 1, LoadGame, 1);
-CGameMenuItemZEditBitmap itemLoadGame3(NULL, 3, 20, 80, 320, strRestoreGameStrings[2], 16, 1, LoadGame, 2);
-CGameMenuItemZEditBitmap itemLoadGame4(NULL, 3, 20, 90, 320, strRestoreGameStrings[3], 16, 1, LoadGame, 3);
-CGameMenuItemZEditBitmap itemLoadGame5(NULL, 3, 20, 100, 320, strRestoreGameStrings[4], 16, 1, LoadGame, 4);
-CGameMenuItemZEditBitmap itemLoadGame6(NULL, 3, 20, 110, 320, strRestoreGameStrings[5], 16, 1, LoadGame, 5);
-CGameMenuItemZEditBitmap itemLoadGame7(NULL, 3, 20, 120, 320, strRestoreGameStrings[6], 16, 1, LoadGame, 6);
-CGameMenuItemZEditBitmap itemLoadGame8(NULL, 3, 20, 130, 320, strRestoreGameStrings[7], 16, 1, LoadGame, 7);
-CGameMenuItemZEditBitmap itemLoadGame9(NULL, 3, 20, 140, 320, strRestoreGameStrings[8], 16, 1, LoadGame, 8);
-CGameMenuItemZEditBitmap itemLoadGame10(NULL, 3, 20, 150, 320, strRestoreGameStrings[9], 16, 1, LoadGame, 9);
+CGameMenuItemZEditBitmap itemLoadGameQuick(NULL, 3, 20, 60, 320, strRestoreGameStrings[kQuickSaveSlot], 16, 1, LoadGame, kQuickSaveSlot);
+CGameMenuItemZEditBitmap itemLoadGame1(NULL, 3, 20, 70, 320, strRestoreGameStrings[0], 16, 1, LoadGame, 0);
+CGameMenuItemZEditBitmap itemLoadGame2(NULL, 3, 20, 80, 320, strRestoreGameStrings[1], 16, 1, LoadGame, 1);
+CGameMenuItemZEditBitmap itemLoadGame3(NULL, 3, 20, 90, 320, strRestoreGameStrings[2], 16, 1, LoadGame, 2);
+CGameMenuItemZEditBitmap itemLoadGame4(NULL, 3, 20, 100, 320, strRestoreGameStrings[3], 16, 1, LoadGame, 3);
+CGameMenuItemZEditBitmap itemLoadGame5(NULL, 3, 20, 110, 320, strRestoreGameStrings[4], 16, 1, LoadGame, 4);
+CGameMenuItemZEditBitmap itemLoadGame6(NULL, 3, 20, 120, 320, strRestoreGameStrings[5], 16, 1, LoadGame, 5);
+CGameMenuItemZEditBitmap itemLoadGame7(NULL, 3, 20, 130, 320, strRestoreGameStrings[6], 16, 1, LoadGame, 6);
+CGameMenuItemZEditBitmap itemLoadGame8(NULL, 3, 20, 140, 320, strRestoreGameStrings[7], 16, 1, LoadGame, 7);
+CGameMenuItemZEditBitmap itemLoadGame9(NULL, 3, 20, 150, 320, strRestoreGameStrings[8], 16, 1, LoadGame, 8);
+CGameMenuItemZEditBitmap itemLoadGame10(NULL, 3, 20, 160, 320, strRestoreGameStrings[9], 16, 1, LoadGame, 9);
 CGameMenuItemBitmapLS itemLoadGamePic(NULL, 3, 0, 0, 2518);
 
 CGameMenu menuMultiUserMaps;
@@ -1085,6 +1089,9 @@ void SetupNetStartMenu(void)
 void SetupSaveGameMenu(void)
 {
     menuSaveGame.Add(&itemSaveTitle, false);
+    itemSaveGameQuick.bEnable = 0;
+    itemSaveGameQuick.at2c = &itemSaveGamePic;
+    menuSaveGame.Add(&itemSaveGameQuick, false);
     menuSaveGame.Add(&itemSaveGame1, true);
     menuSaveGame.Add(&itemSaveGame2, false);
     menuSaveGame.Add(&itemSaveGame3, false);
@@ -1142,7 +1149,11 @@ void SetupSaveGameMenu(void)
 void SetupLoadGameMenu(void)
 {
     menuLoadGame.Add(&itemLoadTitle, false);
-    menuLoadGame.Add(&itemLoadGame1, true);
+    itemLoadGameQuick.at35 = 0;
+    itemLoadGameQuick.at2c = &itemLoadGamePic;
+    itemLoadGameQuick.bEnable = gSaveGameOptions[kQuickSaveSlot].nSaveGameSlot == kQuickSaveSlot;
+    menuLoadGame.Add(&itemLoadGameQuick, itemLoadGameQuick.bEnable);
+    menuLoadGame.Add(&itemLoadGame1, !itemLoadGameQuick.bEnable);
     menuLoadGame.Add(&itemLoadGame2, false);
     menuLoadGame.Add(&itemLoadGame3, false);
     menuLoadGame.Add(&itemLoadGame4, false);
@@ -2752,122 +2763,81 @@ static void UpdateSaveGameItemText(int nSlot)
     }
 }
 
-static bool GetSavePath(char (&path)[BMAX_PATH], int slot)
+static void SaveSlot(int slot, char const *name)
 {
-    char name[16];
-    if ((unsigned)slot >= 10)
-        return false;
-    Bsnprintf(name, sizeof(name), "game00%02d.sav", slot);
-    return G_SavePath(path, name) >= 0;
-}
+    char path[BMAX_PATH];
+    if (gGameOptions.nGameType != kGameTypeSinglePlayer || !gGameStarted || !GetSavePath(path, slot))
+        return;
 
-short gQuickLoadSlot = -1;
-short gQuickSaveSlot = -1;
+    Bmemset(gGameOptions.szUserGameName, 0, sizeof(gGameOptions.szUserGameName));
+    Bmemset(gGameOptions.szSaveGameName, 0, sizeof(gGameOptions.szSaveGameName));
+    Bstrncpyz(gGameOptions.szUserGameName, name, sizeof(gGameOptions.szUserGameName));
+    Bstrncpyz(gGameOptions.szSaveGameName, path, sizeof(gGameOptions.szSaveGameName));
+    gGameOptions.nSaveGameSlot = slot;
+    viewLoadingScreen(gMenuPicnum, "Saving", "Saving Your Game", name);
+    videoNextPage();
+    LoadSave::SaveGame(path);
+    gGameOptions.picEntry = gSavedOffset;
+    gSaveGameOptions[slot] = gGameOptions;
+    UpdateSavedInfo(slot);
+    if (slot == kQuickSaveSlot)
+    {
+        itemLoadGameQuick.bEnable = 1;
+        menuLoadGame.SetFocusItem(&itemLoadGameQuick);
+    }
+    else
+        UpdateSaveGameItemText(slot);
+    gGameMenuMgr.Deactivate();
+    viewSetMessage("Game saved");
+    viewUpdatePages();
+}
 
 void SaveGame(CGameMenuItemZEditBitmap *pItem, CGameMenuEvent *event)
 {
-    char strSaveGameName[BMAX_PATH];
-    int nSlot = pItem->at28;
-    if (gGameOptions.nGameType != kGameTypeSinglePlayer || !gGameStarted)
-        return;
-    if (event->at0 != 6/* || strSaveGameName[0]*/)
+    int const slot = pItem->at28;
+    if (event->at0 != kMenuEventEnter || (unsigned)slot >= kManualSaveSlots)
     {
         gGameMenuMgr.Deactivate();
         return;
     }
-    if (!GetSavePath(strSaveGameName, nSlot))
-        return;
-    memset(gGameOptions.szUserGameName, 0, sizeof(gGameOptions.szSaveGameName));
-    strcpy(gGameOptions.szUserGameName, strRestoreGameStrings[nSlot]);
-    memset(gGameOptions.szSaveGameName, 0, sizeof(gGameOptions.szSaveGameName));
-    sprintf(gGameOptions.szSaveGameName, "%s", strSaveGameName);
-    gGameOptions.nSaveGameSlot = nSlot;
-    viewLoadingScreen(gMenuPicnum, "Saving", "Saving Your Game", strRestoreGameStrings[nSlot]);
-    videoNextPage();
-    gSaveGameNum = nSlot;
-    gQuickSaveSlot = nSlot;
-    LoadSave::SaveGame(strSaveGameName);
-    gGameOptions.picEntry = gSavedOffset;
-    gSaveGameOptions[nSlot] = gGameOptions;
-    UpdateSavedInfo(nSlot);
-    UpdateSaveGameItemText(nSlot);
-    gGameMenuMgr.Deactivate();
-    viewSetMessage("Game saved");
-    viewUpdatePages();
+    SaveSlot(slot, strRestoreGameStrings[slot]);
 }
 
 void QuickSaveGame(void)
 {
-    char strSaveGameName[BMAX_PATH];
-    if (gGameOptions.nGameType != kGameTypeSinglePlayer || !gGameStarted)
-        return;
-    /*if (strSaveGameName[0])
-    {
-        gGameMenuMgr.Deactivate();
-        return;
-    }*/
-    if (!GetSavePath(strSaveGameName, gQuickSaveSlot))
-        return;
-    memset(gGameOptions.szUserGameName, 0, sizeof(gGameOptions.szSaveGameName));
-    strcpy(gGameOptions.szUserGameName, strRestoreGameStrings[gQuickSaveSlot]);
-    memset(gGameOptions.szSaveGameName, 0, sizeof(gGameOptions.szSaveGameName));
-    sprintf(gGameOptions.szSaveGameName, "%s", strSaveGameName);
-    gGameOptions.nSaveGameSlot = gQuickSaveSlot;
-    viewLoadingScreen(gMenuPicnum, "Saving", "Saving Your Game", strRestoreGameStrings[gQuickSaveSlot]);
-    videoNextPage();
-    LoadSave::SaveGame(strSaveGameName);
-    gGameOptions.picEntry = gSavedOffset;
-    gSaveGameOptions[gQuickSaveSlot] = gGameOptions;
-    UpdateSavedInfo(gQuickSaveSlot);
-    UpdateSaveGameItemText(gQuickSaveSlot);
-    gGameMenuMgr.Deactivate();
-    viewSetMessage("Game saved");
-    viewUpdatePages();
+    char name[16];
+    Bsnprintf(name, sizeof(name), "Quicksave %.5s", gGameOptions.zLevelName);
+    SaveSlot(kQuickSaveSlot, name);
 }
 
-void LoadGame(CGameMenuItemZEditBitmap *pItem, CGameMenuEvent *event)
+static bool LoadSlot(int slot)
 {
-    UNREFERENCED_PARAMETER(event);
-    char strLoadGameName[BMAX_PATH];
-    int nSlot = pItem->at28;
-    if (gGameOptions.nGameType != kGameTypeSinglePlayer)
-        return;
-    if (!GetSavePath(strLoadGameName, nSlot))
-        return;
+    char path[BMAX_PATH];
+    if (gGameOptions.nGameType != kGameTypeSinglePlayer || !GetSavePath(path, slot))
+        return false;
     int const bakpathsearchmode = pathsearchmode;
     pathsearchmode = 1;
-    if (g_saveDir[0] ? !buildvfs_exists(strLoadGameName) : !testkopen(strLoadGameName, 0))
+    if (g_saveDir[0] ? !buildvfs_exists(path) : !testkopen(path, 0))
     {
         pathsearchmode = bakpathsearchmode;
-        return;
+        return false;
     }
-    viewLoadingScreen(gMenuPicnum, "Loading", "Loading Saved Game", strRestoreGameStrings[nSlot]);
+    viewLoadingScreen(gMenuPicnum, "Loading", "Loading Saved Game", strRestoreGameStrings[slot]);
     videoNextPage();
-    LoadSave::LoadGame(strLoadGameName);
+    LoadSave::LoadGame(path);
     gGameMenuMgr.Deactivate();
-    gQuickLoadSlot = nSlot;
     pathsearchmode = bakpathsearchmode;
+    return true;
 }
 
-void QuickLoadGame(void)
+void LoadGame(CGameMenuItemZEditBitmap *pItem, CGameMenuEvent *)
 {
-    char strLoadGameName[BMAX_PATH];
-    if (gGameOptions.nGameType != kGameTypeSinglePlayer)
-        return;
-    if (!GetSavePath(strLoadGameName, gQuickLoadSlot))
-        return;
-    int const bakpathsearchmode = pathsearchmode;
-    pathsearchmode = 1;
-    if (g_saveDir[0] ? !buildvfs_exists(strLoadGameName) : !testkopen(strLoadGameName, 0))
-    {
-        pathsearchmode = bakpathsearchmode;
-        return;
-    }
-    viewLoadingScreen(gMenuPicnum, "Loading", "Loading Saved Game", strRestoreGameStrings[gQuickLoadSlot]);
-    videoNextPage();
-    LoadSave::LoadGame(strLoadGameName);
-    gGameMenuMgr.Deactivate();
-    pathsearchmode = bakpathsearchmode;
+    LoadSlot(pItem->at28);
+}
+
+bool QuickLoadGame(void)
+{
+    return itemLoadGameQuick.bEnable && LoadSlot(kQuickSaveSlot);
 }
 
 void ClearUserMapNameOnLevelChange(CGameMenuItemZCycle *pItem)

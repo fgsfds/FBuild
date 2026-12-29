@@ -118,7 +118,6 @@ char *pUserRFF = NULL;
 double g_gameUpdateTime, g_gameUpdateAndDrawTime;
 double g_gameUpdateAvgTime = 0.001;
 
-int gSaveGameNum;
 bool gQuitGame;
 int gQuitRequest;
 bool gPaused;
@@ -202,7 +201,7 @@ void ShutDown(void)
     // PORT_TODO: Check argument
     if (syncstate)
         printf("A packet was lost! (syncstate)\n");
-    for (int i = 0; i < 10; i++)
+    for (int i = 0; i < kSaveSlotCount; i++)
     {
         if (gSaveGamePic[i])
             Resource::Free(gSaveGamePic[i]);
@@ -857,34 +856,14 @@ int gDoQuickSave = 0;
 
 static void DoQuickLoad(void)
 {
-    if (!gGameMenuMgr.m_bActive)
-    {
-        if (gQuickLoadSlot != -1)
-        {
-            QuickLoadGame();
-            return;
-        }
-        if (gQuickLoadSlot == -1 && gQuickSaveSlot != -1)
-        {
-            gQuickLoadSlot = gQuickSaveSlot;
-            QuickLoadGame();
-            return;
-        }
+    if (!gGameMenuMgr.m_bActive && !QuickLoadGame())
         gGameMenuMgr.Push(&menuLoadGame,-1);
-    }
 }
 
 static void DoQuickSave(void)
 {
     if (gGameStarted && !gGameMenuMgr.m_bActive && gPlayer[myconnectindex].pXSprite->health != 0)
-    {
-        if (gQuickSaveSlot != -1)
-        {
-            QuickSaveGame();
-            return;
-        }
-        gGameMenuMgr.Push(&menuSaveGame,-1);
-    }
+        QuickSaveGame();
 }
 
 void LocalKeys(void)

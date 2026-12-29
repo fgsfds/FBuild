@@ -62,7 +62,6 @@ extern int blood_globalflags;
 extern int gMusicPrevLoadedEpisode;
 extern int gMusicPrevLoadedLevel;
 
-extern int gSaveGameNum;
 extern bool gPaused;
 extern bool gSaveGameActive;
 extern bool gSavingGame;
