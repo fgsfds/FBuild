@@ -332,13 +332,20 @@ void G_ScanGroups(void)
 
     g_selectedGrp = NULL;
 
-    char const * const currentGrp = G_GrpFile();
+    bool const route66 = g_scriptNamePtr && !Bstrcasecmp(g_scriptNamePtr, "GAME66.CON");
+    char const * const currentGrp = route66 ? "GAME66.CON" : G_GrpFile();
 
     for (grpfile_t const *fg = foundgrps; fg; fg=fg->next)
     {
         if (!Bstrcasecmp(fg->filename, currentGrp))
         {
             g_selectedGrp = fg;
+            // The launcher can still switch back to another game after -x GAME66.CON.
+            if (route66 && (fg->type->game & GAMEFLAG_RR66))
+            {
+                clearScriptNamePtr();
+                g_scriptNamePtr = nullptr;
+            }
             break;
         }
     }
@@ -369,7 +376,11 @@ static int32_t G_LoadGrpDependencyChain(grpfile_t const * const grp)
         return -1;
 
     if (grp->type->dependency && grp->type->dependency != grp->type->crcval)
-        G_LoadGrpDependencyChain(FindGroup(grp->type->dependency));
+    {
+        int const base = G_LoadGrpDependencyChain(FindGroup(grp->type->dependency));
+        if (grp->type->game & GAMEFLAG_RR66)
+            return base;
+    }
 
     int32_t i;
 

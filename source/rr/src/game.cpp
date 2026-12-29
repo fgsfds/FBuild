@@ -7824,6 +7824,29 @@ static void G_FatalEngineError(void)
     app_exit(6);
 }
 
+static void G_LoadRoute66Art()
+{
+    // The expansion overlays existing tiles. Use the same in-memory import as
+    // DEF artfile so subsequent cache loads never need renamed TILESxxx.ART files.
+    for (auto name : { "TILESA66.ART", "TILESB66.ART" })
+    {
+        buildvfs_kfd const file = kopen4load(name, 0);
+        artheader_t art;
+        if (file == buildvfs_kfd_invalid || artReadHeader(file, name, &art) != 0)
+        {
+            if (file != buildvfs_kfd_invalid)
+                kclose(file);
+            G_GameExit("Failed loading Route 66 art.");
+            return;
+        }
+        artReadManifest(file, &art);
+        artPreloadFile(file, &art);
+        kclose(file);
+        for (int tile = art.tilestart; tile <= art.tileend; ++tile)
+            tileUpdatePicSiz(tile);
+    }
+}
+
 static void G_Startup(void)
 {
     int32_t i;
@@ -7977,6 +8000,9 @@ static void G_Startup(void)
         else if (artLoadFiles("tiles%03i.art",MAXCACHE1DSIZE) < 0)
             G_GameExit("Failed loading art.");
     }
+
+    if (RR66)
+        G_LoadRoute66Art();
 
     if (REALITY)
         RT_LoadTiles();
@@ -8304,7 +8330,8 @@ int app_main(int argc, char const * const * argv)
     G_ScanGroups();
 
 #ifdef STARTUP_SETUP_WINDOW
-    if (readSetup < 0 || (!g_noSetup && (ud.configversion != BYTEVERSION_EDUKE32 || ud.setup.forcesetup)) || g_commandSetup)
+    bool const directRoute66 = g_noSetup && g_selectedGrp && (g_selectedGrp->type->game & GAMEFLAG_RR66);
+    if ((readSetup < 0 && !directRoute66) || (!g_noSetup && (ud.configversion != BYTEVERSION_EDUKE32 || ud.setup.forcesetup)) || g_commandSetup)
     {
         if (quitevent || !startwin_run())
         {
