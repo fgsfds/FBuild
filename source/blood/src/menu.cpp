@@ -2724,43 +2724,58 @@ void TenProcess(CGameMenuItem7EA1C *pItem)
     UNREFERENCED_PARAMETER(pItem);
 }
 
-static void UpdateSaveGameItemText(int nSlot)
+static void UpdateSaveGameItemText(int slot, bool empty = false)
 {
-    switch (nSlot) // set save slot text flag
+    CGameMenuItemZEditBitmap *const items[kManualSaveSlots] = {
+        &itemSaveGame1, &itemSaveGame2, &itemSaveGame3, &itemSaveGame4, &itemSaveGame5,
+        &itemSaveGame6, &itemSaveGame7, &itemSaveGame8, &itemSaveGame9, &itemSaveGame10,
+    };
+    items[slot]->at37 = empty;
+}
+
+class DeleteSavePrompt : public CGameMenuItemText
+{
+public:
+    int slot;
+    DeleteSavePrompt() : CGameMenuItemText("Y: Delete     N: Cancel", 0, 160, 115, 1) { bEnable = 1; }
+
+    bool Event(CGameMenuEvent &event) override
     {
-    case 0:
-        itemSaveGame1.at37 = 0;
-        break;
-    case 1:
-        itemSaveGame2.at37 = 0;
-        break;
-    case 2:
-        itemSaveGame3.at37 = 0;
-        break;
-    case 3:
-        itemSaveGame4.at37 = 0;
-        break;
-    case 4:
-        itemSaveGame5.at37 = 0;
-        break;
-    case 5:
-        itemSaveGame6.at37 = 0;
-        break;
-    case 6:
-        itemSaveGame7.at37 = 0;
-        break;
-    case 7:
-        itemSaveGame8.at37 = 0;
-        break;
-    case 8:
-        itemSaveGame9.at37 = 0;
-        break;
-    case 9:
-        itemSaveGame10.at37 = 0;
-        break;
-    default:
-        break;
+        if (event.at0 == kMenuEventKey && event.at2 == sc_Y)
+        {
+            if (!DeleteSaveSlot(slot))
+                viewSetMessage("Could not delete saved game");
+            else if (slot == kQuickSaveSlot)
+            {
+                itemLoadGameQuick.bEnable = 0;
+                menuLoadGame.SetFocusItem(&itemLoadGame1);
+            }
+            else
+                UpdateSaveGameItemText(slot, true);
+            return true;
+        }
+        return event.at0 == kMenuEventEscape || (event.at0 == kMenuEventKey && event.at2 == sc_N);
     }
+};
+
+void ConfirmDeleteSave(int slot)
+{
+    if ((unsigned)slot >= kSaveSlotCount || !gSaveGameOptions[slot].zLevelName[0])
+        return;
+
+    static CGameMenu menu;
+    static DeleteSavePrompt prompt;
+    static CGameMenuItemTitle title("Delete Save?", 1, 160, 55, 2038);
+    static CGameMenuItemText name(NULL, 0, 160, 95, 1);
+    if (!menu.m_nItems)
+    {
+        menu.Add(&title, false);
+        menu.Add(&name, false);
+        menu.Add(&prompt, true);
+    }
+    prompt.slot = slot;
+    name.m_pzText = strRestoreGameStrings[slot];
+    gGameMenuMgr.Push(&menu, -1);
 }
 
 static void SaveSlot(int slot, char const *name)
