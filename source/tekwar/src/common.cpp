@@ -2,6 +2,7 @@
 // Common non-engine code/data for EDuke32 and Mapster32
 //
 
+#include "pathutil.h"
 #include "compat.h"
 #include "build.h"
 #include "baselayer.h"
@@ -417,14 +418,13 @@ GrowArray<char*> g_scriptModules;
 void G_AddGroup(const char* buffer)
 {
     char buf[BMAX_PATH];
+    if ((unsigned)Bsnprintf(buf, sizeof(buf), "%s%s", buffer, PathExtension(buffer) ? "" : ".grp") >= sizeof(buf))
+    {
+        LOG_F(ERROR, "Group path is too long: %s", buffer);
+        return;
+    }
 
     struct strllist* s = (struct strllist*)Xcalloc(1, sizeof(struct strllist));
-
-    Bstrcpy(buf, buffer);
-
-    if (Bstrchr(buf, '.') == 0)
-        Bstrcat(buf, ".grp");
-
     s->str = Xstrdup(buf);
 
     if (CommandGrps)
