@@ -963,8 +963,13 @@ bool G_SetSaveDir(char const *dir)
         return false;
 
     // Reserve room for the longest generated filename and temporary suffix.
-    if (Bstrlen(path) + sizeof("/game0000.sav_tmp") > sizeof(path) ||
-        (!buildvfs_isdir(path) && buildvfs_mkdir(path, S_IRWXU) != 0) || access(path, 2) != 0)
+#ifdef _WIN32
+    int const required = 2;
+#else
+    int const required = W_OK | X_OK;
+#endif
+    if (Bstrlen(path) + sizeof("/quick-rednukem.esv") > sizeof(path) ||
+        !buildvfs_ensure_directory(path) || access(path, required) != 0)
         return false;
 
     Bstrcpy(g_saveDir, path);
