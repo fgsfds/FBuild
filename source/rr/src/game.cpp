@@ -264,7 +264,7 @@ void G_OnMotorcycle(DukePlayer_t *pPlayer, int spriteNum)
 {
     if (!pPlayer->on_motorcycle && !(sector[pPlayer->cursectnum].lotag == 2))
     {
-        if (spriteNum)
+        if (spriteNum >= 0)
         {
             pPlayer->pos.x = sprite[spriteNum].x;
             pPlayer->pos.y = sprite[spriteNum].y;
@@ -329,7 +329,7 @@ void G_OnBoat(DukePlayer_t *pPlayer, int spriteNum)
 {
     if (!pPlayer->on_boat)
     {
-        if (spriteNum)
+        if (spriteNum >= 0)
         {
             pPlayer->pos.x = sprite[spriteNum].x;
             pPlayer->pos.y = sprite[spriteNum].y;
