@@ -58,3 +58,29 @@ static inline bool UserMapPath(char *out, size_t size, const char *map, bool vir
     Bcorrectfilename(out, 0);
     return true;
 }
+
+// Group scanners compare basenames. Register an explicitly supplied install
+// directory before scanning so -gamegrp works without a separate -j argument.
+static inline const char *MainGroupName(const char *arg)
+{
+    if (!arg || !*arg || Bstrlen(arg) >= BMAX_PATH)
+        return nullptr;
+    if (!buildvfs_is_absolute(arg))
+        return arg;
+
+    char path[BMAX_PATH];
+    Bstrcpy(path, arg);
+    if (!buildvfs_resolve_path(path))
+        return nullptr;
+
+    char *base = path;
+    for (char *p = path; *p; ++p)
+        if (*p == '/' || *p == '\\')
+            base = p + 1;
+    if (!*base)
+        return nullptr;
+    *base = 0;
+    if (addsearchpath(path) != 0)
+        return nullptr;
+    return arg + (base - path);
+}
