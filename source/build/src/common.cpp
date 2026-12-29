@@ -523,6 +523,46 @@ static void Steam_VisitLibraries(const char *filename, Visitor visit)
     });
 }
 
+void Paths_UseProfile(const char *appName, const char *baseName)
+{
+    char *home = Bgethomedir();
+    if (!home)
+        return;
+
+    char path[BMAX_PATH];
+#if defined(_WIN32)
+    UNREFERENCED_PARAMETER(baseName);
+    int const length = Bsnprintf(path, sizeof(path), "%s/%s", home, appName);
+#else
+# if defined(GEKKO)
+    int const length = Bsnprintf(path, sizeof(path), "%s/apps/%s", home, baseName);
+# else
+    char const *config = getenv("XDG_CONFIG_HOME");
+    int const length = config && config[0] == '/' ? Bsnprintf(path, sizeof(path), "%s/%s", config, baseName)
+                                                  : Bsnprintf(path, sizeof(path), "%s/.config/%s", home, baseName);
+# endif
+#endif
+    Xfree(home);
+    if ((unsigned)length >= sizeof(path))
+    {
+        LOG_F(WARNING, "Profile path too long for %s", appName);
+        return;
+    }
+
+#ifdef USE_PHYSFS
+    if (!buildvfs_isdir(path))
+        buildvfs_mkdir(path, S_IRWXU);
+#else
+    if (!buildvfs_ensure_directory(path))
+    {
+        LOG_F(WARNING, "Cannot create profile directory %s", path);
+        return;
+    }
+#endif
+    if (addsearchpath(path) != 0 || buildvfs_chdir(path) != 0)
+        LOG_F(WARNING, "Cannot use profile directory %s", path);
+}
+
 void Paths_ParseSteamLibraryVDF(const char *fn, PathsParseFunc func)
 {
     Steam_VisitLibraries(fn, [func](const char *path) { func(path); return false; });

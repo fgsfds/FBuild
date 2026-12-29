@@ -266,6 +266,7 @@ buildvfs_FILE fopenfrompath(const char *fn, const char *mode);
 extern char g_modDir[BMAX_PATH];
 buildvfs_kfd kopen4loadlocal(char const *filename);
 void buildvfs_add_moddir(char const *root);
+bool buildvfs_ensure_directory(char *path);
 
 static inline bool buildvfs_has_moddir()
 {

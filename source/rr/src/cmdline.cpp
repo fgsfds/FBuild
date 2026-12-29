@@ -21,6 +21,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 //-------------------------------------------------------------------------
 
 #include "duke3d.h"
+#include "savedir.h"
 #include "demo.h"
 #include "screens.h"
 #include "renderlayer.h"
@@ -89,6 +90,7 @@ void G_ShowDebugHelp(void)
         "-a\t\tUse fake player AI (fake multiplayer only)\n"
 #endif
         "-cachesize #\tSet cache size in kB\n"
+        "-savedir [dir]\tStore saved games in a separate directory\n"
         "-game_dir [dir]\tSpecify game data directory\n"
         "-gamegrp   \tSelect main grp file\n"
         "-name [name]\tPlayer name in multiplayer\n"
@@ -234,6 +236,16 @@ void G_CheckCommandLine(int32_t argc, char const * const * argv)
                     {
                         G_AddGroup(argv[i+1]);
                         i++;
+                    }
+                    i++;
+                    continue;
+                }
+                if (!Bstrcasecmp(c+1, "savedir"))
+                {
+                    if (++i >= argc || !G_SetSaveDir(argv[i]))
+                    {
+                        LOG_F(ERROR, "Invalid or inaccessible -savedir directory");
+                        Bexit(1);
                     }
                     i++;
                     continue;
