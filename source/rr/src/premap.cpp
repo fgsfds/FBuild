@@ -565,7 +565,6 @@ static void G_DoLoadScreen(const char *statustext, int32_t percent)
 void G_CacheMapData(void)
 {
     int32_t i,j,pc=0;
-    int32_t tc;
     uint32_t starttime, endtime;
 
     if (ud.recstat == 2)
@@ -607,10 +606,9 @@ void G_CacheMapData(void)
                 G_CacheSpriteNum(j);
     }
 
-    tc = (int32_t) totalclock;
+    uint32_t lastUpdate = timerGetTicks();
     j = 0;
 
-    int lpc = -1;
 
     for (i=0; i<MAXTILES; i++)
     {
@@ -673,27 +671,15 @@ void G_CacheMapData(void)
         if ((j&7) == 0)
             G_HandleAsync();
 
-        if (bpp > 8 && totalclock - tc > TICRATE/4)
+        // Game time may be paused during a level transition. Report actual
+        // progress without waiting for ticks or redrawing intermediate percentages.
+        if (bpp > 8 && timerGetTicks() - lastUpdate >= 250)
         {
-            /*Bsprintf(tempbuf,"%d resources remaining\n",g_precacheCount-pc+1);*/
-            int percentage = min(100, tabledivide32_noinline(100 * pc, g_precacheCount));
-
-            while (percentage > lpc)
-            {
-                G_HandleAsync();
-                Bsprintf(tempbuf, "Loaded %d%% (%d/%d textures)\n", lpc, pc, g_precacheCount);
-                G_DoLoadScreen(tempbuf, lpc);
-
-                if (totalclock - tc >= 1)
-                {
-                    tc = (int32_t) totalclock;
-                    lpc++;
-                }
-
-//                OSD_Printf("percentage %d lpc %d\n", percentage, lpc);
-            }
-
-            tc = (int32_t) totalclock;
+            int const percent = min(100, 100 * pc / max(1, g_precacheCount));
+            G_HandleAsync();
+            Bsprintf(tempbuf, "Loaded %d%% (%d/%d textures)\n", percent, pc, g_precacheCount);
+            G_DoLoadScreen(tempbuf, percent);
+            lastUpdate = timerGetTicks();
         }
     }
 
