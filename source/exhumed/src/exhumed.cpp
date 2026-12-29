@@ -2137,7 +2137,7 @@ int app_main(int argc, char const* const* argv)
     G_ScanGroups();
 
 #ifdef STARTUP_SETUP_WINDOW
-    if (readSetup < 0 || (!g_noSetup && gSetup.forcesetup) || g_commandSetup)
+    if (g_commandSetup || (!g_noSetup && (readSetup < 0 || gSetup.forcesetup)))
     {
         if (quitevent || !startwin_run())
         {
