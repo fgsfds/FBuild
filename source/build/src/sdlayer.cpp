@@ -1766,6 +1766,11 @@ int setvideomode_sdlcommonpost(int32_t x, int32_t y, int32_t c, int32_t fs, int3
         }
     }
 
+    // SDL reports zero when the display rate is unknown (e.g. offscreen).
+    // A zero divisor can leave the frame limiter spinning without advancing.
+    if (refreshfreq < 1.0)
+        refreshfreq = 60.0;
+
     static double lastrefreshfreq;
 
     if (refreshfreq != lastrefreshfreq)
