@@ -1662,7 +1662,7 @@ void G_DisplayLogo(void)
         g_noLogo = 1; // Play intro only once
         return;
     }
-    if (RRRA)
+    if (RRRA || (RR && g_noLogo))
         return;
     if (RR)
     {
