@@ -870,6 +870,28 @@ buildvfs_kfd kopen4load(const char *filename, char searchfirst)
 
 char g_modDir[BMAX_PATH] = "/";
 
+void buildvfs_add_moddir(char const *root)
+{
+    if (buildvfs_is_absolute(g_modDir))
+    {
+        addsearchpath(g_modDir);
+        return;
+    }
+
+    // Relative mods can have separate data and writable profile directories.
+    char data[BMAX_PATH], cwd[BMAX_PATH], profile[BMAX_PATH];
+    bool const valid = (unsigned)Bsnprintf(data, sizeof(data), "%s%s", root, g_modDir) < sizeof(data);
+    int const result = valid ? addsearchpath(data) : -1;
+    if (!buildvfs_getcwd(cwd, sizeof(cwd)) ||
+        (unsigned)Bsnprintf(profile, sizeof(profile), "%s/%s", cwd, g_modDir) >= sizeof(profile))
+        return;
+
+    int const profileResult = valid && !Bstrcmp(data, profile) ? result : addsearchpath(profile);
+    if (profileResult == -2 && buildvfs_mkdir(profile, S_IRWXU) == 0)
+        addsearchpath(profile);
+}
+
+
 buildvfs_kfd kopen4loadfrommod(const char *fileName, char searchfirst)
 {
     buildvfs_kfd kFile = buildvfs_kfd_invalid;

@@ -2011,6 +2011,16 @@ int app_main(int argc, char const* const* argv)
                     i++;
                 }
             }
+            else if (Bstrcasecmp(pChar, "game_dir") == 0)
+            {
+                if (++i >= argc || !argv[i][0] || Bstrlen(argv[i]) >= sizeof(g_modDir))
+                {
+                    LOG_F(ERROR, "Expected a directory after -game_dir");
+                    return 1;
+                }
+                Bstrcpy(g_modDir, argv[i]);
+                G_AddPath(g_modDir);
+            }
             else if (Bstrcasecmp(pChar, "gamegrp") == 0)
             {
                 if (argc > i + 1)
@@ -3314,7 +3324,7 @@ void PrintHelp()
         "-cachesize #\tSet cache size in kB\n"
         //"-cfg [file.cfg]\tUse an alternate configuration file\n"
         //"-client [host]\tConnect to a multiplayer game\n"
-        //"-game_dir [dir]\tSpecify game data directory\n"
+        "-game_dir [dir]\tSpecify game data directory\n"
         "-g [file.grp]\tLoad additional game data\n"
         "-h [file.def]\tLoad an alternate definitions file\n"
         "-j [dir]\t\tAdd a directory to " APPNAME "'s search list\n"
