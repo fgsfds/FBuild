@@ -72,6 +72,8 @@ static playbackstatus MV_GetNextVOCBlock(VoiceNode *voice)
         return KeepPlaying;
     }
 
+    bool restarted = false;
+restart:
     auto ptr = (uint8_t const *)voice->NextBlock;
 
     voice->Paused = FALSE;
@@ -95,27 +97,26 @@ static playbackstatus MV_GetNextVOCBlock(VoiceNode *voice)
         // terminator is not mandatory according to
         // http://wiki.multimedia.cx/index.php?title=Creative_Voice
 
-        if ((uint32_t)(ptr - (uint8_t *)voice->rawdataptr) >= voice->rawdatasiz)
-            blocktype = 0;  // fake a terminator
-        else
-            blocktype = *ptr;
-
+        size_t const offset = ptr - (uint8_t const *)voice->rawdataptr;
+        size_t const remaining = offset < voice->rawdatasiz ? voice->rawdatasiz - offset : 0;
+        blocktype = remaining ? *ptr : 0;
         if (blocktype != 0)
-            blocklength = ptr[1]|(ptr[2]<<8)|(ptr[3]<<16);
-        else
-            blocklength = 0;
-        // would need one byte pad at end of alloc'd region:
-//        blocklength = B_LITTLE32(*(uint32_t *)(ptr + 1)) & 0x00ffffff;
-
-        ptr += 4;
+        {
+            if (remaining < 4)
+                return NoMoreData;
+            blocklength = ptr[1] | (ptr[2] << 8) | (ptr[3] << 16);
+            if (blocklength > remaining - 4)
+                return NoMoreData;
+            ptr += 4;
+        }
 
         switch (blocktype)
         {
         case 0 :
 end_of_data:
             // End of data
-            if ((voice->Loop.Start == nullptr) ||
-                    ((intptr_t) voice->Loop.Start >= ((intptr_t) ptr - 4)))
+            if (restarted || (voice->Loop.Start == nullptr) ||
+                    ((intptr_t) voice->Loop.Start >= (intptr_t)ptr))
             {
                 done = 2;
             }
@@ -124,11 +125,15 @@ end_of_data:
                 voice->NextBlock    = voice->Loop.Start;
                 voice->BlockLength  = 0;
                 voice->position     = 0;
-                return MV_GetNextVOCBlock(voice);
+                // A second end marker without a sample means an empty loop.
+                restarted = true;
+                goto restart;
             }
             break;
 
         case 1 :
+            if (blocklength < 2)
+                return NoMoreData;
             // Sound data block
             voice->bits  = 8;
             voice->channels = voicemode + 1;
@@ -172,6 +177,8 @@ end_of_data:
             break;
 
         case 6 :
+            if (blocklength < 2)
+                return NoMoreData;
             // Repeat begin
             if (voice->Loop.End == nullptr)
             {
@@ -184,12 +191,13 @@ end_of_data:
         case 7 :
             // Repeat end
             ptr += blocklength;
-            if (lastblocktype == 6)
+            if (lastblocktype == 6 || restarted)
                 voice->Loop.Count = 0;
             else
             {
                 if ((voice->Loop.Count > 0) && (voice->Loop.Start != nullptr))
                 {
+                    restarted = true;
                     ptr = (uint8_t const *) voice->Loop.Start;
 
                     if (voice->Loop.Count < 0xffff)
@@ -202,6 +210,8 @@ end_of_data:
             break;
 
         case 8 :
+            if (blocklength < 4)
+                return NoMoreData;
             // Extended block
             voice->bits  = 8;
             voice->channels = 1;
@@ -212,6 +222,8 @@ end_of_data:
             break;
 
         case 9 :
+            if (blocklength < 12)
+                return NoMoreData;
             // New sound data block
             samplespeed = B_LITTLE32(*(uint32_t const *)ptr);
             BitsPerSample = (unsigned)*(ptr + 4);
@@ -287,6 +299,11 @@ end_of_data:
 
         if (voice->channels == 2)
             blocklength /= 2;
+
+        // Route 66's ending VOCs contain a format header but no PCM frames.
+        // Never hand the mixer a zero-length buffer or a zero playback rate.
+        if (!blocklength || !voice->RateScale)
+            return NoMoreData;
 
         voice->position     = 0;
         voice->length       = min<uint32_t>(blocklength, 0x8000u);
@@ -450,7 +467,10 @@ int MV_PlayVOC(char *ptr, uint32_t length, int loopstart, int loopend, int pitch
         return MV_Error;
 
     // Make sure it looks like a valid VOC file.
-    if (memcmp(ptr, "Creative Voice File", 19) != 0)
+    if (length < 26 || memcmp(ptr, "Creative Voice File", 19) != 0)
+        return MV_SetErrorCode(MV_InvalidFile);
+    unsigned const dataOffset = B_LITTLE16(B_UNBUF16(ptr + 0x14));
+    if (dataOffset < 26 || dataOffset >= length)
         return MV_SetErrorCode(MV_InvalidFile);
 
     // Request a voice from the voice pool
@@ -465,7 +485,7 @@ int MV_PlayVOC(char *ptr, uint32_t length, int loopstart, int loopend, int pitch
     voice->bits        = 8;
     voice->channels    = 1;
     voice->GetSound    = MV_GetNextVOCBlock;
-    voice->NextBlock   = ptr + B_LITTLE16(*(uint16_t *)(ptr + 0x14));
+    voice->NextBlock   = ptr + dataOffset;
     voice->PitchScale  = PITCH_GetScale(pitchoffset);
     voice->priority    = priority;
     voice->callbackval = callbackval;
