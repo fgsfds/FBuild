@@ -20,6 +20,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 //-------------------------------------------------------------------------
 
+#include "pathutil.h"
 #include "duke3d.h"
 #include "savedir.h"
 #include "demo.h"
@@ -252,31 +253,39 @@ void G_CheckCommandLine(int32_t argc, char const * const * argv)
                 }
                 if (!Bstrcasecmp(c+1, "game_dir"))
                 {
-                    if (argc > i+1)
+                    if (++i >= argc || !argv[i][0] || Bstrlen(argv[i]) >= sizeof(g_modDir))
                     {
-                        Bstrncpyz(g_modDir, argv[i+1], sizeof(g_modDir));
-                        G_AddPath(argv[i+1]);
-                        i++;
+                        LOG_F(ERROR, "Missing or overlong -game_dir path");
+                        Bexit(1);
                     }
-                    i++;
+                    Bstrcpy(g_modDir, argv[i]);
+                    G_AddPath(g_modDir);
+                    ++i;
                     continue;
                 }
                 if (!Bstrcasecmp(c+1, "cfg"))
                 {
-                    if (argc > i+1)
+                    if (++i >= argc || !argv[i][0] || Bstrlen(argv[i]) >= sizeof(g_setupFileName))
                     {
-                        Bstrcpy(g_setupFileName, argv[i+1]);
-                        i++;
+                        LOG_F(ERROR, "Missing or overlong -cfg path");
+                        Bexit(1);
                     }
-                    i++;
+                    Bstrcpy(g_setupFileName, argv[i]);
+                    ++i;
                     continue;
                 }
                 if (!Bstrcasecmp(c+1, "gamegrp"))
                 {
                     if (argc > i+1)
                     {
+                        auto const name = MainGroupName(argv[i + 1]);
+                        if (!name)
+                        {
+                            LOG_F(ERROR, "Invalid -gamegrp path: %s", argv[i + 1]);
+                            Bexit(1);
+                        }
                         clearGrpNamePtr();
-                        g_grpNamePtr = dup_filename(argv[i+1]);
+                        g_grpNamePtr = dup_filename(name);
                         i++;
                     }
                     i++;

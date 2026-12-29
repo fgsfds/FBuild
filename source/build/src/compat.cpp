@@ -190,7 +190,11 @@ char *Bgetappdir(void)
 int32_t Bcorrectfilename(char *filename, int32_t removefn)
 {
     char *fn = Xstrdup(filename);
-    char *tokarr[64], *first, *next = NULL;
+    char *first, *next = NULL;
+    // A valid path can contain more than 64 short components.
+    size_t const capacity = Bstrlen(fn) / 2 + 1;
+    char *local[64];
+    char **tokarr = capacity <= 64 ? local : (char **)Xmalloc(capacity * sizeof(char *));
 
     for (first=fn; *first; first++)
     {
@@ -230,6 +234,8 @@ int32_t Bcorrectfilename(char *filename, int32_t removefn)
     if (trailslash) *(first++) = '/';
     *(first++) = 0;
 
+    if (tokarr != local)
+        Xfree(tokarr);
     Xfree(fn);
     return 0;
 }

@@ -181,7 +181,9 @@ int OSD_Exec(const char *szScript)
     buildvfs_kfd handle;
     char *remainingBuf = NULL;
 
-    if ((handle = kopen4load(szScript, 0)) == buildvfs_kfd_invalid)
+    // Explicit config paths must survive the switch to the profile directory.
+    handle = buildvfs_is_absolute(szScript) ? kopen4loadlocal(szScript) : kopen4load(szScript, 0);
+    if (handle == buildvfs_kfd_invalid)
         err = 1;
     else if ((len = kfilelength(handle)) <= 0)
         err = 2; // blank file

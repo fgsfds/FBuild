@@ -20,6 +20,7 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 //-------------------------------------------------------------------------
+#include "pathutil.h"
 #include "build.h"
 #include "mmulti.h"
 #include "compat.h"
@@ -1367,7 +1368,9 @@ void ParseOptions(void)
         case 2:
             if (OptArgc < 1)
                 ThrowError("Missing argument");
-            strcpy(gUserMapFilename, OptArgv[0]);
+            if (Bstrlen(OptArgv[0]) >= sizeof(gUserMapFilename))
+                ThrowError("Path too long: %s", OptArgv[0]);
+            Bstrcpy(gUserMapFilename, OptArgv[0]);
             bAddUserMap = 1;
             bNoDemo = 1;
             break;
@@ -1452,7 +1455,9 @@ void ParseOptions(void)
         case 9:
             if (OptArgc < 1)
                 ThrowError("Missing argument");
-            strcpy(SetupFilename, OptArgv[0]);
+            if (Bstrlen(OptArgv[0]) >= sizeof(SetupFilename))
+                ThrowError("Path too long: %s", OptArgv[0]);
+            Bstrcpy(SetupFilename, OptArgv[0]);
             break;
         case 10:
             if (OptArgc < 1)
@@ -1463,12 +1468,14 @@ void ParseOptions(void)
             break;
         case -2:
         {
-            const char *k = strrchr(OptFull, '.');
+            const char *k = PathExtension(OptFull);
             if (k)
             {
                 if (!Bstrcasecmp(k, ".map"))
                 {
-                    strcpy(gUserMapFilename, OptFull);
+                    if (Bstrlen(OptFull) >= sizeof(gUserMapFilename))
+                        ThrowError("Path too long: %s", OptFull);
+                    Bstrcpy(gUserMapFilename, OptFull);
                     bAddUserMap = 1;
                     bNoDemo = 1;
                 }
@@ -1486,7 +1493,9 @@ void ParseOptions(void)
             }
             else
             {
-                strcpy(gUserMapFilename, OptFull);
+                if (Bstrlen(OptFull) >= sizeof(gUserMapFilename))
+                    ThrowError("Path too long: %s", OptFull);
+                Bstrcpy(gUserMapFilename, OptFull);
                 bAddUserMap = 1;
                 bNoDemo = 1;
             }
@@ -1716,8 +1725,6 @@ int app_main(int argc, char const * const * argv)
     OSD_SetParameters(0, 0, 0, 12, 2, 12, OSD_ERROR, OSDTEXT_RED, OSDTEXT_DARKRED, gamefunctions[gamefunc_Show_Console][0] == '\0' ? OSD_PROTECTED : 0);
     registerosdcommands();
 
-    auto const hasSetupFilename = strcmp(SetupFilename, SETUPFILENAME);
-
     // Not neccessary ?
     // CONFIG_SetDefaultKeys(keydefaults, true);
 
@@ -1789,33 +1796,11 @@ int app_main(int argc, char const * const * argv)
     timerInit(CLOCKTICKSPERSECOND);
     enginecompatibilitymode = ENGINE_19960925;
 
-    if (!hasSetupFilename)
-        Bsnprintf(buffer, ARRAY_SIZE(buffer), APPBASENAME "_cvars.cfg");
-    else
+    if (SettingsPath(buffer, SetupFilename, SETUPFILENAME, APPBASENAME "_cvars.cfg", "_cvars.cfg") && OSD_Exec(buffer))
     {
-        char const * const ext = strchr(SetupFilename, '.');
-        if (ext != nullptr)
-            Bsnprintf(buffer, ARRAY_SIZE(buffer), "%.*s_cvars.cfg", int(ext - SetupFilename), SetupFilename);
-        else
-            Bsnprintf(buffer, ARRAY_SIZE(buffer), "%s_cvars.cfg", SetupFilename);
-    }
-
-    if (OSD_Exec(buffer))
-    {
-        // temporary fallback to unadorned "settings.cfg"
-
-        if (!hasSetupFilename)
-            Bsnprintf(buffer, ARRAY_SIZE(buffer), "settings.cfg");
-        else
-        {
-            char const * const ext = strchr(SetupFilename, '.');
-            if (ext != nullptr)
-                Bsnprintf(buffer, ARRAY_SIZE(buffer), "%.*s_settings.cfg", int(ext - SetupFilename), SetupFilename);
-            else
-                Bsnprintf(buffer, ARRAY_SIZE(buffer), "%s_settings.cfg", SetupFilename);
-        }
-
-        OSD_Exec(buffer);
+        // Temporary fallback to unadorned settings.cfg.
+        if (SettingsPath(buffer, SetupFilename, SETUPFILENAME, "settings.cfg", "_settings.cfg"))
+            OSD_Exec(buffer);
     }
 
     // PORT-TODO: CD audio init
