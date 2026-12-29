@@ -2103,7 +2103,9 @@ static void postloadplayer(int32_t savegamep)
             G_SetupFilenameBasedMusic(levname, boardfilename, ud.level_number);
         }
 
-        if (g_mapInfo[musicIdx].musicfn != NULL && (musicIdx != g_musicIndex || different_user_map))
+        if (RR)
+            S_EnsureRRMusic();
+        else if (g_mapInfo[musicIdx].musicfn != NULL && (musicIdx != g_musicIndex || different_user_map))
         {
             ud.music_episode = g_musicIndex / MAXLEVELS;
             ud.music_level   = g_musicIndex % MAXLEVELS;

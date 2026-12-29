@@ -191,6 +191,11 @@ void S_MusicVolume(int32_t volume)
 
 void S_RestartMusic(void)
 {
+    if (RR)
+    {
+        S_EnsureRRMusic();
+        return;
+    }
     if (ud.recstat != 2 && g_player[myconnectindex].ps->gm&MODE_GAME)
     {
         S_PlayLevelMusicOrNothing(g_musicIndex);
@@ -368,6 +373,62 @@ static bool S_PlayDiscMusic(int track)
     return true;
 }
 
+// Takes ownership of the encoded file, including on playback failure.
+static int S_PlayMusicBuffer(char *MyMusicPtr, int MyMusicSize, int loop)
+{
+    if (!Bmemcmp(MyMusicPtr, "MThd", 4))
+    {
+        if (REALITY && g_musicIndex == MUS_INTRO)
+            RT_StopSong();
+
+        int32_t retval = MUSIC_PlaySong(MyMusicPtr, MyMusicSize, loop);
+
+        if (retval != MUSIC_Ok)
+        {
+            ALIGNED_FREE_AND_NULL(MyMusicPtr);
+            return 5;
+        }
+
+        if (MusicIsWaveform && MusicVoice >= 0)
+        {
+            FX_StopSound(MusicVoice);
+            MusicVoice = -1;
+        }
+
+        MusicIsWaveform = 0;
+        ALIGNED_FREE_AND_NULL(MusicPtr);
+        MusicPtr    = MyMusicPtr;
+        g_musicSize = MyMusicSize;
+    }
+    else
+    {
+        if (REALITY && g_musicIndex == MUS_INTRO)
+            RT_StopSong();
+
+        int MyMusicVoice = FX_Play(MyMusicPtr, MyMusicSize, loop ? 0 : -1, 0, 0, ud.config.MusicVolume, ud.config.MusicVolume, ud.config.MusicVolume,
+                                   FX_MUSIC_PRIORITY, fix16_one, MUSIC_ID);
+
+        if (MyMusicVoice <= FX_Ok)
+        {
+            ALIGNED_FREE_AND_NULL(MyMusicPtr);
+            return 5;
+        }
+
+        if (MusicIsWaveform && MusicVoice >= 0)
+            FX_StopSound(MusicVoice);
+
+        MUSIC_StopSong();
+
+        MusicVoice      = MyMusicVoice;
+        MusicIsWaveform = 1;
+        ALIGNED_FREE_AND_NULL(MusicPtr);
+        MusicPtr    = MyMusicPtr;
+        g_musicSize = MyMusicSize;
+    }
+
+    return 0;
+}
+
 static int S_PlayMusic(const char *fn, int loop, int discTrack = 0)
 {
     if (!ud.config.MusicToggle)
@@ -408,57 +469,7 @@ static int S_PlayMusic(const char *fn, int loop, int discTrack = 0)
 
     kclose(fp);
 
-    if (!Bmemcmp(MyMusicPtr, "MThd", 4))
-    {
-        if (REALITY && g_musicIndex == MUS_INTRO)
-            RT_StopSong();
-
-        int32_t retval = MUSIC_PlaySong(MyMusicPtr, MyMusicSize, loop);
-
-        if (retval != MUSIC_Ok)
-        {
-            ALIGNED_FREE_AND_NULL(MyMusicPtr);
-            return 5;
-        }
-
-        if (MusicIsWaveform && MusicVoice >= 0)
-        {
-            FX_StopSound(MusicVoice);
-            MusicVoice = -1;
-        }
-
-        MusicIsWaveform = 0;
-        ALIGNED_FREE_AND_NULL(MusicPtr);
-        MusicPtr    = MyMusicPtr;
-        g_musicSize = MyMusicSize;
-    }
-    else
-    {
-        if (REALITY && g_musicIndex == MUS_INTRO)
-            RT_StopSong();
-
-        int MyMusicVoice = FX_Play(MyMusicPtr, MusicLen, loop ? 0 : -1, 0, 0, ud.config.MusicVolume, ud.config.MusicVolume, ud.config.MusicVolume,
-                                   FX_MUSIC_PRIORITY, fix16_one, MUSIC_ID);
-
-        if (MyMusicVoice <= FX_Ok)
-        {
-            ALIGNED_FREE_AND_NULL(MyMusicPtr);
-            return 5;
-        }
-
-        if (MusicIsWaveform && MusicVoice >= 0)
-            FX_StopSound(MusicVoice);
-
-        MUSIC_StopSong();
-
-        MusicVoice      = MyMusicVoice;
-        MusicIsWaveform = 1;
-        ALIGNED_FREE_AND_NULL(MusicPtr);
-        MusicPtr    = MyMusicPtr;
-        g_musicSize = MyMusicSize;
-    }
-
-    return 0;
+    return S_PlayMusicBuffer(MyMusicPtr, MyMusicSize, loop);
 }
 
 static void S_SetMusicIndex(unsigned int m)
@@ -521,18 +532,93 @@ int S_TryPlaySpecialMusic(unsigned int m)
     return 1;
 }
 
+// The VFS shares state with the game. Read ahead on the main thread, at
+// most once per frame interval, and keep only one compressed track.
+static struct
+{
+    int track, length, filled;
+    uint32_t lastRead;
+    buildvfs_kfd file = buildvfs_kfd_invalid;
+    char *data;
+} nextTrack;
+
+static void S_ClearNextTrack()
+{
+    if (nextTrack.file != buildvfs_kfd_invalid)
+        kclose(nextTrack.file);
+    ALIGNED_FREE_AND_NULL(nextTrack.data);
+    nextTrack = {};
+}
+
+static void S_BufferNextTrack()
+{
+    if (!nextTrack.track || !ud.config.MusicToggle || MusicPaused ||
+        (nextTrack.data && nextTrack.filled == nextTrack.length))
+        return;
+
+    uint32_t const now = timerGetTicks();
+    if (now - nextTrack.lastRead < 16)
+        return;
+    nextTrack.lastRead = now;
+
+    if (!nextTrack.data)
+    {
+        char name[16];
+        Bsprintf(name, "track%.2d.ogg", nextTrack.track);
+        nextTrack.file = S_OpenAudio(name, 0, 1);
+        if (nextTrack.file == buildvfs_kfd_invalid)
+            return S_ClearNextTrack();
+        nextTrack.length = kfilelength(nextTrack.file);
+        if (nextTrack.length < 4 || nextTrack.length > 64 * 1024 * 1024)
+            return S_ClearNextTrack();
+        nextTrack.data = (char *)Xaligned_alloc(16, nextTrack.length);
+    }
+
+    int const chunk = min(128 * 1024, nextTrack.length - nextTrack.filled);
+    if (kread(nextTrack.file, nextTrack.data + nextTrack.filled, chunk) != chunk)
+        return S_ClearNextTrack();
+    nextTrack.filled += chunk;
+    if (nextTrack.filled == nextTrack.length)
+    {
+        kclose(nextTrack.file);
+        nextTrack.file = buildvfs_kfd_invalid;
+    }
+}
+
 void S_PlayRRMusic(int newTrack)
 {
-    char fileName[16];
     if (!RR)
         return;
-    S_StopMusic();
     g_cdTrack = newTrack != -1 ? newTrack : g_cdTrack+1;
     if (newTrack != 10 && (g_cdTrack > 9 || g_cdTrack < 2))
         g_cdTrack = 2;
 
+    char *ready = nullptr;
+    int const length = nextTrack.length;
+    if (ud.config.MusicToggle && nextTrack.track == g_cdTrack && nextTrack.filled == length)
+    {
+        ready = nextTrack.data;
+        nextTrack.data = nullptr;
+    }
+    S_StopMusic();
+    char fileName[16];
     Bsprintf(fileName, "track%.2d.ogg", g_cdTrack);
-    S_PlayMusic(fileName, 0, g_cdTrack);
+    int const result = ready ? S_PlayMusicBuffer(ready, length, 0) : S_PlayMusic(fileName, 0, g_cdTrack);
+    if (!result && MusicPtr && MusicIsWaveform && g_cdTrack != 10)
+        nextTrack.track = g_cdTrack == 9 ? 2 : g_cdTrack + 1;
+}
+
+// Restore a stopped radio without skipping the selected track or restarting
+// a voice already playing. A fresh session starts on the first normal track.
+void S_EnsureRRMusic()
+{
+    if (!RR || !ud.config.MusicToggle)
+        return;
+
+    if (MusicIsWaveform && MusicVoice >= 0 && FX_SoundActive(MusicVoice))
+        S_PauseMusic(false);
+    else
+        S_PlayRRMusic(g_cdTrack >= 2 && g_cdTrack <= 9 ? g_cdTrack : 2);
 }
 
 void S_PlaySpecialMusicOrNothing(unsigned int m)
@@ -562,6 +648,7 @@ void S_SetMusicPosition(int32_t position)
 
 void S_StopMusic(void)
 {
+    S_ClearNextTrack();
     MusicPaused = 0;
 
     if (REALITY && g_musicIndex == MUS_INTRO)
@@ -590,6 +677,7 @@ void S_StopMusic(void)
 
 void S_Cleanup(void)
 {
+    S_BufferNextTrack();
     S_BufferDiscMusic();
     static uint32_t ldnum;
     uint32_t const odnum = dnum;
@@ -1103,7 +1191,7 @@ void S_Update(void)
     if ((g_player[myconnectindex].ps->gm & (MODE_GAME|MODE_DEMO)) == 0)
         return;
 
-    if (RR && MusicIsWaveform && MusicVoice >= 0 && !FX_SoundActive(MusicVoice))
+    if (RR && ud.config.MusicToggle && MusicIsWaveform && MusicVoice >= 0 && !FX_SoundActive(MusicVoice))
         S_PlayRRMusic();
 
     g_numEnvSoundsPlaying = 0;
