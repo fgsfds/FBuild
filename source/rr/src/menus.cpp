@@ -5463,6 +5463,7 @@ static void Menu_AboutToStartDisplaying(Menu_t * m)
     case CdPlayer:
     {
         auto *menu = (MenuMenu_t*)m->object;
+        S_EnsureRRMusic();
         menu->currentEntry = g_cdTrack-2;
         // MenuEntry_t* currentry = menu->entrylist[menu->currentEntry];
 

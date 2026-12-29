@@ -1562,7 +1562,10 @@ void G_DisplayLogo(void)
 
     G_UpdateAppTitle();
 
-    S_StopMusic();
+    // The demo loop revisits this screen even when it skips the logos.
+    // Keep the selected radio voice and its playback position across demos.
+    if (!(RR && g_noLogoAnim && ud.config.MusicToggle && g_cdTrack >= 2))
+        S_StopMusic();
     FX_StopAllSounds(); // JBF 20031228
     S_ClearSoundLocks();  // JBF 20031228
     if (DEER)
