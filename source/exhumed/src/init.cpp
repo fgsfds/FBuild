@@ -440,25 +440,9 @@ void ResetEngine()
 
 void InstallEngine()
 {
-    // initgroupfile("stuff.dat");
-
-    char *cwd;
-
-    if (g_modDir[0] != '/' && (cwd = buildvfs_getcwd(NULL, 0)))
-    {
-        buildvfs_chdir(g_modDir);
-        if (artLoadFiles("tiles%03i.art", MAXCACHE1DSIZE) < 0)
-        {
-            buildvfs_chdir(cwd);
-            if (artLoadFiles("tiles%03i.art", MAXCACHE1DSIZE) < 0)
-                bail2dos("Failed loading art.");
-        }
-        buildvfs_chdir(cwd);
-#ifndef __ANDROID__ //This crashes on *some* Android devices. Small onetime memory leak. TODO fix above function
-        Xfree(cwd);
-#endif
-    }
-    else if (artLoadFiles("tiles%03i.art",MAXCACHE1DSIZE) < 0)
+    // G_LoadGroups already registered the mod directory with the VFS.
+    // Keep the same search order for the ART manifest and later tile reads.
+    if (artLoadFiles("tiles%03i.art", MAXCACHE1DSIZE) < 0)
         bail2dos("Failed loading art.");
 
     // TEMP

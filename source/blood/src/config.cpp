@@ -759,18 +759,15 @@ int CONFIG_ReadSetup(void)
     if (cachesize > MAXCACHE1DSIZE)
         MAXCACHE1DSIZE = cachesize;
 
-    if (gNoSetup == 0 && g_modDir[0] == '/')
+    if (gNoSetup == 0 && !buildvfs_has_moddir())
     {
         struct Bstat st;
         SCRIPT_GetString(scripthandle, "Setup","ModDir",&g_modDir[0]);
 
-        if (Bstat(g_modDir, &st))
+        if (Bstat(g_modDir, &st) || (st.st_mode & S_IFDIR) != S_IFDIR)
         {
-            if ((st.st_mode & S_IFDIR) != S_IFDIR)
-            {
-                LOG_F(ERROR, "Invalid mod dir in cfg!");
-                Bsprintf(g_modDir,"/");
-            }
+            LOG_F(ERROR, "Invalid mod dir in cfg!");
+            Bsprintf(g_modDir,"/");
         }
     }
 

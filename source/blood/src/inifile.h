@@ -45,6 +45,7 @@ enum
     INI_NORMAL      = 0x00,
     INI_SKIPCM      = 0x01,
     INI_SKIPZR      = 0x02,
+    INI_LOCAL       = 0x04,
 };
 
 #define INI_DEFAULT INI_SKIPCM|INI_SKIPZR

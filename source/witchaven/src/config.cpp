@@ -579,7 +579,7 @@ int CONFIG_ReadSetup()
         MAXCACHE1DSIZE = cachesize;
 
 
-    if (g_noSetup == 0 && g_modDir[0] == '/')
+    if (g_noSetup == 0 && !buildvfs_has_moddir())
     {
         SCRIPT_GetString(scripthandle, "Setup","ModDir",&g_modDir[0]);
 

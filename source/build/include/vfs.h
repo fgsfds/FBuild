@@ -264,6 +264,23 @@ buildvfs_kfd     openfrompath(const char *fn, int32_t flags, int32_t mode);
 buildvfs_FILE fopenfrompath(const char *fn, const char *mode);
 
 extern char g_modDir[BMAX_PATH];
+buildvfs_kfd kopen4loadlocal(char const *filename);
+void buildvfs_add_moddir(char const *root);
+
+static inline bool buildvfs_has_moddir()
+{
+    return g_modDir[0] && !(g_modDir[0] == '/' && !g_modDir[1]);
+}
+
+static inline bool buildvfs_is_absolute(char const *path)
+{
+#ifdef _WIN32
+    if (path[0] == '\\' || (path[0] && path[1] == ':' && (path[2] == '/' || path[2] == '\\')))
+        return true;
+#endif
+    return path[0] == '/';
+}
+
 extern int32_t numgroupfiles;
 int initgroupfile(const char *filename);
 void	uninitgroupfile(void);

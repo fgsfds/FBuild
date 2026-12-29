@@ -83,7 +83,8 @@ IniFile::IniFile(const char* fileName, char flags)
 
     if (!isempty(fileName))
     {
-        if ((hFil = kopen4loadfrommod(fileName, 0)) >= 0)
+        hFil = (flags & INI_LOCAL) ? kopen4loadlocal(fileName) : kopen4loadfrommod(fileName, 0);
+        if (hFil >= 0)
         {
             if ((nLength = kfilelength(hFil)) > 0 && (pRaw = (unsigned char*)Xcalloc(1, nLength + 1)) != NULL)
             {

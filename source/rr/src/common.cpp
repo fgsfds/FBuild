@@ -403,30 +403,13 @@ static int32_t G_LoadGrpDependencyChain(grpfile_t const * const grp)
 
 void G_LoadGroups(int32_t autoload)
 {
-    if (g_modDir[0] != '/')
+    if (buildvfs_has_moddir())
     {
-        char cwd[BMAX_PATH];
-
-        Bstrcat(g_rootDir, g_modDir);
-        addsearchpath(g_rootDir);
-        //        addsearchpath(mod_dir);
-
-        char path[BMAX_PATH];
-
-        if (getcwd(cwd, BMAX_PATH))
-        {
-            Bsnprintf(path, sizeof(path), "%s/%s", cwd, g_modDir);
-            if (!Bstrcmp(g_rootDir, path))
-            {
-                if (addsearchpath(path) == -2)
-                    if (Bmkdir(path, S_IRWXU) == 0)
-                        addsearchpath(path);
-            }
-        }
-
+        buildvfs_add_moddir(g_rootDir);
 #ifdef USE_OPENGL
-        Bsnprintf(path, sizeof(path), "%s/%s", g_modDir, TEXCACHEFILE);
-        Bstrcpy(TEXCACHEFILE, path);
+        char path[BMAX_PATH];
+        if ((unsigned)Bsnprintf(path, sizeof(path), "%s/%s", g_modDir, TEXCACHEFILE) < sizeof(path))
+            Bstrcpy(TEXCACHEFILE, path);
 #endif
     }
 
@@ -471,8 +454,14 @@ void G_LoadGroups(int32_t autoload)
             G_DoAutoload(s_worldTourGrp[0] && !Bstrcmp(grpfile, s_worldTourGrp) ? "DUKE3D.GRP" : grpfile);
     }
 
-    if (g_modDir[0] != '/')
+    if (buildvfs_has_moddir())
+    {
+        int const oldMode = pathsearchmode;
+        if (buildvfs_is_absolute(g_modDir))
+            pathsearchmode = 1;
         G_LoadGroupsInDir(g_modDir);
+        pathsearchmode = oldMode;
+    }
 
     if (g_defNamePtr == NULL)
     {
@@ -915,7 +904,8 @@ void G_LoadGroupsInDir(const char *dirname)
 
         for (rec=fnlist.findfiles; rec; rec=rec->next)
         {
-            Bsnprintf(buf, sizeof(buf), "%s/%s", dirname, rec->name);
+            if ((unsigned)Bsnprintf(buf, sizeof(buf), "%s/%s", dirname, rec->name) >= sizeof(buf))
+                continue;
             initprintf("Using group file \"%s\".\n", buf);
             initgroupfile(buf);
         }
