@@ -9,14 +9,22 @@ name: Publish
     branches: [master]
 
 permissions:
+  actions: read
   contents: write
 
 jobs:
   release:
+    # The release action tags github.sha. Never tag a newer commit with stale artifacts.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_sha == github.sha &&
+      (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')
     runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
 
       - name: Prepare files
         run: |
@@ -36,9 +44,9 @@ jobs:
       - uses: >-
           dawidd6/action-download-artifact@d63b86af1b34672e53c440b1b83979861906bad7
         with:
-          workflow: build.yml
-          workflow_conclusion: success
-          path: ./upload
+          run_id: ${{ github.event.workflow_run.id }}
+          name: win64
+          path: ./upload/win64
 
       - name: Package
         id: create-7z-packages
@@ -46,17 +54,13 @@ jobs:
           git fetch --unshallow
           revision="r$(git rev-list --count HEAD)"
           echo "revision=$revision" >> $GITHUB_OUTPUT
-          cd upload/
-          ls -R
-          for i in */ ; do
-            cd "$i"
-            cp -a ../../template/* ./
-            for j in */ ; do
-              cd "$j"
-              archive="../../${j%/}_${i%/}_$(date +%Y%m%d)-$revision.7z"
-              7z a -mx9 -ms=on -t7z -m0=lzma2 -mmt2 "$archive" *
-              cd ..
-            done
+          cd upload/win64
+          cp -a ../../template/* ./
+          for port in nblood rednukem pcexhumed; do
+            cd "$port"
+            test -s "$port.exe"
+            archive="../../${port}_win64_$(date +%Y%m%d)-$revision.7z"
+            7z a -mx9 -ms=on -t7z -m0=lzma2 -mmt2 "$archive" *
             cd ..
           done
 
@@ -71,4 +75,4 @@ jobs:
           title: >-
             ${{ steps.create-7z-packages.outputs.revision }}
           files: |
-            ./upload/*.7z
+            ./upload/*_win64_*.7z
