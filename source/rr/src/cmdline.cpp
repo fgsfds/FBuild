@@ -96,7 +96,7 @@ void G_ShowDebugHelp(void)
 #if defined RENDERTYPEWIN
         "-nodinput\t\tDisable DirectInput (joystick) support\n"
 #endif
-        "-nologo\t\tSkip intro anim\n"
+        "-nologo/-quick\tSkip intro anim\n"
         "-ns\t\tDisable sound\n"
         "-nm\t\tDisable music\n"
         "-q#\t\tFake multiplayer with # players\n"
@@ -492,7 +492,7 @@ void G_CheckCommandLine(int32_t argc, char const * const * argv)
                     i++;
                     continue;
                 }
-                if (!Bstrcasecmp(c+1, "nologo"))
+                if (!Bstrcasecmp(c+1, "nologo") || !Bstrcasecmp(c+1, "quick"))
                 {
                     g_noLogo = 1;
                     i++;
