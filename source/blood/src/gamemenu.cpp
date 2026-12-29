@@ -2314,9 +2314,12 @@ bool CGameMenuItemZEditBitmap::Event(CGameMenuEvent &event)
         if (bScan)
             BackChar();
         return false;
+    case kMenuEventDelete:
+        if (!bScan)
+            ConfirmDeleteSave(at28);
+        return false;
     case kMenuEventKey:
     case kMenuEventSpace:
-    case kMenuEventDelete:
     {
         char key;
         if (bScan && event.at2 < 128)

@@ -135,6 +135,22 @@ static void ReadSavePreview(buildvfs_kfd file, int slot)
     }
 }
 
+bool DeleteSaveSlot(int slot)
+{
+    char path[BMAX_PATH];
+    if (!GetSavePath(path, slot) || !gSaveGameOptions[slot].zLevelName[0] || unlink(path) != 0)
+        return false;
+
+    if (gSaveGamePic[slot])
+        Resource::Free(gSaveGamePic[slot]);
+    gSaveGamePic[slot] = nullptr;
+    previewSlot = -1;
+    gSaveGameOptions[slot] = {};
+    restoreGameDifficulty[slot] = 2;
+    Bstrcpy(strRestoreGameStrings[slot], slot == kQuickSaveSlot ? "Quicksave: -" : "<Empty>");
+    return true;
+}
+
 int GetSavePreviewTile(int slot)
 {
     if (!gSaveGamePic[slot])

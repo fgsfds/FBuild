@@ -1046,6 +1046,56 @@ void menu_AdjustVolume()
     }
 }
 
+// All campaign names precede the corresponding GameStat records in savgamea.sav.
+static bool DeleteCampaign(int slot)
+{
+    FILE *fp = OpenSaveFile("rb+");
+    if (!fp)
+        return false;
+
+    char const emptyName[kMaxSaveSlotChars] = {};
+    GameStat const emptyStats = {};
+    long const offset = kMaxSaveSlots * kMaxSaveSlotChars + slot * sizeof(GameStat);
+    bool const ok = fseek(fp, 0, SEEK_END) == 0 && ftell(fp) >= offset + (long)sizeof(GameStat)
+        && fseek(fp, slot * kMaxSaveSlotChars, SEEK_SET) == 0
+        && fwrite(emptyName, sizeof(emptyName), 1, fp) == 1
+        && fseek(fp, offset, SEEK_SET) == 0
+        && fwrite(&emptyStats, sizeof(emptyStats), 1, fp) == 1;
+    return fclose(fp) == 0 && ok;
+}
+
+static bool HandleCampaignDelete(bool &confirm, int slot, char *name)
+{
+    if (!confirm)
+    {
+        if (!KB_KeyDown[sc_Delete])
+            return false;
+        KB_KeyDown[sc_Delete] = 0;
+        confirm = name[0] != 0;
+    }
+    else if (KB_KeyDown[sc_Y] || KB_KeyDown[sc_N] || KB_KeyDown[sc_Escape])
+    {
+        if (KB_KeyDown[sc_Y])
+        {
+            if (DeleteCampaign(slot))
+            {
+                memset(name, 0, kMaxSaveSlotChars);
+                if (SavePosition == slot)
+                    SavePosition = -1;
+            }
+            else
+                PlayLocalSound(4, 0);
+        }
+        confirm = false;
+    }
+    else
+        return true;
+
+    KB_ClearKeysDown();
+    KB_FlushKeyboardQueue();
+    return true;
+}
+
 int menu_NewGameMenu()
 {
     const char endMark = 0xF;
@@ -1054,6 +1104,7 @@ int menu_NewGameMenu()
 
     int nNameOffset = 0; // char index into slot name string
     int nSlot = 0;
+    bool confirmDelete = false;
 
     int arg_3E = tilesiz[kMenuBlankTitleTile].x - 10;
 
@@ -1110,7 +1161,7 @@ int menu_NewGameMenu()
                 int8_t shade = ((Sin((int)totalclock << 4) >> 9) * (i == nSlot)) + ((i != nSlot) * 31);
 
                 overwritesprite(55, arg_4A, kMenuBlankTitleTile, shade, 2, kPalNormal);
-                myprintext(63, arg_4E, nameList[i], 0);
+                myprintext(63, arg_4E, confirmDelete && i == nSlot ? "DELETE SAVE? Y/N" : nameList[i], 0);
 
                 arg_4E += 22;
                 arg_4A += 22;
@@ -1124,6 +1175,9 @@ int menu_NewGameMenu()
             overwritesprite(35, edi + 78, kMenuCursorTile, 0, 2, kPalNormal);
             overwritesprite(233, edi + 78, kMenuCursorTile, 0, 10, kPalNormal);
             videoNextPage();
+
+            if (HandleCampaignDelete(confirmDelete, nSlot, nameList[nSlot]))
+                continue;
 
             //nPages--;
             //if (nPages > 0) {
@@ -1338,9 +1392,10 @@ check_keys:
 
 int menu_LoadGameMenu()
 {
-    char nameList[5][25];
+    char nameList[kMaxSaveSlots][kMaxSaveSlotChars];
 
     int nSlot = 0;
+    bool confirmDelete = false;
 
     FILE *fp = OpenSaveFile("rb");
     if (fp == NULL)
@@ -1349,7 +1404,8 @@ int menu_LoadGameMenu()
     }
     else
     {
-        fread(nameList, sizeof(nameList), 1, fp);
+        if (fread(nameList, sizeof(nameList), 1, fp) != 1)
+            memset(nameList, 0, sizeof(nameList));
         fclose(fp);
     }
 
@@ -1369,7 +1425,7 @@ int menu_LoadGameMenu()
             int8_t shade = ((Sin((int)totalclock << 4) >> 9)* (i == nSlot)) + ((i != nSlot) * 31);
             overwritesprite(55, spriteY, kMenuBlankTitleTile, shade, 2, kPalNormal);
 
-            myprintext(63, textY, nameList[i], 0);
+            myprintext(63, textY, confirmDelete && i == nSlot ? "DELETE SAVE? Y/N" : nameList[i], 0);
             textY += 22;
             spriteY += 22;
         }
@@ -1379,6 +1435,9 @@ int menu_LoadGameMenu()
         overwritesprite(35,  y, kMenuCursorTile, 0, 2, kPalNormal);
         overwritesprite(233, y, kMenuCursorTile, 0, 10, kPalNormal);
         videoNextPage();
+
+        if (HandleCampaignDelete(confirmDelete, nSlot, nameList[nSlot]))
+            continue;
 
         if (KB_KeyDown[sc_Escape])
         {
