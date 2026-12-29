@@ -3698,6 +3698,37 @@ int P_HandleSubweapon(DukePlayer_t *const pPlayer, int weapon, int subweapon)
     return -1;
 }
 
+// The two shortcut commands follow the numbered slots and previous/next.
+static int P_WeaponShortcut(DukePlayer_t const *p, int command)
+{
+    int weapon = p->last_used_weapon;
+    if (command == 12)
+    {
+        struct { int primary, alternate; bool enabled; } const pairs[] = {
+            { SHRINKER_WEAPON, GROW_WEAPON, true },
+            { PISTOL_WEAPON, BOWLINGBALL_WEAPON, !!REALITY },
+            { SHOTGUN_WEAPON, MOTORCYCLE_WEAPON, !!REALITY },
+            { RPG_WEAPON, BOAT_WEAPON, !!REALITY },
+            { TRIPBOMB_WEAPON, BOWLINGBALL_WEAPON, !!RR },
+            { KNEE_WEAPON, SLINGBLADE_WEAPON, !!RRRA },
+            { RPG_WEAPON, CHICKEN_WEAPON, !!RRRA },
+        };
+        weapon = -1;
+        for (auto const &pair : pairs)
+            if (pair.enabled && (p->curr_weapon == pair.primary || p->curr_weapon == pair.alternate))
+            {
+                weapon = p->curr_weapon == pair.primary ? pair.alternate : pair.primary;
+                break;
+            }
+    }
+
+    if (weapon == HANDREMOTE_WEAPON)
+        weapon = HANDBOMB_WEAPON;
+    if ((unsigned)weapon >= MAX_WEAPONS || !(p->gotweapon & (1 << weapon)))
+        return -1;
+    return weapon == KNEE_WEAPON || p->ammo_amount[weapon] > 0 ? weapon : -1;
+}
+
 void P_HandleKeys(int playerNum)
 {
     DukePlayer_t *const pPlayer = g_player[playerNum].ps;
@@ -3915,28 +3946,13 @@ CHECKINV1:
             }
             else if (pPlayer->weapon_pos == 0)
             {
-                if (weaponNum == 12)
+                if (weaponNum == 12 || weaponNum == 13)
                 {
-                    int newWeapon = -1;
-                    switch (DYNAMICWEAPONMAP(pPlayer->curr_weapon))
-                    {
-                    case PISTOL_WEAPON__STATIC:
-                    case BOWLINGBALL_WEAPON__STATIC:
-                        newWeapon = P_HandleSubweapon(pPlayer, PISTOL_WEAPON, BOWLINGBALL_WEAPON);
-                        break;
-                    case SHOTGUN_WEAPON__STATIC:
-                    case MOTORCYCLE_WEAPON__STATIC:
-                        newWeapon = P_HandleSubweapon(pPlayer, SHOTGUN_WEAPON, MOTORCYCLE_WEAPON);
-                        break;
-                    case RPG_WEAPON__STATIC:
-                    case BOAT_WEAPON__STATIC:
-                        newWeapon = P_HandleSubweapon(pPlayer, RPG_WEAPON, BOAT_WEAPON);
-                        break;
-                    }
+                    int const newWeapon = P_WeaponShortcut(pPlayer, weaponNum);
                     if (newWeapon >= 0 && newWeapon != pPlayer->curr_weapon)
                         pPlayer->wantweaponfire = newWeapon;
                 }
-                else
+                else if ((unsigned)weaponNum < 10)
                 {
                     int newWeapon = -1;
                     if (weaponNum >= 7)
@@ -4313,6 +4329,9 @@ CHECKINV1:
         }
 
         weaponNum = ((playerBits&(15<<SK_WEAPON_BITS))>>SK_WEAPON_BITS) - 1;
+        bool const shortcut = weaponNum == 12 || weaponNum == 13;
+        if (shortcut)
+            weaponNum = P_WeaponShortcut(pPlayer, weaponNum);
         if (weaponNum > 0 && pPlayer->kickback_pic > 0)
         {
             pPlayer->wantweaponfire = weaponNum;
@@ -4324,7 +4343,7 @@ CHECKINV1:
         {
             if(  (pPlayer->weapon_pos == 0 || (pPlayer->holster_weapon && pPlayer->weapon_pos == WEAPON_POS_LOWER ) ))
             {
-                if (weaponNum == 10 || weaponNum == 11)
+                if (!shortcut && (weaponNum == 10 || weaponNum == 11))
                 {
                     int currentWeapon = pPlayer->curr_weapon;
 
@@ -4394,7 +4413,15 @@ CHECKINV1:
                     }
                 }
 
-                if (weaponNum == HANDBOMB_WEAPON && pPlayer->ammo_amount[HANDBOMB_WEAPON] == 0)
+                if (shortcut)
+                {
+                    // The shortcut already selected the exact weapon, including its ammo variant.
+                    if (weaponNum == GROW_WEAPON)
+                        pPlayer->subweapon |= 1 << GROW_WEAPON;
+                    else if (weaponNum == SHRINKER_WEAPON)
+                        pPlayer->subweapon &= ~(1 << GROW_WEAPON);
+                }
+                else if (weaponNum == HANDBOMB_WEAPON && pPlayer->ammo_amount[HANDBOMB_WEAPON] == 0)
                 {
                     int spriteNum = headspritestat[1];
                     while (spriteNum >= 0)
@@ -4443,7 +4470,7 @@ CHECKINV1:
                         }
                     }
                 }
-                if (RR)
+                if (!shortcut && RR)
                 {
                     if(weaponNum == SHRINKER_WEAPON)
                     {
@@ -4477,7 +4504,7 @@ CHECKINV1:
                     }
                 }
 
-                if (!RR && weaponNum == SHRINKER_WEAPON)
+                if (!shortcut && !RR && weaponNum == SHRINKER_WEAPON)
                 {
                     if (screenpeek == playerNum) pus = NUMPAGES;
 

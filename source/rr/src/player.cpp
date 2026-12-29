@@ -5150,6 +5150,8 @@ void P_AddWeapon(DukePlayer_t *pPlayer, int weaponNum)
     }
 
     pPlayer->kickback_pic = 0;
+    if (curr_weapon != pPlayer->curr_weapon)
+        pPlayer->last_used_weapon = pPlayer->curr_weapon;
     pPlayer->curr_weapon = curr_weapon;
     if (REALITY)
         pPlayer->dn64_372 = curr_weapon;
@@ -5249,6 +5251,8 @@ void P_CheckWeapon(DukePlayer_t *pPlayer)
 
     pPlayer->last_weapon = pPlayer->curr_weapon;
     pPlayer->random_club_frame = 0;
+    if (weaponNum != pPlayer->curr_weapon)
+        pPlayer->last_used_weapon = pPlayer->curr_weapon;
     pPlayer->curr_weapon = weaponNum;
     if (REALITY)
         pPlayer->dn64_372 = weaponNum;
