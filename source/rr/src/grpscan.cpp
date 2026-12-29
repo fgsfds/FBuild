@@ -509,6 +509,35 @@ static void ProcessDN64Groups(void)
     }
 }
 
+static void ScanRoute66()
+{
+    // Route 66 is a set of loose files. Its CON is a stable launcher and config
+    // identifier, while the actual archive is the original Redneck Rampage GRP.
+    for (auto file : { "GAME66.CON", "DEFS66.CON", "USER66.CON", "GATOR66.CON", "PIG66.CON",
+                       "BUBBA66.CON", "TILESA66.ART", "TILESB66.ART", "ROUTE66/START.MAP" })
+        if (!testkopen(file, 0))
+            return;
+
+    auto base = FindGroup(RR_CRC);
+    if (!base)
+        return;
+
+    auto type = (grpinfo_t *)Xcalloc(1, sizeof(grpinfo_t));
+    type->name = Xstrdup("Redneck Rampage: Route 66");
+    type->game = GAMEFLAG_RR | GAMEFLAG_RR66;
+    type->dependency = RR_CRC;
+    type->scriptname = dup_filename("GAME66.CON");
+    type->next = listgrps;
+    listgrps = type;
+
+    // Keep the base game first for users with no saved selection.
+    auto entry = (grpfile_t *)Xcalloc(1, sizeof(grpfile_t));
+    entry->filename = Xstrdup(type->scriptname);
+    entry->type = type;
+    entry->next = base->next;
+    base->next = entry;
+}
+
 int32_t ScanGroups(char *worldTourGrp)
 {
     struct grpcache *fg, *fgg;
@@ -553,6 +582,7 @@ int32_t ScanGroups(char *worldTourGrp)
         pathsearchmode = oldMode;
     }
 
+    ScanRoute66();
     ProcessDN64Groups();
 
     FreeGroupsCache();

@@ -218,6 +218,8 @@ void Anim_Init(void)
         { "xatlogo.anm", anmsnd(xatlogo), 9 },
         { "turdmov.anm", anmsnd(turdmov), 9 },
         { "rr_outro.anm", anmsnd(rr_outro), 9 },
+        // Route 66 ships silent VOC placeholders instead of the original voiceovers.
+        { "end66.anm", NULL, 0, 9 },
         { "lvl1.anm", NULL, 0, 20 },
         { "lvl2.anm", NULL, 0, 20 },
         { "lvl3.anm", NULL, 0, 20 },

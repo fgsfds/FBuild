@@ -2408,7 +2408,7 @@ ifvar:
 
             while (*textptr != ' ' && *textptr != '\t' && *textptr != 0x0a)
             {
-                tempbuf[i+1] = *textptr;
+                tempbuf[i+1] = *textptr == '\\' ? '/' : *textptr;
                 textptr++,i++;
                 if (EDUKE32_PREDICT_FALSE(i >= BMAX_PATH))
                 {

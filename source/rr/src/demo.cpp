@@ -105,7 +105,8 @@ static int32_t G_OpenDemoRead(int32_t g_whichDemo) // 0 = mine
     char demofn[14];
     const char *demofnptr;
 
-    if (DEER)
+    // Base-game attract demos refer to different maps. Still allow explicit playback.
+    if (DEER || (RR66 && !(g_whichDemo == 1 && g_firstDemoFile[0])))
         return 0;
 
     if (g_whichDemo == 1 && g_firstDemoFile[0])
