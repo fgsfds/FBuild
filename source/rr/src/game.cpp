@@ -7887,20 +7887,8 @@ static void G_Startup(void)
         }
         else
         {
-            char *dot, *slash;
-
-            boardfilename[0] = '/';
-            boardfilename[1] = 0;
-            Bstrcat(boardfilename, CommandMap);
-
-            dot = Bstrrchr(boardfilename,'.');
-            slash = Bstrrchr(boardfilename,'/');
-            if (!slash) slash = Bstrrchr(boardfilename,'\\');
-
-            if ((!slash && !dot) || (slash && dot < slash))
-                Bstrcat(boardfilename,".map");
-
-            Bcorrectfilename(boardfilename,0);
+            if (!UserMapPath(boardfilename, sizeof(boardfilename), CommandMap, true))
+                G_GameExit("Invalid or overlong -map path.");
 
             i = kopen4loadfrommod(boardfilename,0);
             if (i!=-1)

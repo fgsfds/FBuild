@@ -41,6 +41,7 @@ Things required to make savegames work:
 
 #define MAIN
 #define QUIET
+#include "pathutil.h"
 #include "build.h"
 #include "baselayer.h"
 #include "cache1d.h"
@@ -3840,15 +3841,11 @@ int32_t app_main(int32_t argc, char const * const * argv)
         {
             buildvfs_kfd fil;
 
-            strcpy(UserMapName, argv[++cnt]);
-            if (strchr(UserMapName, '.') == 0)
-                strcat(UserMapName, ".map");
-
-            if ((fil = kopen4load(UserMapName,0)) == buildvfs_kfd_invalid)
+            if (!UserMapPath(UserMapName, sizeof(UserMapName), argv[++cnt], false) ||
+                (fil = kopen4load(UserMapName, 0)) == buildvfs_kfd_invalid)
             {
-                wm_msgbox(apptitle, "ERROR: Could not find user map %s!", UserMapName);
-                kclose(fil);
-                swexit(0);
+                wm_msgbox(apptitle, "ERROR: Could not load user map %s!", argv[cnt]);
+                swexit(1);
             }
             else
                 kclose(fil);
