@@ -45,6 +45,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "inv.h"
 #include "keyboard.h"
 #include "startwin.game.h"
+#include "startwin.layout.inc"
 #include "windows_inc.h"
 
 #define TAB_CONFIG 0
@@ -485,7 +486,7 @@ static INT_PTR CALLBACK startup_dlgproc(HWND hwndDlg, UINT uMsg, WPARAM wParam, 
 
             // Set a tab stop in the game data listbox
             {
-                DWORD tabs[1] = { 150 };
+                DWORD tabs[1] = { STARTWIN_FILENAME_TAB };
                 (void)ListBox_SetTabStops(GetDlgItem(pages[TAB_CONFIG], IDCDATA), 1, tabs);
             }
 

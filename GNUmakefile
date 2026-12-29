@@ -1443,6 +1443,8 @@ $$($1_obj)/%.$$o: $$($1_src)/%.glsl | $$($1_obj)
 
 ## Cosmetic stuff
 
+$$($1_obj)/gameres.$$o: $$(engine_inc)/startwin.layout.inc
+
 $$($1_obj)/%.$$o: $$($1_rsrc)/%.rc | $$($1_obj)
 	$$(COMPILE_STATUS)
 	$$(call MKDIR,$$(dir $$@))
