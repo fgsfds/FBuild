@@ -2031,7 +2031,9 @@ void Menu_Init(void)
     {
         if (g_volumeNames[i][0])
         {
-            if (!(g_volumeFlags[i] & EF_HIDEFROMSP))
+            // Stock Redneck CONs name the multiplayer episode without marking it hidden.
+            bool const multiplayerOnly = RR && i == 2 && !Bstrcasecmp(g_volumeNames[i], "PISSIN' CONTEST");
+            if (!multiplayerOnly && !(g_volumeFlags[i] & EF_HIDEFROMSP))
             {
                 MEL_EPISODE[i] = &ME_EPISODE[i];
                 ME_EPISODE[i] = ME_EPISODE_TEMPLATE;
