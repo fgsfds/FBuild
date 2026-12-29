@@ -2753,6 +2753,13 @@ static void Menu_DrawVerifyPrompt(int32_t x, int32_t y, const char * text, int n
 #endif
 }
 
+static const char *Menu_GetSkillName(int skill)
+{
+    // Rides Again stores skills starting at zero. The other games start at one.
+    int const index = skill - (RRRA ? 0 : 1);
+    return (unsigned)index < MAXSKILLS ? g_skillNames[index] : "Unknown";
+}
+
 static void Menu_PreDraw(MenuID_t cm, MenuEntry_t *entry, const vec2_t origin)
 {
     int32_t i, j, l = 0;
@@ -2931,7 +2938,7 @@ static void Menu_PreDraw(MenuID_t cm, MenuEntry_t *entry, const vec2_t origin)
 
             {
                 const char *name = g_mapInfo[(savehead.volnum*MAXLEVELS) + savehead.levnum].name;
-                Bsprintf(tempbuf, "%s / %s", name ? name : "^10unnamed^0", g_skillNames[savehead.skill-1]);
+                Bsprintf(tempbuf, "%s / %s", name ? name : "^10unnamed^0", Menu_GetSkillName(savehead.skill));
             }
 
             mgametextcenter(origin.x, origin.y + (168<<16), tempbuf);
@@ -2996,7 +3003,7 @@ static void Menu_PreDraw(MenuID_t cm, MenuEntry_t *entry, const vec2_t origin)
             mgametextcenter(origin.x, origin.y + (156<<16), tempbuf);
         }
 
-        Bsprintf(tempbuf,"%s / %s",g_mapInfo[(ud.volume_number*MAXLEVELS) + ud.level_number].name, g_skillNames[ud.player_skill-1]);
+        Bsprintf(tempbuf,"%s / %s",g_mapInfo[(ud.volume_number*MAXLEVELS) + ud.level_number].name, Menu_GetSkillName(ud.player_skill));
         mgametextcenter(origin.x, origin.y + (168<<16), tempbuf);
         if (ud.volume_number == 0 && ud.level_number == 7)
             mgametextcenter(origin.x, origin.y + (180<<16), currentboardfilename);
@@ -3032,7 +3039,7 @@ static void Menu_PreDraw(MenuID_t cm, MenuEntry_t *entry, const vec2_t origin)
         if (msv.isOldVer)
         {
             Bsprintf(tempbuf, "Start new game:\n%s / %s"
-            , g_mapInfo[(ud.volume_number*MAXLEVELS) + ud.level_number].name, g_skillNames[ud.player_skill-1]);
+            , g_mapInfo[(ud.volume_number*MAXLEVELS) + ud.level_number].name, Menu_GetSkillName(ud.player_skill));
             Menu_DrawVerifyPrompt(origin.x, origin.y, tempbuf, 2);
         }
         else
