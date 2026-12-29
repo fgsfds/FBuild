@@ -28,6 +28,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "input.h"
 #include "screens.h"
 
+bool g_noDemo = false;
 char g_firstDemoFile[BMAX_PATH];
 
 FILE *g_demo_filePtr = (FILE *)NULL;  // write
@@ -106,7 +107,7 @@ static int32_t G_OpenDemoRead(int32_t g_whichDemo) // 0 = mine
     const char *demofnptr;
 
     // Base-game attract demos refer to different maps. Still allow explicit playback.
-    if (DEER || (RR66 && !(g_whichDemo == 1 && g_firstDemoFile[0])))
+    if (DEER || ((RR66 || g_noDemo) && !(g_whichDemo == 1 && g_firstDemoFile[0])))
         return 0;
 
     if (g_whichDemo == 1 && g_firstDemoFile[0])
@@ -128,6 +129,9 @@ static int32_t G_OpenDemoRead(int32_t g_whichDemo) // 0 = mine
     g_demo_recFilePtr = kopen4loadfrommod(demofnptr, g_loadFromGroupOnly);
     if (g_demo_recFilePtr == -1)
     {
+        if (g_noDemo || RR66)
+            return 0;
+
         // Check for legacy demo
         Bsprintf(demofn, LDEMOFN_FMT, g_whichDemo);
         demofnptr = demofn;

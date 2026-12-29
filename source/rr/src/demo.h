@@ -30,6 +30,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #define MAXDEMOS 1000
 
 extern FILE *g_demo_filePtr;
+extern bool g_noDemo;
 extern char g_firstDemoFile[BMAX_PATH];
 
 extern int32_t demoplay_diffs;
