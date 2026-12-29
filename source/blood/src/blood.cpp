@@ -1537,7 +1537,9 @@ void ParseOptions(void)
         case 36:
             if (OptArgc < 1)
                 ThrowError("Missing argument");
-            Bstrncpyz(g_modDir, OptArgv[0], sizeof(g_modDir));
+            if (!OptArgv[0][0] || Bstrlen(OptArgv[0]) >= sizeof(g_modDir))
+                ThrowError("Invalid -game_dir path");
+            Bstrcpy(g_modDir, OptArgv[0]);
             G_AddPath(OptArgv[0]);
             break;
         case 37:

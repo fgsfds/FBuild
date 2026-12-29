@@ -842,12 +842,9 @@ char const * kfileparent(int32_t const handle)
     return groupname[groupnum];
 }
 
-buildvfs_kfd kopen4load(const char *filename, char searchfirst)
+static int32_t freeFileHandle()
 {
     int32_t newhandle = MAXOPENFILES-1;
-
-    if (filename==NULL)
-        return -1;
 
     while (filehan[newhandle] != -1)
     {
@@ -859,6 +856,27 @@ buildvfs_kfd kopen4load(const char *filename, char searchfirst)
         }
     }
 
+    return newhandle;
+}
+
+// An explicit filesystem path must not fall back to another search root or GRP.
+buildvfs_kfd kopen4loadlocal(char const *filename)
+{
+    int const handle = freeFileHandle();
+    int const fd = buildvfs_open_read(filename);
+    if (fd < 0)
+        return buildvfs_kfd_invalid;
+    filegrp[handle] = GRP_FILESYSTEM;
+    filehan[handle] = fd;
+    filepos[handle] = 0;
+    return handle;
+}
+
+buildvfs_kfd kopen4load(const char *filename, char searchfirst)
+{
+    if (!filename)
+        return buildvfs_kfd_invalid;
+    int const newhandle = freeFileHandle();
     char *lastpfn = NULL;
 
     int32_t h = kopen_internal(filename, &lastpfn, searchfirst, 1, 1, newhandle, filegrp, filehan, filepos);
