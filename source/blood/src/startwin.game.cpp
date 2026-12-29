@@ -210,10 +210,11 @@ static void PopulateForm(int32_t pgs)
 
         for (auto fg = pINIChain; fg; fg=fg->pNext)
         {
+            char const *filename = loguru::filename(fg->zName);
             if (fg->pDescription)
-                Bsprintf(buf, "%s\t%s", fg->pDescription->pzName, fg->zName);
+                Bsprintf(buf, "%s\t%s", fg->pDescription->pzName, filename);
             else
-                Bsprintf(buf, "%s", fg->zName);
+                Bsprintf(buf, "%s", filename);
             int const j = ListBox_AddString(hwnd, buf);
             (void)ListBox_SetItemData(hwnd, j, (LPARAM)fg);
             if (settings.ini == fg)

@@ -59,7 +59,7 @@
         case 0:	// name column
             return [[list objectAtIndex:rowIndex] name];
         case 1:	// grp column
-            return [[list objectAtIndex:rowIndex] grpname];
+            return [[[list objectAtIndex:rowIndex] grpname] lastPathComponent];
         default: return nil;
     }
 }

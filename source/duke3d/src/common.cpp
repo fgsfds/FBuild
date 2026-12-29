@@ -336,9 +336,11 @@ void G_ExtInit(void)
 #endif
 }
 
+static char s_worldTourGrp[BMAX_PATH];
+
 void G_ScanGroups(void)
 {
-    ScanGroups();
+    ScanGroups(s_worldTourGrp);
 
     g_selectedGrp = NULL;
 
@@ -359,9 +361,13 @@ void G_ScanGroups(void)
 
 static int32_t G_TryLoadingGrp(char const * const grpfile)
 {
-    int32_t i;
+    int const oldMode = pathsearchmode;
+    if (s_worldTourGrp[0] && !Bstrcmp(grpfile, s_worldTourGrp))
+        pathsearchmode = 1;
+    int const i = initgroupfile(grpfile);
+    pathsearchmode = oldMode;
 
-    if ((i = initgroupfile(grpfile)) == -1)
+    if (i == -1)
         LOG_F(WARNING, "Unable to open %s.", grpfile);
     else
         LOG_F(INFO, "Using %s as main data file.", grpfile);
@@ -452,7 +458,7 @@ void G_LoadGroups(int32_t autoload)
         G_LoadGroupsInDir("autoload");
 
         if (i != -1)
-            G_DoAutoload(grpfile);
+            G_DoAutoload(s_worldTourGrp[0] && !Bstrcmp(grpfile, s_worldTourGrp) ? "DUKE3D.GRP" : grpfile);
     }
 
     if (g_modDir[0] != '/')
@@ -548,43 +554,36 @@ static void Fury_Add_GOG_Linux(const char * path)
 }
 #endif
 
-#if defined EDUKE32_OSX || defined __linux__ || defined EDUKE32_BSD
-static void Duke_AddSteamPaths(const char *basepath)
+#if defined EDUKE32_OSX || defined __linux__ || defined EDUKE32_BSD || defined _WIN32
+static void Duke_AddSteamPaths(const char *library)
 {
-    char buf[BMAX_PATH];
-
-    // Duke Nukem 3D: Megaton Edition - Steam
-    static char const s_Megaton_Steam[] = "steamapps/common/Duke Nukem 3D/gameroot";
-    Bsnprintf(buf, sizeof(buf), "%s/%s", basepath, s_Megaton_Steam);
-    addsearchpath(buf);
-    Bsnprintf(buf, sizeof(buf), "%s/%s/addons/dc", basepath, s_Megaton_Steam);
-    addsearchpath_user(buf, SEARCHPATH_REMOVE);
-    Bsnprintf(buf, sizeof(buf), "%s/%s/addons/nw", basepath, s_Megaton_Steam);
-    addsearchpath_user(buf, SEARCHPATH_REMOVE);
-    Bsnprintf(buf, sizeof(buf), "%s/%s/addons/vacation", basepath, s_Megaton_Steam);
-    addsearchpath_user(buf, SEARCHPATH_REMOVE);
-
-    // Duke Nukem 3D - 3D Realms Anthology / Kill-A-Ton Collection 2015 - Steam
-#if defined EDUKE32_OSX
-    Bsnprintf(buf, sizeof(buf), "%s/steamapps/common/Duke Nukem 3D/Duke Nukem 3D.app/drive_c/Program Files/Duke Nukem 3D", basepath);
-    addsearchpath_user(buf, SEARCHPATH_REMOVE);
+    SteamInstall worldTour(434050, library, "Duke Nukem 3D Twentieth Anniversary World Tour", "DUKE3D.GRP");
+    if (worldTour.add("", SEARCHPATH_REMOVE))
+    {
+#ifndef USE_PHYSFS
+        // Save the newly added path before another edition shadows DUKE3D.GRP.
+        if ((unsigned)Bsnprintf(s_worldTourGrp, sizeof(s_worldTourGrp), "%sDUKE3D.GRP", listsearchpath(1)) >= sizeof(s_worldTourGrp))
+            s_worldTourGrp[0] = 0;
 #endif
+    }
 
-    // NAM - Steam
+    SteamInstall megaton(225140, library, "Duke Nukem 3D", "gameroot/duke3d.grp");
+    megaton.add("/gameroot");
+    megaton.add("/gameroot/addons/dc", SEARCHPATH_REMOVE);
+    megaton.add("/gameroot/addons/nw", SEARCHPATH_REMOVE);
+    megaton.add("/gameroot/addons/vacation", SEARCHPATH_REMOVE);
+
+    SteamInstall anthology(359850, library, "Duke Nukem 3D", "Duke Nukem 3D/DUKE3D.GRP");
+    SteamInstall nam(329650, library, "Nam", "NAM/NAM.GRP");
 #if defined EDUKE32_OSX
-    Bsnprintf(buf, sizeof(buf), "%s/steamapps/common/Nam/Nam.app/Contents/Resources/Nam.boxer/C.harddisk/NAM", basepath);
+    anthology.add("/Duke Nukem 3D.app/drive_c/Program Files/Duke Nukem 3D", SEARCHPATH_REMOVE);
+    nam.add("/Nam.app/Contents/Resources/Nam.boxer/C.harddisk/NAM", SEARCHPATH_NAM);
 #else
-    Bsnprintf(buf, sizeof(buf), "%s/steamapps/common/Nam/NAM", basepath);
+    anthology.add("/Duke Nukem 3D", SEARCHPATH_REMOVE);
+    nam.add("/NAM", SEARCHPATH_NAM);
 #endif
-    addsearchpath_user(buf, SEARCHPATH_NAM);
-
-    // WWII GI - Steam
-    Bsnprintf(buf, sizeof(buf), "%s/steamapps/common/World War II GI/WW2GI", basepath);
-    addsearchpath_user(buf, SEARCHPATH_WW2GI);
-
-    // Ion Fury - Steam
-    Bsnprintf(buf, sizeof(buf), "%s/steamapps/common/Ion Fury", basepath);
-    addsearchpath_user(buf, SEARCHPATH_FURY);
+    SteamInstall(376750, library, "World War II GI", "WW2GI/WW2GI.GRP").add("/WW2GI", SEARCHPATH_WW2GI);
+    SteamInstall(562860, library, "Ion Fury", "fury.grp").add("", SEARCHPATH_FURY);
 }
 #endif
 #endif
@@ -601,18 +600,7 @@ void G_AddSearchPaths(void)
     const char *xdg_config_path = getenv("XDG_CONFIG_HOME");
 
     // Steam
-    Bsnprintf(buf, sizeof(buf), "%s/.steam/steam", homepath);
-    Duke_AddSteamPaths(buf);
-
-    Bsnprintf(buf, sizeof(buf), "%s/.steam/steam/steamapps/libraryfolders.vdf", homepath);
-    Paths_ParseSteamLibraryVDF(buf, Duke_AddSteamPaths);
-
-    // Steam Flatpak
-    Bsnprintf(buf, sizeof(buf), "%s/.var/app/com.valvesoftware.Steam/.steam/steam", homepath);
-    Duke_AddSteamPaths(buf);
-
-    Bsnprintf(buf, sizeof(buf), "%s/.var/app/com.valvesoftware.Steam/.steam/steam/steamapps/libraryfolders.vdf", homepath);
-    Paths_ParseSteamLibraryVDF(buf, Duke_AddSteamPaths);
+    Paths_FindSteamLibraries(homepath, Duke_AddSteamPaths);
 
     // Duke Nukem 3D: Atomic Edition - GOG.com
     Bsnprintf(buf, sizeof(buf), "%s/GOG Games/Duke Nukem 3D Atomic Edition", homepath);
@@ -697,40 +685,7 @@ void G_AddSearchPaths(void)
     char buf[BMAX_PATH] = {0};
     DWORD bufsize;
 
-    // Duke Nukem 3D: 20th Anniversary World Tour - Steam
-    bufsize = sizeof(buf);
-    if (Paths_ReadRegistryValue(R"(SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 434050)", "InstallLocation", buf, &bufsize))
-    {
-        addsearchpath_user(buf, SEARCHPATH_REMOVE);
-    }
-
-    // Duke Nukem 3D: Megaton Edition - Steam
-    bufsize = sizeof(buf);
-    if (Paths_ReadRegistryValue(R"(SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 225140)", "InstallLocation", buf, &bufsize))
-    {
-        char * const suffix = buf + bufsize - 1;
-        DWORD const remaining = sizeof(buf) - bufsize;
-
-        Bstrncpy(suffix, "/gameroot", remaining);
-        addsearchpath(buf);
-        Bstrncpy(suffix, "/gameroot/addons/dc", remaining);
-        addsearchpath_user(buf, SEARCHPATH_REMOVE);
-        Bstrncpy(suffix, "/gameroot/addons/nw", remaining);
-        addsearchpath_user(buf, SEARCHPATH_REMOVE);
-        Bstrncpy(suffix, "/gameroot/addons/vacation", remaining);
-        addsearchpath_user(buf, SEARCHPATH_REMOVE);
-    }
-
-    // Duke Nukem 3D - 3D Realms Anthology / Kill-A-Ton Collection 2015 - Steam
-    bufsize = sizeof(buf);
-    if (Paths_ReadRegistryValue(R"(SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 359850)", "InstallLocation", buf, &bufsize))
-    {
-        char * const suffix = buf + bufsize - 1;
-        DWORD const remaining = sizeof(buf) - bufsize;
-
-        Bstrncpy(suffix, "/Duke Nukem 3D", remaining);
-        addsearchpath_user(buf, SEARCHPATH_REMOVE);
-    }
+    Duke_AddSteamPaths(nullptr);
 
     // Duke Nukem 3D: Atomic Edition - GOG.com
     bufsize = sizeof(buf);
@@ -779,33 +734,11 @@ void G_AddSearchPaths(void)
         addsearchpath_user(buf, SEARCHPATH_REMOVE);
     }
 
-    // NAM - Steam
-    bufsize = sizeof(buf);
-    if (Paths_ReadRegistryValue(R"(SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 329650)", "InstallLocation", buf, &bufsize))
-    {
-        char * const suffix = buf + bufsize - 1;
-        DWORD const remaining = sizeof(buf) - bufsize;
-
-        Bstrncpy(suffix, "/NAM", remaining);
-        addsearchpath_user(buf, SEARCHPATH_NAM);
-    }
-
     // NAM - GOG.com
     bufsize = sizeof(buf);
     if (Paths_ReadRegistryValue(R"(SOFTWARE\GOG.com\Games\1575726518)", "path", buf, &bufsize))
     {
         addsearchpath_user(buf, SEARCHPATH_NAM);
-    }
-
-    // WWII GI - Steam
-    bufsize = sizeof(buf);
-    if (Paths_ReadRegistryValue(R"(SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 376750)", "InstallLocation", buf, &bufsize))
-    {
-        char * const suffix = buf + bufsize - 1;
-        DWORD const remaining = sizeof(buf) - bufsize;
-
-        Bstrncpy(suffix, "/WW2GI", remaining);
-        addsearchpath_user(buf, SEARCHPATH_WW2GI);
     }
 
     // WWII GI - GOG.com
@@ -817,13 +750,6 @@ void G_AddSearchPaths(void)
 
         Bstrncpy(suffix, "/WW2GI", remaining);
         addsearchpath_user(buf, SEARCHPATH_WW2GI);
-    }
-
-    // Ion Fury - Steam
-    bufsize = sizeof(buf);
-    if (Paths_ReadRegistryValue(R"(SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 562860)", "InstallLocation", buf, &bufsize))
-    {
-        addsearchpath_user(buf, SEARCHPATH_FURY);
     }
 
     // Ion Fury - GOG.com

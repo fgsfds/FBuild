@@ -466,7 +466,7 @@ static void ProcessGroups(BUILDVFS_FIND_REC *srch, native_t maxsize)
 }
 #endif
 
-int32_t ScanGroups(void)
+int32_t ScanGroups(char *worldTourGrp)
 {
 #ifndef USE_PHYSFS
     struct grpcache *fg, *fgg;
@@ -496,6 +496,17 @@ int32_t ScanGroups(void)
         BUILDVFS_FIND_REC *srch = klistpath("/", extension, BUILDVFS_FIND_FILE);
         ProcessGroups(srch, maxsize);
         klistfree(srch);
+    }
+
+    // World Tour and Atomic have different contents under the same basename.
+    if (*worldTourGrp && FindGroup(DUKE15_CRC) && !FindGroup(DUKEWT_CRC))
+    {
+        BUILDVFS_FIND_REC wt = {};
+        wt.name = worldTourGrp;
+        int const oldMode = pathsearchmode;
+        pathsearchmode = 1;
+        ProcessGroups(&wt, maxsize);
+        pathsearchmode = oldMode;
     }
 
     FreeGroupsCache();

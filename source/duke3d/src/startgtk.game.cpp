@@ -27,6 +27,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "compat.h"
 #include "duke3d.h"
 #include "dynamicgtk.h"
+#include "log.h"
 #include "game.h"
 #include "grpscan.h"
 #include "gtkpixdata.h"
@@ -455,7 +456,7 @@ static void PopulateForm(unsigned char pgs)
         for (grpfile_t const * fg = foundgrps; fg; fg=fg->next)
         {
             gtk_list_store_append(list, &iter);
-            gtk_list_store_set(list, &iter, 0, fg->type->name, 1, fg->filename, 2, (void const *)fg, -1);
+            gtk_list_store_set(list, &iter, 0, fg->type->name, 1, loguru::filename(fg->filename), 2, (void const *)fg, -1);
             if (settings.grp == fg)
             {
                 GtkTreeSelection *sel = gtk_tree_view_get_selection(gamelist);
