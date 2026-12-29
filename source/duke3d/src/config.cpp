@@ -20,6 +20,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 //-------------------------------------------------------------------------
 
+#include "pathutil.h"
 #include "duke3d.h"
 #include "scriplib.h"
 #include "osdcmds.h"
@@ -822,18 +823,9 @@ int CONFIG_ReadSetup(void)
 
 void CONFIG_ReadSettings(void)
 {
-    char *dummy = NULL;
-    char *const setupFileName = Xstrdup(g_setupFileName);
-    char *const p = Bstrtoken(setupFileName, ".", &dummy, 1);
-
-    if (!p || !Bstrcmp(g_setupFileName, SETUPFILENAME))
-        Bsprintf(tempbuf, "settings.cfg");
-    else
-        Bsprintf(tempbuf, "%s_settings.cfg", p);
-
-    Xfree(setupFileName);
-
-    OSD_Exec(tempbuf);
+    char path[BMAX_PATH];
+    if (SettingsPath(path, g_setupFileName, SETUPFILENAME, "settings.cfg", "_settings.cfg"))
+        OSD_Exec(path);
 
     ud.config.setupread = 2;
 
@@ -844,13 +836,9 @@ void CONFIG_WriteSettings(void) // save binds and aliases to <cfgname>_settings.
 {
     if (ud.config.setupread != 2) return;
 
-    char *dummy = NULL;
     char filename[BMAX_PATH];
-
-    if (!Bstrcmp(g_setupFileName, SETUPFILENAME))
-        Bsprintf(filename, "settings.cfg");
-    else
-        Bsprintf(filename, "%s_settings.cfg", Bstrtoken(g_setupFileName, ".", &dummy, 1));
+    if (!SettingsPath(filename, g_setupFileName, SETUPFILENAME, "settings.cfg", "_settings.cfg"))
+        return;
 
     buildvfs_FILE fp = buildvfs_fopen_write(filename);
 

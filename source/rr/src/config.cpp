@@ -20,6 +20,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 //-------------------------------------------------------------------------
 
+#include "pathutil.h"
 #include "duke3d.h"
 #include "scriplib.h"
 #include "osdcmds.h"
@@ -854,12 +855,9 @@ void CONFIG_WriteSettings(void) // save binds and aliases to <cfgname>_settings.
 {
     int32_t i;
     BFILE *fp;
-    char *ptr = Xstrdup(g_setupFileName);
-    char tempbuf[128];
-
-    if (!Bstrcmp(g_setupFileName, SETUPFILENAME))
-        Bsprintf(tempbuf, "settings.cfg");
-    else Bsprintf(tempbuf, "%s_settings.cfg", strtok(ptr, "."));
+    char tempbuf[BMAX_PATH];
+    if (!SettingsPath(tempbuf, g_setupFileName, SETUPFILENAME, "settings.cfg", "_settings.cfg"))
+        return;
 
     fp = Bfopen(tempbuf, "wt");
 
@@ -891,19 +889,11 @@ void CONFIG_WriteSettings(void) // save binds and aliases to <cfgname>_settings.
 
         Bfclose(fp);
 
-        if (!Bstrcmp(g_setupFileName, SETUPFILENAME))
-            OSD_Printf("Wrote settings.cfg\n");
-        else OSD_Printf("Wrote %s_settings.cfg\n",ptr);
-
-        Xfree(ptr);
+        OSD_Printf("Wrote %s\n", tempbuf);
         return;
     }
 
-    if (!Bstrcmp(g_setupFileName, SETUPFILENAME))
-        OSD_Printf("Error writing settings.cfg: %s\n", strerror(errno));
-    else OSD_Printf("Error writing %s_settings.cfg: %s\n",ptr,strerror(errno));
-
-    Xfree(ptr);
+    OSD_Printf("Error writing %s: %s\n", tempbuf, strerror(errno));
 }
 
 void CONFIG_WriteSetup(uint32_t flags)

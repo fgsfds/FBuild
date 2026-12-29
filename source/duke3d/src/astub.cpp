@@ -20,6 +20,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 //-------------------------------------------------------------------------
 
+#include "pathutil.h"
 #include "compat.h"
 #include "build.h"
 #include "editor.h"
@@ -10127,15 +10128,9 @@ int32_t ExtInit(void)
 
     registerosdcommands();
 
-    {
-        char *dummy = NULL;
-        char *ptr = Xstrdup(setupfilename), *p = Bstrtoken(ptr, ".", &dummy, 1);
-        if (!Bstrcmp(setupfilename, SETUPFILENAME))
-            Bsprintf(tempbuf, "m32_settings.cfg");
-        else Bsprintf(tempbuf,"%s_m32_settings.cfg",p);
-        OSD_Exec(tempbuf);
-        Xfree(ptr);
-    }
+    char settingsPath[BMAX_PATH];
+    if (SettingsPath(settingsPath, setupfilename, SETUPFILENAME, "m32_settings.cfg", "_m32_settings.cfg"))
+        OSD_Exec(settingsPath);
 
     // backup pathsearchmode so that a later open
     // will hopefully be the same file
