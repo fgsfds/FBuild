@@ -7980,9 +7980,9 @@ static void G_Startup(void)
         initprintf("Multiplayer initialized.\n");
 
     {
-        char *cwd;
+        char cwd[BMAX_PATH];
 
-        if (g_modDir[0] != '/' && (cwd = getcwd(NULL, 0)))
+        if (g_modDir[0] != '/' && getcwd(cwd, sizeof(cwd)))
         {
             Bchdir(g_modDir);
             if (artLoadFiles("tiles%03i.art",MAXCACHE1DSIZE) < 0)
@@ -7992,10 +7992,6 @@ static void G_Startup(void)
                     G_GameExit("Failed loading art.");
             }
             Bchdir(cwd);
-#ifndef __ANDROID__ //This crashes on *some* Android devices. Small onetime memory leak. TODO fix above function
-            Xfree(cwd);
-#endif
-
         }
         else if (artLoadFiles("tiles%03i.art",MAXCACHE1DSIZE) < 0)
             G_GameExit("Failed loading art.");
