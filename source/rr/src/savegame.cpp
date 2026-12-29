@@ -21,6 +21,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 //-------------------------------------------------------------------------
 
 #include "duke3d.h"
+#include "savedir.h"
 #include "premap.h"
 #include "prlights.h"
 #include "savegame.h"
@@ -149,7 +150,7 @@ static void ReadSaveGameHeaders_CACHE1D(BUILDVFS_FIND_REC *f)
     for (; f != nullptr; f = f->next)
     {
         char const * fn = f->name;
-        int32_t fil = kopen4loadfrommod(fn, 0);
+        int32_t fil = G_OpenSave(fn);
         if (fil == -1)
             continue;
 
@@ -193,7 +194,11 @@ static void ReadSaveGameHeaders_Internal(void)
 {
     static char const DefaultPath[] = "/", SavePattern[] = "*.esv";
 
-    BUILDVFS_FIND_REC *findfiles_default = klistpath(DefaultPath, SavePattern, BUILDVFS_FIND_FILE);
+    int const oldMode = pathsearchmode;
+    if (g_saveDir[0])
+        pathsearchmode = 1;
+    auto findfiles_default = klistpath(g_saveDir[0] ? g_saveDir : DefaultPath, SavePattern, BUILDVFS_FIND_FILE);
+    pathsearchmode = oldMode;
 
     // potentially overallocating but programmatically simple
     int const numfiles = countcache1dfind(findfiles_default);
@@ -280,7 +285,7 @@ void ReadSaveGameHeaders(void)
 
 int32_t G_LoadSaveHeaderNew(char const *fn, savehead_t *saveh)
 {
-    int32_t fil = kopen4loadfrommod(fn, 0);
+    int32_t fil = G_OpenSave(fn);
     if (fil == -1)
         return -1;
 
@@ -328,7 +333,7 @@ static int different_user_map;
 // XXX: keyboard input 'blocked' after load fail? (at least ESC?)
 int32_t G_LoadPlayer(savebrief_t & sv)
 {
-    int const fil = kopen4loadfrommod(sv.path, 0);
+    int const fil = G_OpenSave(sv.path);
 
     if (fil == -1)
         return -1;
@@ -475,7 +480,7 @@ void G_DeleteSave(savebrief_t const & sv)
 
     char temp[BMAX_PATH];
 
-    if (G_ModDirSnprintf(temp, sizeof(temp), "%s", sv.path))
+    if (G_SavePath(temp, sv.path) < 0)
     {
         OSD_Printf("G_SavePlayer: file name \"%s\" too long\n", sv.path);
         return;
@@ -529,7 +534,7 @@ int32_t G_SavePlayer(savebrief_t & sv, bool isAutoSave)
 
     if (sv.isValid())
     {
-        if (G_ModDirSnprintf(temp, sizeof(temp), "%s", sv.path))
+        if (G_SavePath(temp, sv.path) < 0)
         {
             OSD_Printf("G_SavePlayer: file name \"%s\" too long\n", sv.path);
             goto saveproblem;
@@ -539,8 +544,8 @@ int32_t G_SavePlayer(savebrief_t & sv, bool isAutoSave)
     else
     {
         static char const SaveName[] = "save0000.esv";
-        int const len = G_ModDirSnprintfLite(temp, ARRAY_SIZE(temp), SaveName);
-        if (len >= ARRAY_SSIZE(temp)-1)
+        int const len = G_SavePath(temp, SaveName);
+        if (len < 0)
         {
             OSD_Printf("G_SavePlayer: could not form automatic save path\n");
             goto saveproblem;

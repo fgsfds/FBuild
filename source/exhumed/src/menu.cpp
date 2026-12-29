@@ -22,6 +22,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 //-------------------------------------------------------------------------
 
 #include "compat.h"
+#include "savedir.h"
 #include "build.h"
 #include "exhumed.h"
 #include "typedefs.h"
@@ -50,7 +51,15 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include <stdlib.h>
 #endif
 
-#define kSaveFileName       "savgamea.sav"
+static char const kSaveFileName[] = "savgamea.sav";
+
+static FILE *OpenSaveFile(char const *mode)
+{
+    if (!g_saveDir[0])
+        return fopen(kSaveFileName, mode);
+    char path[BMAX_PATH];
+    return G_SavePath(path, kSaveFileName) < 0 ? nullptr : fopen(path, mode);
+}
 #define kMaxSaveSlots		5
 #define kMaxSaveSlotChars	25
 
@@ -1048,13 +1057,13 @@ int menu_NewGameMenu()
 
     int arg_3E = tilesiz[kMenuBlankTitleTile].x - 10;
 
-    FILE *fp = fopen(kSaveFileName, "rb");
+    FILE *fp = OpenSaveFile("rb");
     if (fp == NULL)
     {
         memset(nameList,   0, nameListSize);
         memset(&GameStats, 0, sizeof(GameStat));
 
-        fp = fopen(kSaveFileName, "wb+");
+        fp = OpenSaveFile("wb+");
         if (fp != NULL)
         {
             // write new blank save file
@@ -1236,7 +1245,7 @@ check_keys:
                     }
                 }
 
-                FILE *fp = fopen(kSaveFileName, "rb+");
+                FILE *fp = OpenSaveFile("rb+");
                 if (fp == NULL) {
                     return -1;
                 }
@@ -1333,7 +1342,7 @@ int menu_LoadGameMenu()
 
     int nSlot = 0;
 
-    FILE *fp = fopen(kSaveFileName, "rb");
+    FILE *fp = OpenSaveFile("rb");
     if (fp == NULL)
     {
         memset(nameList, 0, sizeof(nameList));
@@ -1498,7 +1507,7 @@ short menu_GameLoad(int nSlot)
 {
     memset(&GameStats, 0, sizeof(GameStats));
 
-    buildvfs_kfd hFile = kopen4loadfrommod(kSaveFileName, 0);
+    buildvfs_kfd hFile = G_OpenSave(kSaveFileName);
     if (hFile < 0) {
         return 0;
     }
@@ -1579,7 +1588,7 @@ void menu_GameSave(int nSaveSlot)
         return;
     }
 
-    FILE *fp = fopen(kSaveFileName, "rb+");
+    FILE *fp = OpenSaveFile("rb+");
     if (fp != NULL)
     {
         fseek(fp, 125, SEEK_SET); // skip save slot names
