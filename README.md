@@ -88,11 +88,15 @@ A port of several BUILD Engine games derived from the Duke Nukem 3D codebase, ba
 1. Extract Rednukem to a new directory.
 2. Copy game data files:
     * Duke Nukem 3D: DUKE3D.GRP, DUKE.RTS
-    * Redneck Rampage: REDNECK.GRP, REDNECK.RTS, optionally CD audio tracks as OGG file in the format trackXX.ogg (where XX is the track number)
+    * Redneck Rampage and Rides Again: REDNECK.GRP, REDNECK.RTS
     * Duke Nukem 64: Duke 64 cartridge ROM dump, optionally MIDI tracks extracted from DUKE3D.GRP
     * NAM: NAM.GRP, NAM.RTS, CON files
     * World War II GI: WW2GI.GRP, WW2GI.RTS, CON files
 3. Launch Rednukem
+
+### Redneck Rampage music
+
+Rednukem streams CD audio directly from the original disc image and its matching track list. Keep `REDNECK.gog` and `REDNECK.inst` together for Redneck Rampage and Route 66, or `RRRAGAIN.gog` and `RRRAGAIN.inst` for Rides Again. No extraction is required. Individual files such as `track02.ogg` take priority over the corresponding disc tracks.
 
 ### Route 66
 
