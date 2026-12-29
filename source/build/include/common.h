@@ -162,6 +162,7 @@ using PathsParseFunc = void(*)(const char *);
 #if defined __linux__ || defined EDUKE32_BSD
 void Paths_FindSteamLibraries(const char *home, PathsParseFunc func);
 #endif
+void Paths_UseProfile(const char *appName, const char *baseName);
 void Paths_ParseSteamLibraryVDF(const char * fn, PathsParseFunc func);
 void Paths_ParseXDGDesktopFile(const char * fn, PathsParseFunc func);
 void Paths_ParseXDGDesktopFilesFromGOG(const char * homepath, const char * game, PathsParseFunc func);

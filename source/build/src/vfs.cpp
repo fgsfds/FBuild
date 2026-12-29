@@ -155,6 +155,18 @@ int32_t addsearchpath_user(const char *p, int32_t user)
     searchpath_t *srch;
     if (!p || !*p)
         return -1;
+#ifndef _WIN32
+    // A profile switch or temporary chdir must not redirect a relative -j path.
+    char absolute[BMAX_PATH];
+    if (*p != '/')
+    {
+        char cwd[BMAX_PATH];
+        if (!buildvfs_getcwd(cwd, sizeof(cwd)) ||
+            (unsigned)Bsnprintf(absolute, sizeof(absolute), "%s/%s", cwd, p) >= sizeof(absolute))
+            return -1;
+        p = absolute;
+    }
+#endif
     char *path = Xstrdup(p);
 
     if (path[Bstrlen(path)-1] == '\\')
@@ -189,7 +201,9 @@ int32_t addsearchpath_user(const char *p, int32_t user)
     if (srch->pathlen > maxsearchpathlen)
         maxsearchpathlen = srch->pathlen;
 
+#ifdef _WIN32
     Bcorrectfilename(srch->path,0);
+#endif
 
     srch->user = user;
 
@@ -900,6 +914,36 @@ buildvfs_kfd kopen4load(const char *filename, char searchfirst)
 
 char g_modDir[BMAX_PATH] = "/";
 char g_saveDir[BMAX_PATH] = {};
+
+// The caller supplies an absolute directory. Create missing parents without
+// changing the process working directory or treating an existing file as a folder.
+bool buildvfs_ensure_directory(char *path)
+{
+    if (buildvfs_isdir(path))
+        return true;
+    if (!buildvfs_is_absolute(path))
+        return false;
+    char *parent = Bstrrchr(path, '/');
+#ifdef _WIN32
+    char *backslash = Bstrrchr(path, '\\');
+    if (backslash && (!parent || backslash > parent))
+        parent = backslash;
+#endif
+    if (parent && parent != path
+#ifdef _WIN32
+        && parent[-1] != ':'
+#endif
+       )
+    {
+        char const separator = *parent;
+        *parent = 0;
+        bool const ok = buildvfs_ensure_directory(path);
+        *parent = separator;
+        if (!ok)
+            return false;
+    }
+    return buildvfs_mkdir(path, S_IRWXU) == 0 || buildvfs_isdir(path);
+}
 
 bool G_SetSaveDir(char const *dir)
 {

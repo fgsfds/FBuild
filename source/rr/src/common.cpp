@@ -239,8 +239,10 @@ void G_ExtPreInit(int32_t argc,char const * const * argv)
     Bcorrectfilename(g_rootDir,1);
     //chdir(g_rootDir);
 #else
-    getcwd(g_rootDir,BMAX_PATH);
-    strcat(g_rootDir,"/");
+    if (buildvfs_getcwd(g_rootDir, sizeof(g_rootDir) - 1))
+        Bstrcat(g_rootDir, "/");
+    else
+        g_rootDir[0] = 0;
 #endif
 }
 
@@ -284,32 +286,7 @@ void G_ExtInit(void)
 #else
     if (g_useCwd == 0 && access("user_profiles_disabled", F_OK))
 #endif
-    {
-        char *homedir;
-        int32_t asperr;
-
-        if ((homedir = Bgethomedir()))
-        {
-            Bsnprintf(cwd,sizeof(cwd),"%s/"
-#if defined(_WIN32)
-                      APPNAME
-#elif defined(GEKKO)
-                      "apps/" APPBASENAME
-#else
-                      ".config/" APPBASENAME
-#endif
-                      ,homedir);
-            asperr = addsearchpath(cwd);
-            if (asperr == -2)
-            {
-                if (Bmkdir(cwd,S_IRWXU) == 0) asperr = addsearchpath(cwd);
-                else asperr = -1;
-            }
-            if (asperr == 0)
-                Bchdir(cwd);
-            Xfree(homedir);
-        }
-    }
+        Paths_UseProfile(APPNAME, APPBASENAME);
 
     // JBF 20031220: Because it's annoying renaming GRP files whenever I want to test different game data
     if (g_grpNamePtr == NULL)

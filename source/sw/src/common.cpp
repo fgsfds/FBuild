@@ -72,8 +72,10 @@ void SW_ExtPreInit(int32_t argc, char const * const * argv)
     Bcorrectfilename(g_rootDir,1);
     //buildvfs_chdir(g_rootDir);
 #else
-    buildvfs_getcwd(g_rootDir,BMAX_PATH);
-    strcat(g_rootDir,"/");
+    if (buildvfs_getcwd(g_rootDir, sizeof(g_rootDir) - 1))
+        Bstrcat(g_rootDir, "/");
+    else
+        g_rootDir[0] = 0;
 #endif
 }
 
@@ -353,32 +355,7 @@ void SW_ExtInit()
 #else
     if (g_useCwd == 0 && !buildvfs_exists("user_profiles_disabled"))
 #endif
-    {
-        char *homedir;
-        int32_t asperr;
-
-        if ((homedir = Bgethomedir()))
-        {
-            Bsnprintf(cwd, ARRAY_SIZE(cwd), "%s/"
-#if defined(_WIN32)
-                      APPNAME
-#elif defined(GEKKO)
-                      "apps/" APPBASENAME
-#else
-                      ".config/" APPBASENAME
-#endif
-                      ,homedir);
-            asperr = addsearchpath(cwd);
-            if (asperr == -2)
-            {
-                if (buildvfs_mkdir(cwd,S_IRWXU) == 0) asperr = addsearchpath(cwd);
-                else asperr = -1;
-            }
-            if (asperr == 0)
-                buildvfs_chdir(cwd);
-            Xfree(homedir);
-        }
-    }
+        Paths_UseProfile(APPNAME, APPBASENAME);
 
     SW_AddMusicFolder();
 
