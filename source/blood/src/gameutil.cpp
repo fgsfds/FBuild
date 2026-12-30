@@ -825,7 +825,7 @@ unsigned int ClipMove(int *x, int *y, int *z, int *nSector, int xv, int yv, int 
     int bakY = *y;
     int bakZ = *z;
     short bakSect = *nSector;
-    unsigned int nRes = clipmove_old((int32_t*)x, (int32_t*)y, (int32_t*)z, &bakSect, xv<<14, yv<<14, wd, cd, fd, nMask);
+    unsigned int nRes = clipmove_old((int32_t*)x, (int32_t*)y, (int32_t*)z, &bakSect, xv<<14, yv<<14, wd, cd, fd, nMask, VanillaMode());
     if (bakSect == -1)
     {
         *x = bakX; *y = bakY; *z = bakZ;

@@ -414,7 +414,7 @@ _DEMOPLAYBACK:
                 StartLevel(&gGameOptions);
                 for (int i = 0; i < 8; i++)
                 {
-                    gProfile[i].nAutoAim = 1;
+                    gProfile[i].nAutoAim = VanillaDemo() && m_bNoAim ? 0 : 1;
                     gProfile[i].nWeaponSwitch = 1;
                 }
             }

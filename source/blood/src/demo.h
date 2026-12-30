@@ -94,6 +94,7 @@ public:
     bool at0; // record
     bool at1; // playback
     bool m_bLegacy;
+    bool m_bNoAim = false; // DOS demos do not store the -noaim setting.
     char at2;
     int at3;
     int hPFile;

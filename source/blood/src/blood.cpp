@@ -1387,6 +1387,7 @@ void ParseOptions(void)
             break;
         case 14:
             gAutoAim = 0;
+            gDemo.m_bNoAim = true;
             break;
         case 22:
             bNoResend = 0;

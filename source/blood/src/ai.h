@@ -78,6 +78,14 @@ extern DUDEEXTRA gDudeExtra[];
 extern int gDudeSlope[];
 extern int cumulDamage[];
 
+// A target can be removed while the attacker is recoiling. DOS still chose
+// a direction before testing its health, which matters for the random stream.
+inline bool aiTargetIsDead(const spritetype *pTarget)
+{
+    int const nXTarget = pTarget->extra;
+    return (VanillaMode() && !xspriRangeIsFine(nXTarget)) || xsprite[nXTarget].health == 0;
+}
+
 bool dudeIsPlayingSeq(spritetype *pSprite, int nSeq);
 void aiPlay3DSound(spritetype *pSprite, int soundId, AI_SFX_PRIORITY nPriority, int chanId);
 void aiNewState(spritetype *pSprite, XSPRITE *pXSprite, AISTATE *pAIState);
