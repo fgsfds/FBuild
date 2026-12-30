@@ -125,9 +125,11 @@ int ThrowGrenade(int nPlayer, int UNUSED(edx), int UNUSED(ebx), int ecx, int pus
 
     if (push1 >= -3000)
     {
-        int nVel = totalvel[nPlayer] << 5;
-
-        GrenadeList[nGrenade].field_10 = ((90 - GrenadeList[nGrenade].field_E) * (90 - GrenadeList[nGrenade].field_E)) + nVel;
+        // The digital DOS release (PS.EXE CRC32 1CC9B822) uses the time held
+        // instead of player speed for the linear part of a throw.
+        int const held = 90 - GrenadeList[nGrenade].field_E;
+        int const velocity = IsDemoActive() ? held : totalvel[nPlayer];
+        GrenadeList[nGrenade].field_10 = held * held + velocity * 32;
         sprite[nGrenadeSprite].zvel = (-64 * push1) - 4352;
 
         int nMov = movesprite(nGrenadeSprite, Cos(nAngle) * (sprite[nPlayerSprite].clipdist << 3), Sin(nAngle) * (sprite[nPlayerSprite].clipdist << 3), ecx, 0, 0, CLIPMASK1);

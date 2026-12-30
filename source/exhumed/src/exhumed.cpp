@@ -1456,6 +1456,10 @@ void FinishLevel()
 EDUKE32_STATIC_ASSERT(sizeof(demo_header) == 75);
 EDUKE32_STATIC_ASSERT(sizeof(demo_input) == 36);
 
+bool IsDemoActive()
+{
+    return bRecord || bPlayback;
+}
 
 void WritePlaybackInputs()
 {
@@ -1600,7 +1604,7 @@ static inline int32_t calc_smoothratio(ClockTicks totalclk, ClockTicks ototalclk
     // {
     //     return 65536;
     // }
-    if (bRecord || bPlayback || nFreeze != 0 || bCamera || bPause)
+    if (IsDemoActive() || nFreeze != 0 || bCamera || bPause)
         return 65536;
 
     return calc_smoothratio(totalclk, ototalclk, REALGAMETICSPERSEC);
@@ -2559,7 +2563,7 @@ LOOP3:
         CheckKeys();
         UpdateSounds();
 
-        if (bRecord || bPlayback)
+        if (IsDemoActive())
         {
             bInMove = kTrue;
 

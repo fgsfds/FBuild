@@ -57,6 +57,7 @@ Download the [Windows x64 release](https://github.com/fgsfds/FBuild/releases/lat
 - **Blood recording** picks an unused filename and preserves every command in new demos, including weapon changes and turns.
 - **Blood playback** in vanilla mode follows DOS aiming, enemy reactions and collisions in crowded areas. Regular gameplay keeps its existing behavior.
 - **PowerSlave recording** keeps turns made between updates and records one frame per game tick.
+- **PowerSlave playback** keeps enemies, grenades and level effects in sync with DOS. The original demo picks up the Power Key at the correct time.
 
 ### Stability and releases
 

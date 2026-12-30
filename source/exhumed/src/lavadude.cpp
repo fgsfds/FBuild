@@ -70,7 +70,7 @@ void InitLava()
     LavaCount = 0;
 }
 
-int BuildLavaLimb(int nSprite, int edx, int ebx)
+int BuildLavaLimb(int nSprite, int edx, int height)
 {
     short nSector = sprite[nSprite].sectnum;
 
@@ -79,7 +79,9 @@ int BuildLavaLimb(int nSprite, int edx, int ebx)
 
     sprite[nLimbSprite].x = sprite[nSprite].x;
     sprite[nLimbSprite].y = sprite[nSprite].y;
-    sprite[nLimbSprite].z = sprite[nSprite].z - RandomLong() % ebx;
+    // DOS used an unsigned remainder, so fragments always start above the floor.
+    int const offset = int(uint32_t(RandomLong()) % height);
+    sprite[nLimbSprite].z = sprite[nSprite].z - offset;
     sprite[nLimbSprite].cstat = 0;
     sprite[nLimbSprite].shade = -127;
     sprite[nLimbSprite].pal = 1;
