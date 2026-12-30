@@ -58,6 +58,7 @@ void G_OpenDemoWrite(void);
 void Demo_PlayFirst(int32_t prof, int32_t exitafter);
 void Demo_SetFirst(const char *demostr);
 
+bool Demo_IsLegacyDuke(void);
 int32_t Demo_IsProfiling(void);
 
 #if KRANDDEBUG

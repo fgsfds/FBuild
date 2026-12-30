@@ -43,6 +43,7 @@ int32_t g_demo_showStats=0;
 static int32_t g_demo_soundToggle;
 
 static int32_t demo_hasdiffs, demorec_diffs=1, demorec_difftics = 2*REALGAMETICSPERSEC;
+static bool demo_skipOldDiffs;
 int32_t demoplay_diffs=1;
 int32_t demorec_diffs_cvar=1;
 int32_t demorec_force_cvar=0;
@@ -56,6 +57,11 @@ static int32_t demo_synccompress=1, demorec_seeds=1, demo_hasseeds;
 
 char g_demo_legacy = 0;
 int32_t demo_reccnt_init = 0;
+
+bool Demo_IsLegacyDuke(void)
+{
+    return ud.recstat == 2 && g_demo_legacy && DUKE && !REALITY;
+}
 
 #pragma pack(push,1)
 typedef struct {
@@ -171,6 +177,14 @@ static int32_t G_OpenDemoRead(int32_t g_whichDemo) // 0 = mine
         demoHeader.m_respawn_inventory = B_LITTLE32(demoHeader.m_respawn_inventory);
         demoHeader.playerai = B_LITTLE32(demoHeader.playerai);
 
+        if (demoHeader.multimode < 1 || demoHeader.multimode > MAXPLAYERS || demoHeader.reccnt < demoHeader.multimode)
+        {
+            kclose(g_demo_recFilePtr); g_demo_recFilePtr = -1;
+            return 0;
+        }
+
+        // Legacy input streams never contain the snapshots or seeds of an EDM.
+        demo_hasdiffs = demo_hasseeds = 0;
         ud.volume_number = demoHeader.volume_number;
         ud.level_number = demoHeader.level_number;
         ud.player_skill = demoHeader.player_skill;
@@ -210,7 +224,8 @@ static int32_t G_OpenDemoRead(int32_t g_whichDemo) // 0 = mine
 
         i = g_demo_totalCnt/REALGAMETICSPERSEC;
         OSD_Printf("demo %d duration: %d min %d sec\n", g_whichDemo, i/60, i%60);
-        g_demo_cnt = 1;
+        // A legacy DMO starts with the first input, before any ticks have run.
+        g_demo_cnt = 0;
 
         g_mostConcurrentPlayers = ud.multimode;
 
@@ -235,7 +250,10 @@ static int32_t G_OpenDemoRead(int32_t g_whichDemo) // 0 = mine
         return 0;
     }
 
-    demo_hasdiffs = saveh.recdiffsp;
+    // Version 1.7 wrote corrupted delta bitmaps. Replay every command from
+    // the initial snapshot instead of using them for playback or seeking.
+    demo_skipOldDiffs = saveh.recdiffsp && saveh.minorver == SV_MINOR_VER;
+    demo_hasdiffs = saveh.recdiffsp && !demo_skipOldDiffs;
     g_demo_totalCnt = saveh.reccnt;
     demo_synccompress = saveh.synccompress;
 
@@ -487,13 +505,14 @@ static int32_t Demo_ReadSync(int32_t errcode)
 
 legacyinput_t recsynclegacy[RECSYNCBUFSIZ];
 
-static void Demo_ReadSyncLegacy(void)
+static bool Demo_ReadSyncLegacy(void)
 {
-    int32_t l = min(ud.reccnt, RECSYNCBUFSIZ) / ud.multimode;
-    
-    kdfread(recsynclegacy, sizeof(legacyinput_t)*ud.multimode, l, g_demo_recFilePtr);
+    int const ticks = min(ud.reccnt, RECSYNCBUFSIZ) / ud.multimode;
+    if (kdfread(recsynclegacy, sizeof(legacyinput_t) * ud.multimode, ticks, g_demo_recFilePtr) != ticks)
+        return false;
 
-    for (bssize_t i = 0; i < l; i ++) {
+    for (int i = 0; i < ticks; ++i)
+    {
         for (int j = 0; j < ud.multimode; j++)
         {
             int32_t index = i * ud.multimode + j;
@@ -505,6 +524,7 @@ static void Demo_ReadSyncLegacy(void)
             recsync[index].extbits = 0;
         }
     }
+    return true;
 }
 
 ////////// DEMO PROFILING (TIMEDEMO MODE) //////////
@@ -734,7 +754,7 @@ RECHECK:
                     klseek(g_demo_recFilePtr, initsyncofs, SEEK_SET);
                     g_levelTextTime = 0;
 
-                    g_demo_cnt = 1;
+                    g_demo_cnt = 0;
                     ud.reccnt = demo_reccnt_init;
                     bigi = 0;
 
@@ -789,10 +809,15 @@ RECHECK:
             {
                 if (g_demo_legacy)
                 {
-                    if (bigi == 0 || bigi >= RECSYNCBUFSIZ)
+                    // A slow frame can request several ticks, including one past the last input.
+                    if (g_demo_cnt >= g_demo_totalCnt)
+                        break;
+
+                    if (bigi == 0 || bigi + ud.multimode > RECSYNCBUFSIZ)
                     {
                         bigi = 0;
-                        Demo_ReadSyncLegacy();
+                        if (!Demo_ReadSyncLegacy())
+                            CORRUPT(13);
                     }
                 }
                 else
@@ -814,6 +839,13 @@ RECHECK:
                         //reread:
                         if (kread(g_demo_recFilePtr, tmpbuf, 4) != 4)
                             CORRUPT(2);
+
+                        if (demo_skipOldDiffs && !Bmemcmp(tmpbuf, "dIfF", 4))
+                        {
+                            if (sv_readdiff(g_demo_recFilePtr, false) || kread(g_demo_recFilePtr, tmpbuf, 4) != 4
+                                || Bmemcmp(tmpbuf, "sYnC", 4))
+                                CORRUPT(6);
+                        }
 
                         if (Bmemcmp(tmpbuf, "sYnC", 4)==0)
                         {

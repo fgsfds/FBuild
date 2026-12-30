@@ -48,6 +48,11 @@ Download the [Windows x64 release](https://github.com/fgsfds/FBuild/releases/lat
 - **Rednukem** restores the right map’s best time when loading a save.
 - **Duke Nukem 64** on Linux supports absolute paths. Users can launch ROMs by absolute path and get a clear message when OpenGL is required.
 
+### Demo playback and recording
+
+- **Duke Nukem 3D** plays the final input in DOS demos. Projectile aim, explosions, water movement, multiplayer switches and respawns now follow the original game during playback.
+- **Rednukem recordings** play and rewind through snapshots. Older recordings with damaged snapshots replay from the original inputs.
+
 ### Stability and releases
 
 - FBuild falls back to 60 Hz if the display reports no refresh rate, preventing a freeze.

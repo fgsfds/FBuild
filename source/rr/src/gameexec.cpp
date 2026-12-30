@@ -1248,7 +1248,7 @@ static void VM_Fall(int const spriteNum, spritetype * const pSprite)
                 }
                 else
                 {
-                    A_DoGuts(spriteNum,JIBS6,15);
+                    A_DoGuts(spriteNum, JIBS6, 15, vm.playerNum);
                     A_Spawn(spriteNum,BLOODPOOL);
                 }
             }
@@ -2543,7 +2543,7 @@ GAMEEXEC_STATIC void VM_Execute(native_t loop)
                 continue;
 
             case CON_GUTS:
-                A_DoGuts(vm.spriteNum, *(insptr + 1), *(insptr + 2));
+                A_DoGuts(vm.spriteNum, *(insptr + 1), *(insptr + 2), vm.playerNum);
                 insptr += 3;
                 continue;
 

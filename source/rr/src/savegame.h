@@ -31,6 +31,7 @@ extern "C" {
 
 # define SV_MAJOR_VER 1
 #define SV_MINOR_VER 7
+#define SV_EDM_DIFF_MINOR_VER 8  // EDMs with a valid snapshot change bitmap
 
 #pragma pack(push,1)
 typedef struct _savehead
@@ -112,7 +113,7 @@ extern menusave_t * g_menusaves;
 extern uint16_t g_nummenusaves;
 
 int32_t sv_updatestate(int32_t frominit);
-int32_t sv_readdiff(int32_t fil);
+int32_t sv_readdiff(int32_t fil, bool apply = true);
 uint32_t sv_writediff(FILE *fil);
 int32_t sv_loadheader(int32_t fil, int32_t spot, savehead_t *h);
 int32_t sv_loadsnapshot(int32_t fil, int32_t spot, savehead_t *h);
