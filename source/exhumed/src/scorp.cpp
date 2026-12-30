@@ -210,7 +210,7 @@ void FuncScorp(int a, int nDamage, int nRun)
 
                 if (nTarget >= 0)
                 {
-                    if (sprite[nSprite].statnum == 100 || (sprite[nSprite].statnum < 199 && !RandomSize(5)))
+                    if (sprite[nTarget].statnum == 100 || (sprite[nTarget].statnum < 199 && !RandomSize(5)))
                     {
                         scorpion[nScorp].nTarget = nTarget;
                     }
@@ -490,7 +490,9 @@ FS_Pink_B:
             sprite[nSprite].yvel = 0;
             sprite[nSprite].ang = GetMyAngle(sprite[nTarget].x - sprite[nSprite].x, sprite[nTarget].y - sprite[nSprite].y);
 
-            scorpion[nScorp].h = RandomSize(2) + RandomSize(3);
+            // DOS drew the three-bit part of the burst length first.
+            int const shots = RandomSize(3);
+            scorpion[nScorp].h = shots + RandomSize(2);
 
             if (!scorpion[nScorp].h) {
                 scorpion[nScorp].g = RandomSize(5);

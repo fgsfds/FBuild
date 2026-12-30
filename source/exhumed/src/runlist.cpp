@@ -246,6 +246,11 @@ void runlist_DoSubRunRec(int RunPtr)
 
 void runlist_CleanRunRecs()
 {
+    // DOS marked removed runs with -totalmoves. At tick zero that
+    // left them in the chain until the next cleanup, affecting reuse.
+    if (totalmoves == 0 && IsDemoActive())
+        return;
+
     int nextPtr = RunChain;
 
     if (nextPtr >= 0)

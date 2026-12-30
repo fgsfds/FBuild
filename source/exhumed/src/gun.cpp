@@ -638,8 +638,9 @@ void MoveWeapons(short nPlayer)
                                 SelectNewWeapon(nPlayer);
                                 PlayerList[nPlayer].nWeaponState = 5;
 
-                                PlayerList[nPlayer].nWeaponFrame = SeqSize[WeaponInfo[kWeaponGrenade].b[0] + SeqOffsets[nSeq]] - 1; // CHECKME
-                                goto loc_flag; // FIXME
+                                // Skip to the last frame of the lowering sequence.
+                                PlayerList[nPlayer].nWeaponFrame = SeqSize[WeaponInfo[kWeaponGrenade].b[5] + SeqOffsets[nSeq]] - 1;
+                                goto loc_flag;
                             }
                         }
                         else

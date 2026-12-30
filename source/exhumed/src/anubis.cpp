@@ -277,18 +277,23 @@ void FuncAnubis(int a, int nDamage, int nRun)
                             {
                                 AnubisList[nAnubis].g = 60;
 
-                                if (nTarget > -1) // NOTE: nTarget can be -1. this check wasn't in original code. TODO: demo compatiblity?
-                                {
-                                    if (cansee(sprite[nSprite].x, sprite[nSprite].y, sprite[nSprite].z - GetSpriteHeight(nSprite), sprite[nSprite].sectnum,
-                                        sprite[nTarget].x, sprite[nTarget].y, sprite[nTarget].z - GetSpriteHeight(nTarget), sprite[nTarget].sectnum))
-                                    {
-                                        sprite[nSprite].xvel = 0;
-                                        sprite[nSprite].yvel = 0;
-                                        sprite[nSprite].ang = GetMyAngle(sprite[nTarget].x - sprite[nSprite].x, sprite[nTarget].y - sprite[nSprite].y);
+                                // A drummer can recover from a hit without a target. DOS
+                                // then checked visibility to the origin in sector zero.
+                                if (nTarget < 0 && !IsDemoActive())
+                                    break;
 
-                                        AnubisList[nAnubis].nAction = 3;
-                                        AnubisList[nAnubis].nFrame = 0;
-                                    }
+                                static spritetype const noTarget = {};
+                                auto const &target = nTarget >= 0 ? sprite[nTarget] : noTarget;
+                                int const targetZ = target.z - (nTarget >= 0 ? GetSpriteHeight(nTarget) : 0);
+                                if (cansee(sprite[nSprite].x, sprite[nSprite].y, sprite[nSprite].z - GetSpriteHeight(nSprite), sprite[nSprite].sectnum,
+                                           target.x, target.y, targetZ, target.sectnum))
+                                {
+                                    sprite[nSprite].xvel = 0;
+                                    sprite[nSprite].yvel = 0;
+                                    sprite[nSprite].ang = GetMyAngle(target.x - sprite[nSprite].x, target.y - sprite[nSprite].y);
+
+                                    AnubisList[nAnubis].nAction = 3;
+                                    AnubisList[nAnubis].nFrame = 0;
                                 }
                             }
                             break;

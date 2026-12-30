@@ -221,9 +221,12 @@ void FuncLion(int a, int nDamage, int nRun)
                             else if (RandomSize(1))
                             {
                                 PlotCourseToSprite(nSprite, nTarget);
+                                // DOS picked both turn offsets before the jump delay.
+                                int const left = RandomSize(1);
+                                int const right = RandomSize(1);
                                 LionList[nLion].nAction = 5;
                                 LionList[nLion]._g = RandomSize(3);
-                                sprite[nSprite].ang = (sprite[nSprite].ang - (RandomSize(1) << 8)) + (RandomSize(1) << 8); // NOTE: no angle mask in original code
+                                sprite[nSprite].ang += (right - left) * 256; // No angle mask in DOS.
                             }
                             else
                             {
@@ -461,7 +464,7 @@ void FuncLion(int a, int nDamage, int nRun)
 
                                 if ((theX + theY) < nCheckDist)
                                 {
-                                    nCheckDist = theX;
+                                    nCheckDist = theX + theY;
                                     nAngle = nScanAngle;
                                 }
                             }
