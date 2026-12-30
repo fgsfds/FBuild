@@ -262,7 +262,7 @@ static int A_FindTargetSprite(const spritetype *pSprite, int projAng, int projec
                 if (A_CheckEnemySprite(&sprite[spriteNum]) || PN(spriteNum) == APLAYER)
                 {
                     if (PN(spriteNum) == APLAYER && pSprite->picnum == APLAYER && pSprite != &sprite[spriteNum] &&
-                        (GTFLAGS(GAMETYPE_PLAYERSFRIENDLY) ||
+                        ((GTFLAGS(GAMETYPE_PLAYERSFRIENDLY) && !(RR && Demo_IsLegacyPlayback() && ud.ffire)) ||
                          (GTFLAGS(GAMETYPE_TDM) && g_player[P_Get(spriteNum)].ps->team == g_player[playerNum].ps->team)))
                         continue;
 
@@ -564,7 +564,7 @@ static int Proj_WallDecalAngle(uwalltype const *hitWall)
     // DOS stored the unwrapped wall normal for both bullet holes and blood.
     auto const &end = wall[hitWall->point2];
     int const angle = getangle(hitWall->x - end.x, hitWall->y - end.y) + 512;
-    return Demo_IsLegacyDuke() ? angle : (angle & 2047);
+    return Demo_IsLegacyPlayback() ? angle : (angle & 2047);
 }
 
 int A_Shoot(int const spriteNum, int projecTile)
@@ -747,7 +747,7 @@ growspark_rr:
                 }
                 // DOS checks the kick direction, independent of the water surface height.
                 else if (playerNum >= 0 && sector[hitData.sect].lotag == ST_1_ABOVE_WATER
-                         && (Demo_IsLegacyDuke() ? Zvel : hitData.z) > 0)
+                         && (Demo_IsLegacyPlayback() ? Zvel : hitData.z) > 0)
                 {
                     int splashSprite = A_Spawn(pPlayer->i, WATERSPLASH2);
                     sprite[splashSprite].x = hitData.x;
@@ -1104,7 +1104,7 @@ growspark_rr:
             if ((!RRRA || projecTile != SPIT) && pSprite->extra >= 0)
                 pSprite->shade = -96;
 
-            switch (projecTile)
+            switch (DYNAMICTILEMAP(projecTile))
             {
                 case SPIT__STATIC:
                     if (RRRA && pSprite->picnum == MAMA)
@@ -1333,7 +1333,7 @@ growspark_rr:
                                        : safeldist(target, pSprite);
 
                 // DOS shoot() used a signed short for enemy RPG and freeze blast ranges.
-                if (Demo_IsLegacyDuke())
+                if (Demo_IsLegacyPlayback())
                     distance = (int16_t)distance;
 
                 Zvel = tabledivide32_noinline((g_player[otherSprite].ps->opos.z - startPos.z) * vel, distance ? distance : 1);
@@ -1487,7 +1487,7 @@ growspark_rr:
             pReturn->cstat    = 128;
             pReturn->clipdist = (projecTile2 == RPG) ? 4 : (REALITY ? 80 : 40);
 
-            if (RRRA && (projecTile == RPG2 || projecTile == RRTILE1790))
+            if (RRRA && (projecTile == RPG2 || (projecTile == RRTILE1790 && !Demo_IsLegacyPlayback())))
                 pReturn->clipdist = 4;
 
             return returnSprite;
@@ -4633,11 +4633,12 @@ static int32_t P_DoCounters(int playerNum)
                 pPlayer->eat_amt--;
         }
 
-        if (pPlayer->drink_amt == 100)
+        // Apply the DOS meter limit in the simulation, even when the HUD isn't drawn.
+        if (pPlayer->drink_amt >= 100)
         {
             if (!A_CheckSoundPlaying(pPlayer->i, 420))
                 A_PlaySound(420, pPlayer->i);
-            pPlayer->drink_amt -= 9;
+            pPlayer->drink_amt = 100 - 9;
             pPlayer->eat_amt >>= 1;
         }
         pPlayer->eat_ang = (1647 + pPlayer->eat_amt * 8) & 2047;
@@ -7632,7 +7633,8 @@ void P_ProcessInput(int playerNum)
                 }
                 else
                 {
-                    pPlayer->q16horiz = F16(100+((krand2()&15)-7));
+                    // F16 evaluates its argument twice. Turbulence consumes one roll for pitch.
+                    pPlayer->q16horiz = fix16_from_int(100 + (krand2() & 15) - 7);
                     pPlayer->moto_turb--;
                     pPlayer->moto_drink = (krand2()&3)-2;
                 }
@@ -7935,7 +7937,8 @@ void P_ProcessInput(int playerNum)
                 }
                 else
                 {
-                    pPlayer->q16horiz = F16(100+((krand2()&15)-7));
+                    // F16 evaluates its argument twice. Turbulence consumes one roll for pitch.
+                    pPlayer->q16horiz = fix16_from_int(100 + (krand2() & 15) - 7);
                     pPlayer->moto_turb--;
                     pPlayer->moto_drink = (krand2()&3)-2;
                 }
@@ -8330,8 +8333,8 @@ check_enemy_sprite:
         return;
     }
 
-    bool const legacyDuke = Demo_IsLegacyDuke();
-    if (legacyDuke)
+    bool const legacyDemo = Demo_IsLegacyPlayback();
+    if (legacyDemo)
         pPlayer->rotscrnang -= pPlayer->rotscrnang / 2 + ksgn(pPlayer->rotscrnang);
     else
     {
@@ -8343,7 +8346,7 @@ check_enemy_sprite:
 
     // DOS leaves the last 1-3 units of right lean in the recorded view.
     pPlayer->look_ang -= (pPlayer->look_ang >> 2);
-    if (!legacyDuke && pPlayer->look_ang && !(pPlayer->look_ang >> 2))
+    if (!legacyDemo && pPlayer->look_ang && !(pPlayer->look_ang >> 2))
         pPlayer->look_ang -= ksgn(pPlayer->look_ang);
 
     if (TEST_SYNC_KEY(playerBits, SK_LOOK_LEFT) && (!RRRA || !pPlayer->on_motorcycle))
@@ -8500,7 +8503,7 @@ check_enemy_sprite:
                 }
             }
         }
-        else if ((!RRRA || pPlayer->on_motorcycle) && pPlayer->footprintcount > 0 && pPlayer->on_ground)
+        else if ((!RRRA || !pPlayer->on_motorcycle) && pPlayer->footprintcount > 0 && pPlayer->on_ground)
         {
             if (pPlayer->cursectnum >= 0 && (sector[pPlayer->cursectnum].floorstat & 2) != 2)
             {
@@ -9267,7 +9270,8 @@ HORIZONLY:;
 
     if (pPlayer->cursectnum >= 0 && ud.noclip == 0)
     {
-        int const squishPlayer = (pushmove((vec3_t *)pPlayer, &pPlayer->cursectnum, (!RR || pSprite->clipdist == 64) ? 164 : 16, (4L << 8), (4L << 8), CLIPMASK0) < 0 &&
+        int const pushDist = RR && pSprite->clipdist != 64 ? 16 : (RR && legacyDemo ? 128 : 164);
+        int const squishPlayer = (pushmove((vec3_t *)pPlayer, &pPlayer->cursectnum, pushDist, (4L << 8), (4L << 8), CLIPMASK0) < 0 &&
                                  A_GetFurthestAngle(pPlayer->i, 8) < 512);
 
         if (squishPlayer || klabs(actor[pPlayer->i].floorz-actor[pPlayer->i].ceilingz) < (48<<8))

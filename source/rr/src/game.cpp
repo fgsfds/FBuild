@@ -1793,7 +1793,7 @@ int A_Spawn(int spriteNum, int tileNum)
                         pSprite->xrepeat = pSprite->yrepeat = 0;
                         pSprite->lotag = pSprite->hitag = 0;
                         // DOS disabled multiplayer switches by clearing their flags and size.
-                        pSprite->cstat = Demo_IsLegacyDuke() ? 0 : 32768;
+                        pSprite->cstat = Demo_IsLegacyPlayback() ? 0 : 32768;
                         goto SPAWN_END;
                     }
                 }
@@ -2187,7 +2187,7 @@ default_case:
             {
                 pSprite->xrepeat = 31;
                 pSprite->yrepeat = 1;
-                pSprite->z = sector[sprite[spriteNum].sectnum].floorz - (Demo_IsLegacyDuke() ? (40 << 8) : PHEIGHT);
+                pSprite->z = sector[sprite[spriteNum].sectnum].floorz - (Demo_IsLegacyPlayback() ? (40 << 8) : PHEIGHT);
             }
             else
             {
@@ -2343,7 +2343,7 @@ rrbloodpool_fallthrough:
             pSprite->yrepeat = 7 + (krand2() & 7);
             pSprite->z -= ZOFFSET2;
 
-            if (pSprite->picnum == BLOODPOOL)
+            if (pSprite->picnum == BLOODPOOL && !Demo_IsLegacyPlayback())
                 pSprite->cstat |= 32768;
 
             if (spriteNum >= 0 && (sprite[spriteNum].pal == 6 || (REALITY && sprite[spriteNum].picnum == NEWBEAST)))
@@ -2967,7 +2967,7 @@ rrbloodpool_fallthrough:
                     pSprite->cstat |= 8;
             }
 
-            if (!Demo_IsLegacyDuke())
+            if (!Demo_IsLegacyPlayback())
                 pSprite->cstat |= CSTAT_SPRITE_RESERVED4;
 
             if (spriteNum >= 0)
@@ -8917,7 +8917,7 @@ int G_DoMoveThings(void)
         if (g_gametypeFlags[ud.coop] & GAMETYPE_TDM)
             g_player[i].ps->palookup = g_player[i].pcolor = G_GetTeamPalette(g_player[i].ps->team);
 
-        if (!Demo_IsLegacyDuke() && sprite[g_player[i].ps->i].pal != 1)
+        if (!Demo_IsLegacyPlayback() && sprite[g_player[i].ps->i].pal != 1)
             sprite[g_player[i].ps->i].pal = g_player[i].pcolor;
 
         if (!DEER)

@@ -4385,7 +4385,7 @@ CHECKINV1:
 
                         i++;
 
-                        if (i == currentWeapon) // absolutely no weapons, so use foot
+                        if (i == 10) // All ten weapon slots have been checked.
                         {
                             weaponNum = KNEE_WEAPON;
                             break;
