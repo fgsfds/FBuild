@@ -2169,7 +2169,7 @@ static void resetpspritevars(char gameMode)
 
                 s->yvel = j;
 
-                if (Demo_IsLegacyDuke())
+                if (Demo_IsLegacyPlayback())
                 {
                     // Use the map palette or the DOS spawn order, independent of the local player's color.
                     if (s->pal == 0)

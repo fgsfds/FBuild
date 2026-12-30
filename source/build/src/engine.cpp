@@ -4213,7 +4213,10 @@ static void parascan(char dastat, int32_t bunch)
 
     if ((unsigned)globalpicnum >= MAXTILES) globalpicnum = 0;
     tileUpdatePicnum(&globalpicnum, sectnum);
-    setgotpic(globalpicnum);
+    // In the 1996 renderer, wallscan marks the actual sky strips. Marking
+    // the base tile here also triggers Redneck thunder behind closed walls.
+    if (enginecompatibilitymode != ENGINE_19961112)
+        setgotpic(globalpicnum);
 
     logtilesizy = (picsiz[globalpicnum]>>4);
     tsizy = tilesiz[globalpicnum].y;

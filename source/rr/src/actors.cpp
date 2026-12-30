@@ -107,7 +107,7 @@ void A_RadiusDamage(int spriteNum, int blastRadius, int dmg1, int dmg2, int dmg3
 {
     uspritetype const *const pSprite = (uspritetype *)&sprite[spriteNum];
 
-    bool const legacyDuke = Demo_IsLegacyDuke();
+    bool const legacyDemo = Demo_IsLegacyPlayback();
     int16_t damageSector = -1;
     int32_t sectorCount = 0;
     int32_t numSectors = 1;
@@ -162,7 +162,7 @@ void A_RadiusDamage(int spriteNum, int blastRadius, int dmg1, int dmg2, int dmg3
 
             // DOS reuses the last visibility sector. Starting from each wall instead
             // can put the blast behind a mirror in overlapping sectors.
-            if (!legacyDuke)
+            if (!legacyDemo)
                 damageSector = (nextSector >= 0) ? wall[wall[w].nextwall].nextsector : sectorofwall(w);
 
             vec3_t const vect    = { (((pWall->x + wall[pWall->point2].x) >> 1) + pSprite->x) >> 1,
@@ -174,7 +174,7 @@ void A_RadiusDamage(int spriteNum, int blastRadius, int dmg1, int dmg2, int dmg3
             {
                 // DOS checks visibility halfway to the wall, then breaks glass at the wall's first vertex.
                 vec3_t const wallPos = { pWall->x, pWall->y, pSprite->z };
-                A_DamageWall(spriteNum, w, legacyDuke ? &wallPos : &vect, pSprite->picnum);
+                A_DamageWall(spriteNum, w, legacyDemo ? &wallPos : &vect, pSprite->picnum);
             }
         }
     }
@@ -395,10 +395,10 @@ int32_t A_MoveSprite(int32_t spriteNum, vec3_t const * const change, uint32_t cl
 
     if (isEnemy)
     {
-        if (RR)
-            clipDist = 192;
-        else if (pSprite->xrepeat > 60)
+        if (pSprite->xrepeat > 60)
             clipDist = 1024;
+        else if (RR)
+            clipDist = 192;
         else if (pSprite->picnum == LIZMAN)
             clipDist = 292;
         else if (A_CheckSpriteFlags(spriteNum, SFLAG_BADGUY))
@@ -457,7 +457,7 @@ int32_t A_MoveSprite(int32_t spriteNum, vec3_t const * const change, uint32_t cl
 
     // DOS keeps the sprite in its old sector when clipmove returns -1, but
     // still uses the raw result in the hit code if vertical movement fails.
-    int const hitSector = (newSectnum < 0 && !Demo_IsLegacyDuke()) ? pSprite->sectnum : newSectnum;
+    int const hitSector = (newSectnum < 0 && !Demo_IsLegacyPlayback()) ? pSprite->sectnum : newSectnum;
     if (newSectnum == -1)
     {
         newSectnum = pSprite->sectnum;
@@ -570,6 +570,7 @@ void A_AddToDeleteQueue(int spriteNum)
 void A_SpawnMultiple(int spriteNum, int tileNum, int spawnCnt)
 {
     spritetype *pSprite = &sprite[spriteNum];
+    int const owner = RR && Demo_IsLegacyPlayback() && tileNum == MONEY ? 0 : spriteNum;
 
     for (; spawnCnt>0; spawnCnt--)
     {
@@ -577,7 +578,7 @@ void A_SpawnMultiple(int spriteNum, int tileNum, int spawnCnt)
         if (REALITY)
             swap(&r1, &r2);
         int const j = A_InsertSprite(pSprite->sectnum, pSprite->x, pSprite->y, pSprite->z - (r2 % (47 << 8)), tileNum, -32, 8,
-                               8, r1 & 2047, 0, 0, spriteNum, 5);
+                               8, r1 & 2047, 0, 0, owner, 5);
         //A_Spawn(-1, j);
         sprite[j].cstat = krand2()&12;
     }
@@ -587,7 +588,7 @@ void A_SpawnMultiple(int spriteNum, int tileNum, int spawnCnt)
 // sprite for debris, which affects conveyor movement and sprite reuse.
 static int A_GutsOwner(int spriteNum, int playerNum)
 {
-    if (!Demo_IsLegacyDuke())
+    if (!Demo_IsLegacyPlayback())
         return spriteNum;
 
     return g_player[playerNum < 0 ? myconnectindex : playerNum].ps->i;
@@ -3267,7 +3268,8 @@ default_case:
                     if (pSprite->shade >= 40)
                         DELETE_SPRITE_AND_CONTINUE(spriteNum);
                 }
-                else if ((pSprite->picnum == RPG || (RRRA && pSprite->picnum == RPG2)) && sector[pSprite->sectnum].lotag == ST_2_UNDERWATER && (REALITY || pSprite->xrepeat >= 10) && rnd(140))
+                else if ((pSprite->picnum == RPG || (RRRA && pSprite->picnum == RPG2)) && sector[pSprite->sectnum].lotag == ST_2_UNDERWATER && (REALITY || pSprite->xrepeat >= 10)
+                         && rnd((RR && Demo_IsLegacyPlayback()) ? 184 : 140))
                     A_Spawn(spriteNum, WATERBUBBLE);
 
                 goto next_sprite;
@@ -6879,7 +6881,7 @@ jib_code:
                 }
                 else
                 {
-                    if (RRRA || (pSprite->picnum == RRTILE2465 || pSprite->picnum == RRTILE2460))
+                    if (RRRA && (pSprite->picnum == RRTILE2465 || pSprite->picnum == RRTILE2460))
                         DELETE_SPRITE_AND_CONTINUE(spriteNum);
                     if (pData[2] == 0)
                     {

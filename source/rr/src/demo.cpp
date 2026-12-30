@@ -58,9 +58,9 @@ static int32_t demo_synccompress=1, demorec_seeds=1, demo_hasseeds;
 char g_demo_legacy = 0;
 int32_t demo_reccnt_init = 0;
 
-bool Demo_IsLegacyDuke(void)
+bool Demo_IsLegacyPlayback(void)
 {
-    return ud.recstat == 2 && g_demo_legacy && DUKE && !REALITY;
+    return ud.recstat == 2 && g_demo_legacy && (DUKE || RR) && !REALITY && !DEER;
 }
 
 #pragma pack(push,1)

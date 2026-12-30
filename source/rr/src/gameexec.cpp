@@ -937,7 +937,7 @@ GAMEEXEC_STATIC void VM_Move(void)
                 switch (DYNAMICTILEMAP(vm.pSprite->picnum))
                 {
                 case MINIONBOAT__STATICRR:
-                case HULK__STATICRR:
+                case HULKBOAT__STATICRR:
                 case CHEERBOAT__STATICRR:
                     spriteXvel >>= 1;
                     break;
@@ -2558,8 +2558,10 @@ GAMEEXEC_STATIC void VM_Execute(native_t loop)
                 insptr++;
                 if (RR)
                 {
-                    pPlayer->vel.x -= sintable[(fix16_to_int(pPlayer->q16ang)+512)&2047]<<7;
-                    pPlayer->vel.y -= sintable[fix16_to_int(pPlayer->q16ang)&2047]<<7;
+                    // WACKPLAYER launches the player with eight times the push of SLAPPLAYER.
+                    int const angle = fix16_to_int(pPlayer->q16ang);
+                    pPlayer->vel.x -= sintable[(angle + 512) & 2047] * 1024;
+                    pPlayer->vel.y -= sintable[angle & 2047] * 1024;
                     pPlayer->jumping_counter = 767;
                     pPlayer->jumping_toggle = 1;
                 }
@@ -2690,6 +2692,7 @@ GAMEEXEC_STATIC void VM_Execute(native_t loop)
                                 case 101: tw = pPlayer->keys[2]; break;
                                 case 102: tw = pPlayer->keys[3]; break;
                                 case 103: tw = pPlayer->keys[4]; break;
+                                default: tw = 0; break;
                             }
                         }
                         else
