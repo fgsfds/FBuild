@@ -1478,7 +1478,7 @@ void clipmove_errorlogger(vec3_t* const pos, int32_t xvect, int32_t yvect)
 // clipmove
 //
 int32_t clipmove(vec3_t * const pos, int16_t * const sectnum, int32_t xvect, int32_t yvect,
-                 int32_t const walldist, int32_t const ceildist, int32_t const flordist, uint32_t const cliptype)
+                 int32_t const walldist, int32_t const ceildist, int32_t const flordist, uint32_t const cliptype, bool const bloodVanilla)
 {
     if ((xvect|yvect) == 0 || *sectnum < 0)
         return 0;
@@ -1805,6 +1805,17 @@ int32_t clipmove(vec3_t * const pos, int16_t * const sectnum, int32_t xvect, int
             if (cnt == clipmoveboxtracenum)
                 clipReturn = (uint16_t) clipobjectval[hitwall];
             hitwalls[cnt] = hitwall;
+
+            // Blood 1.21 stored 16-bit hit indices just after 512 clip lines.
+            // In crowded rooms the first two hits changed the high and low
+            // halves of the next line's y1 before the following slide.
+            constexpr int bloodClipLimit = 512;
+            if (bloodVanilla && clipnum > bloodClipLimit && cnt > 1)
+            {
+                int32_t &y1 = clipit[bloodClipLimit].y1;
+                unsigned const shift = cnt == 3 ? 16 : 0;
+                y1 = (int32_t)((uint32_t(y1) & ~(0xffffu << shift)) | (uint32_t(hitwall) << shift));
+            }
         }
 
         if (enginecompatibilitymode == ENGINE_EDUKE32)

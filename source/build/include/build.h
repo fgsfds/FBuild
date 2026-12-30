@@ -1719,14 +1719,14 @@ static FORCE_INLINE int64_t compat_maybe_truncate_to_int32(int64_t val)
 }
 
 static inline int32_t clipmove_old(int32_t *x, int32_t *y, int32_t *z, int16_t *sectnum, int32_t xvect, int32_t yvect, int32_t walldist,
-                   int32_t ceildist, int32_t flordist, uint32_t cliptype) ATTRIBUTE((nonnull(1,2,3,4)));
+                   int32_t ceildist, int32_t flordist, uint32_t cliptype, bool bloodVanilla = false) ATTRIBUTE((nonnull(1,2,3,4)));
 
 static inline int32_t clipmove_old(int32_t *x, int32_t *y, int32_t *z, int16_t *sectnum, int32_t xvect, int32_t yvect, int32_t walldist,
-                   int32_t ceildist, int32_t flordist, uint32_t cliptype)
+                   int32_t ceildist, int32_t flordist, uint32_t cliptype, bool bloodVanilla)
 {
     vec3_t vector = { *x, *y, *z };
 
-    int32_t result = clipmove(&vector, sectnum, xvect, yvect, walldist, ceildist, flordist, cliptype);
+    int32_t result = clipmove(&vector, sectnum, xvect, yvect, walldist, ceildist, flordist, cliptype, bloodVanilla);
 
     *x = vector.x;
     *y = vector.y;

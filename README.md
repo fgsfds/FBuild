@@ -54,6 +54,7 @@ Download the [Windows x64 release](https://github.com/fgsfds/FBuild/releases/lat
 - **Rednukem recordings** play and rewind through snapshots. Older recordings with damaged snapshots replay from the original inputs.
 - **Redneck Rampage and Rides Again** follow DOS weapon, collision and pickup rules during playback. Hidden skies no longer trigger thunder in Redneck Rampage. Rides Again also reproduces vehicle movement and debris.
 - **Blood recording** picks an unused filename and preserves every command in new demos, including weapon changes and turns.
+- **Blood playback** in vanilla mode follows DOS aiming, enemy reactions and collisions in crowded areas. Regular gameplay keeps its existing behavior.
 
 ### Stability and releases
 
