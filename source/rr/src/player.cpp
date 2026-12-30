@@ -23,10 +23,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "duke3d.h"
 #include "demo.h"
 
-#ifdef __ANDROID__
-#include "android.h"
-#endif
-
 int32_t PHEIGHT = PHEIGHT_DUKE;
 
 int32_t lastvisinc;
@@ -8927,11 +8923,6 @@ check_enemy_sprite:
 HORIZONLY:;
     int stepHeight = (sectorLotag == ST_1_ABOVE_WATER || pPlayer->spritebridge == 1) ? pPlayer->autostep_sbw : pPlayer->autostep;
 
-#ifdef EDUKE32_TOUCH_DEVICES
-    if (TEST_SYNC_KEY(playerBits, SK_CROUCH))
-        stepHeight = pPlayer->autostep_sbw;
-#endif
-
     if (ud.noclip)
     {
         pPlayer->pos.x += pPlayer->vel.x >> 14;
@@ -9873,11 +9864,6 @@ void P_DHProcessInput(int playerNum)
 
 HORIZONLY:;
     int stepHeight = (sectorLotag == ST_1_ABOVE_WATER || pPlayer->spritebridge == 1) ? pPlayer->autostep_sbw : pPlayer->autostep;
-
-#ifdef EDUKE32_TOUCH_DEVICES
-    if (TEST_SYNC_KEY(playerBits, SK_CROUCH))
-        stepHeight = pPlayer->autostep_sbw;
-#endif
 
     int spriteNum;
 

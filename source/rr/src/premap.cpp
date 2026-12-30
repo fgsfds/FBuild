@@ -519,9 +519,7 @@ static void G_DoLoadScreen(const char *statustext, int32_t percent)
                 menutext_center(textY+16+8,g_mapInfo[(ud.volume_number*MAXLEVELS) + ud.level_number].name);
         }
 
-#ifndef EDUKE32_TOUCH_DEVICES
         if (statustext) gametext_center_number(180, statustext);
-#endif
 
         if (percent != -1)
         {
@@ -571,10 +569,6 @@ void G_CacheMapData(void)
         return;
 
     S_TryPlaySpecialMusic(MUS_LOADING);
-
-#if defined EDUKE32_TOUCH_DEVICES && defined USE_OPENGL
-    polymost_glreset();
-#endif
 
     starttime = timerGetTicks();
 
@@ -2019,11 +2013,7 @@ end_vol4a:
         FX_StopAllSounds();
     }
 
-#ifdef EDUKE32_TOUCH_DEVICES
-    pPlayer->zoom = 360;
-#else
     pPlayer->zoom = 768;
-#endif
     pPlayer->gm = 0;
     Menu_Close(0);
 
@@ -2611,10 +2601,8 @@ int G_EnterLevel(int gameMode)
     if ((ud.recstat == 1) && (gameMode&MODE_RESTART) != MODE_RESTART)
         G_OpenDemoWrite();
 
-#ifndef EDUKE32_TOUCH_DEVICES
     if (VOLUMEONE && ud.level_number == 0 && ud.recstat != 2)
         P_DoQuote(QUOTE_F1HELP,g_player[myconnectindex].ps);
-#endif
 
     for (TRAVERSE_CONNECT(i))
     {

@@ -7,7 +7,6 @@
 #include "build.h"
 #include "cache1d.h"
 #include "crc32.h"
-#include "editor.h"
 #include "osd.h"
 #include "scancodes.h"
 #include "atomiclist.h"
@@ -50,7 +49,6 @@ static osdcallbacks_t user_callbacks;
 static osdcallbacks_t default_callbacks;
 
 static hashtable_t h_cvars      = { OSDMAXSYMBOLS >> 1, NULL };
-bool m32_osd_tryscript = false;  // whether to try executing m32script on unkown command in the osd
 
 static int osdfunc_printvar(int const cvaridx);
 
@@ -69,7 +67,7 @@ void OSD_RegisterCvar(osdcvardata_t * const cvar, int (*func)(osdcmdptr_t))
     switch (cvar->flags & CVAR_TYPEMASK)
     {
     case CVAR_FLOAT:
-#if defined __POWERPC__ || defined GEKKO
+#if defined __POWERPC__
         osd->cvars[osd->numcvars].defaultValue.f = *cvar->f;
         break;
 #endif
@@ -98,7 +96,7 @@ static int OSD_CvarModified(const osdcvar_t * const pCvar)
     switch (pCvar->pData->flags & CVAR_TYPEMASK)
     {
         case CVAR_FLOAT:
-#if defined __POWERPC__ || defined GEKKO
+#if defined __POWERPC__
             rv = (pCvar->defaultValue.f != *pCvar->pData->f); break;
 #endif
         case CVAR_BOOL:
@@ -1107,9 +1105,6 @@ int OSD_HandleChar(char ch)
             return 0;
 
         case asc_BackSpace:
-#ifdef __APPLE__
-        case 127:  // control h, backspace
-#endif
             if (!ed.pos || !ed.len)
                 return 0;
 
@@ -1122,10 +1117,8 @@ int OSD_HandleChar(char ch)
 
             if (--ed.pos < ed.start)
                 ed.start--, ed.end--;
-#ifndef __APPLE__
         fallthrough__;
         case 127:  // handled in OSD_HandleScanCode (delete)
-#endif
             return 0;
 
         case asc_Tab:  // tab
@@ -2048,10 +2041,8 @@ void OSD_Dispatch(const char *cmd, bool silent)
             size_t constexpr  strlen_gamefunc_ = ARRAY_SIZE(s_gamefunc_) - 1;
             size_t const      strlen_token     = Bstrlen(token);
 
-            if ((strlen_gamefunc_ >= strlen_token || Bstrncmp(token, s_gamefunc_, strlen_gamefunc_)) && !m32_osd_tryscript)
+            if (strlen_gamefunc_ >= strlen_token || Bstrncmp(token, s_gamefunc_, strlen_gamefunc_))
                 OSD_Printf("%s%s: unknown command or cvar\n", osd->draw.highlight, token);
-            else if (m32_osd_tryscript)
-                M32RunScript(cmd);
 
             Xfree(workbuf);
             return;

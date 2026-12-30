@@ -27,10 +27,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "renderlayer.h"
 #include "cmdline.h"
 
-#ifdef __ANDROID__
-# include "android.h"
-#endif
-
 #if defined RENDERTYPESDL && defined SDL_TARGET && SDL_TARGET > 1
 # include "sdl_inc.h"
 #endif
@@ -204,19 +200,6 @@ void CONFIG_SetDefaults(void)
     int32_t i;
 
     ud.config.scripthandle = -1;
-#ifdef __ANDROID__
-    droidinput.forward_sens = 5.f;
-    droidinput.strafe_sens = 5.f;
-    droidinput.pitch_sens = 5.f;
-    droidinput.yaw_sens = 5.f;
-    droidinput.hideStick = 0;
-    droidinput.gameControlsAlpha = 0.5;
-    droidinput.toggleCrouch = 1;
-    droidinput.quickSelectWeapon = 1;
-
-    ud.setup.xdim = droidinfo.screen_width;
-    ud.setup.ydim = droidinfo.screen_height;
-#else
 # if defined RENDERTYPESDL && SDL_MAJOR_VERSION > 1
     uint32_t inited = SDL_WasInit(SDL_INIT_VIDEO);
     if (inited == 0)
@@ -236,7 +219,6 @@ void CONFIG_SetDefaults(void)
         ud.setup.xdim = 1024;
         ud.setup.ydim = 768;
     }
-#endif
 
 #ifdef USE_OPENGL
     ud.setup.bpp = 32;
@@ -248,8 +230,6 @@ void CONFIG_SetDefaults(void)
     ud.config.FXVolume = 255;
 #if defined(_WIN32)
     ud.config.MixRate = 44100;
-#elif defined __ANDROID__
-    ud.config.MixRate = droidinfo.audio_sample_rate;
 #else
     ud.config.MixRate = 48000;
 #endif
@@ -262,18 +242,13 @@ void CONFIG_SetDefaults(void)
     ud.config.AutoAim = 1;
     ud.config.NumBits = 16;
     ud.config.NumChannels = 2;
-#if defined GEKKO || defined __OPENDINGUX__
-    ud.config.NumVoices = 32;
-#else
     ud.config.NumVoices = 64;
-#endif
 #ifdef ASS_REVERSESTEREO
     ud.config.ReverseStereo = 0;
 #endif
     ud.auto_run = 1;
     ud.config.ShowOpponentWeapons = 0;
     ud.config.SoundToggle = 1;
-    ud.config.CheckForUpdates = 1;
     ud.config.AutoAim = 1;
     ud.config.JoystickAimWeight = 5;
     ud.config.JoystickViewCentering = 3;
@@ -284,13 +259,7 @@ void CONFIG_SetDefaults(void)
     ud.brightness = 8;
     ud.camerasprite = -1;
 
-#if defined GEKKO || defined __OPENDINGUX__
-    ud.camera_time = 11;
-#elif defined(__ANDROID__)
-    ud.camera_time = 7;
-#else
     ud.camera_time = 4;
-#endif
 
     ud.color = 0;
     ud.crosshair = 1;
@@ -416,35 +385,7 @@ void CONFIG_SetDefaults(void)
         CONTROL_MapButton(ud.config.MouseFunctions[i][1], i, 1, controldevice_mouse);
     }
 
-#if !defined GEKKO
     CONFIG_SetGameControllerDefaults();
-#else
-    for (i=0; i<MAXJOYBUTTONSANDHATS; i++)
-    {
-        ud.config.JoystickFunctions[i][0] = CONFIG_FunctionNameToNum(joystickdefaults[i]);
-        ud.config.JoystickFunctions[i][1] = CONFIG_FunctionNameToNum(joystickclickeddefaults[i]);
-        CONTROL_MapButton(ud.config.JoystickFunctions[i][0], i, 0, controldevice_joystick);
-        CONTROL_MapButton(ud.config.JoystickFunctions[i][1], i, 1, controldevice_joystick);
-    }
-
-    for (i=0; i<MAXJOYAXES; i++)
-    {
-        ud.config.JoystickAnalogueScale[i] = DEFAULTJOYSTICKANALOGUESCALE;
-        ud.config.JoystickAnalogueInvert[i] = 0;
-        ud.config.JoystickAnalogueDead[i] = DEFAULTJOYSTICKANALOGUEDEAD;
-        ud.config.JoystickAnalogueSaturate[i] = DEFAULTJOYSTICKANALOGUESATURATE;
-        CONTROL_SetAnalogAxisScale(i, ud.config.JoystickAnalogueScale[i], controldevice_joystick);
-        CONTROL_SetAnalogAxisInvert(i, 0, controldevice_joystick);
-
-        ud.config.JoystickDigitalFunctions[i][0] = CONFIG_FunctionNameToNum(joystickdigitaldefaults[i*2]);
-        ud.config.JoystickDigitalFunctions[i][1] = CONFIG_FunctionNameToNum(joystickdigitaldefaults[i*2+1]);
-        CONTROL_MapDigitalAxis(i, ud.config.JoystickDigitalFunctions[i][0], 0, controldevice_joystick);
-        CONTROL_MapDigitalAxis(i, ud.config.JoystickDigitalFunctions[i][1], 1, controldevice_joystick);
-
-        ud.config.JoystickAnalogueAxes[i] = CONFIG_AnalogNameToNum(joystickanalogdefaults[i]);
-        CONTROL_MapAnalogAxis(i, ud.config.JoystickAnalogueAxes[i], controldevice_joystick);
-    }
-#endif
 }
 
 
@@ -747,7 +688,6 @@ int32_t CONFIG_ReadSetup(void)
     {
         if (buildvfs_exists(g_setupFileName))  // JBF 20031211
             ud.config.scripthandle = SCRIPT_Load(g_setupFileName);
-#if !defined(EDUKE32_TOUCH_DEVICES)
         else if (!g_noSetup && buildvfs_exists(SETUPFILENAME))
         {
             int32_t i;
@@ -762,7 +702,6 @@ int32_t CONFIG_ReadSetup(void)
                 "Import configuration data from \"duke3d.cfg\"?", g_setupFileName);
             if (i) ud.config.scripthandle = SCRIPT_Load("duke3d.cfg");
         }
-#endif
     }
 
     pathsearchmode = 0;
@@ -840,11 +779,6 @@ int32_t CONFIG_ReadSetup(void)
 #endif
 
     SCRIPT_GetNumber(ud.config.scripthandle, "Misc", "Executions",&ud.executions);
-
-#ifdef _WIN32
-    SCRIPT_GetNumber(ud.config.scripthandle, "Updates", "CheckForUpdates", &ud.config.CheckForUpdates);
-    SCRIPT_GetNumber(ud.config.scripthandle, "Updates", "LastUpdateCheck", &ud.config.LastUpdateCheck);
-#endif
 
     ud.config.setupread = 1;
     return 0;
@@ -945,11 +879,6 @@ void CONFIG_WriteSetup(uint32_t flags)
 
     SCRIPT_PutNumber(ud.config.scripthandle, "Screen Setup", "Out",ud.lockout,FALSE,FALSE);
     SCRIPT_PutString(ud.config.scripthandle, "Screen Setup", "Password",ud.pwlockout);
-
-#ifdef _WIN32
-    SCRIPT_PutNumber(ud.config.scripthandle, "Updates", "CheckForUpdates", ud.config.CheckForUpdates, FALSE, FALSE);
-    SCRIPT_PutNumber(ud.config.scripthandle, "Updates", "LastUpdateCheck", ud.config.LastUpdateCheck, FALSE, FALSE);
-#endif
 
     if (ud.setup.usemouse)
     {

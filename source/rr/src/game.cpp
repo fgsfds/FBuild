@@ -44,10 +44,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "al_midi.h"
 #include "playmve.h"
 
-#ifdef __ANDROID__
-#include "android.h"
-#endif
-
 // Uncomment to prevent anything except mirrors from drawing. It is sensible to
 // also uncomment ENGINE_CLEAR_SCREEN in build/src/engine_priv.h.
 //#define DEBUG_MIRRORS_ONLY
@@ -62,12 +58,9 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 #ifdef _WIN32
 # include <shellapi.h>
-# define UPDATEINTERVAL 604800 // 1w
 # include "winbits.h"
 #else
-# ifndef GEKKO
 #  include <sys/ioctl.h>
-# endif
 #endif /* _WIN32 */
 
 const char* AppProperName = APPNAME;
@@ -92,11 +85,7 @@ int32_t g_Shareware = 0;
 // This was 32 for a while, but I think lowering it to 24 will help things like the Dingoo.
 // Ideally, we would look at our memory usage on our most cramped platform and figure out
 // how much of that is needed for the underlying OS and things like SDL instead of guessing
-#ifndef GEKKO
 int32_t MAXCACHE1DSIZE = (96*1024*1024*2);
-#else
-int32_t MAXCACHE1DSIZE = (8*1024*1024);
-#endif
 
 int32_t tempwallptr;
 
@@ -113,8 +102,6 @@ int32_t g_levelTextTime = 0;
 #if defined(RENDERTYPEWIN) && defined(USE_OPENGL)
 extern char forcegl;
 #endif
-
-void M32RunScript(const char *s) { UNREFERENCED_PARAMETER(s); };  // needed for linking since it's referenced from build/src/osd.c
 
 const char *G_DefaultRtsFile(void)
 {
@@ -975,9 +962,7 @@ void G_DrawRooms(int32_t playerNum, int32_t smoothRatio)
 
     if (pub > 0 || videoGetRenderMode() >= REND_POLYMOST) // JBF 20040101: redraw background always
     {
-#ifndef EDUKE32_TOUCH_DEVICES
         if (ud.screen_size >= 8)
-#endif
             G_DrawBackground();
         pub = 0;
     }
@@ -6915,17 +6900,6 @@ FAKE_F3:
             ud.last_overhead = ud.overhead_on;
         }
 
-#ifdef __ANDROID__
-        if (ud.overhead_on == 1)
-            ud.scrollmode = 0;
-        else if (ud.overhead_on == 2)
-        {
-            ud.scrollmode = 1;
-            ud.folx = g_player[screenpeek].ps->opos.x;
-            ud.foly = g_player[screenpeek].ps->opos.y;
-            ud.fola = g_player[screenpeek].ps->oang;
-        }
-#endif
         g_restorePalette = 1;
         G_UpdateScreenArea();
     }
@@ -8158,30 +8132,14 @@ int app_main(int argc, char const * const * argv)
     }
 #endif
 
-#ifndef USE_PHYSFS
 #ifdef DEBUGGINGAIDS
     extern int32_t (*check_filename_casing_fn)(void);
     check_filename_casing_fn = check_filename_casing;
 #endif
 #endif
-#endif
 
     G_ExtPreInit(argc, argv);
 
-#ifdef __APPLE__
-    if (!g_useCwd)
-    {
-        char cwd[BMAX_PATH];
-        char *homedir = Bgethomedir();
-        if (homedir)
-            Bsnprintf(cwd, sizeof(cwd), "%s/Library/Logs/" APPBASENAME ".log", homedir);
-        else
-            Bstrcpy(cwd, APPBASENAME ".log");
-        OSD_SetLogFile(cwd);
-        Xfree(homedir);
-    }
-    else
-#endif
     OSD_SetLogFile(APPBASENAME ".log");
 
     OSD_SetFunctions(GAME_drawosdchar,
@@ -8239,50 +8197,6 @@ int app_main(int argc, char const * const * argv)
     int const readSetup =
 #endif
     CONFIG_ReadSetup();
-
-//#if defined(_WIN32)
-#if 0
-
-//    initprintf("build %d\n",(uint8_t)Batoi(BUILDDATE));
-
-    if (ud.config.CheckForUpdates == 1)
-    {
-        if (time(NULL) - ud.config.LastUpdateCheck > UPDATEINTERVAL)
-        {
-            initprintf("Checking for updates...\n");
-
-            ud.config.LastUpdateCheck = time(NULL);
-
-            if (G_GetVersionFromWebsite(tempbuf))
-            {
-                initprintf("Current version is %d",Batoi(tempbuf));
-
-                if (Batoi(tempbuf) > atoi(s_buildDate))
-                {
-                    if (wm_ynbox("EDuke32","A new version of EDuke32 is available. "
-                                 "Browse to http://www.eduke32.com now?"))
-                    {
-                        SHELLEXECUTEINFOA sinfo;
-                        char const *      p = "http://www.eduke32.com";
-
-                        Bmemset(&sinfo, 0, sizeof(sinfo));
-                        sinfo.cbSize  = sizeof(sinfo);
-                        sinfo.fMask   = SEE_MASK_CLASSNAME;
-                        sinfo.lpVerb  = "open";
-                        sinfo.lpFile  = p;
-                        sinfo.nShow   = SW_SHOWNORMAL;
-                        sinfo.lpClass = "http";
-
-                        if (!ShellExecuteExA(&sinfo))
-                            initprintf("update: error launching browser!\n");
-                    }
-                }
-                else initprintf("... no updates available\n");
-            }
-            else initprintf("update: failed to check for updates\n");
-        }
-    }
-#endif
 
     if (enginePreInit())
     {
@@ -8699,10 +8613,8 @@ MAIN_LOOP_RESTART:
             char ch;
             static uint32_t bufpos = 0;
             static char buf[128];
-#ifndef GEKKO
             int32_t flag = 1;
             ioctl(0, FIONBIO, &flag);
-#endif
             if ((nb = read(0, &ch, 1)) > 0 && bufpos < sizeof(buf))
             {
                 if (ch != '\n')
@@ -8763,12 +8675,6 @@ MAIN_LOOP_RESTART:
                     {
                         G_MoveLoop();
                         S_Update();
-#ifdef __ANDROID__
-                        inputfifo[0][myconnectindex].fvel = 0;
-                        inputfifo[0][myconnectindex].svel = 0;
-                        inputfifo[0][myconnectindex].avel = 0;
-                        inputfifo[0][myconnectindex].horz = 0;
-#endif
                     }
 
                     if (totalclock - moveClock >= TICSPERFRAME)

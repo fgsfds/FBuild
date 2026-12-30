@@ -92,34 +92,8 @@ int32_t kpzbufload(char const * const filnam)
     return leng;
 }
 
-#ifdef USE_PHYSFS
-
-int32_t numgroupfiles;
-
-void uninitgroupfile(void)
-{
-    PHYSFS_deinit();
-}
-
-#include <sys/stat.h>
-
-int32_t klseek(buildvfs_kfd handle, int32_t offset, int32_t whence)
-{
-    // TODO: replace klseek calls with _{abs,cur,end} versions
-
-    if (whence == SEEK_CUR)
-        offset += PHYSFS_tell(handle);
-    else if (whence == SEEK_END)
-        offset += PHYSFS_fileLength(handle);
-
-    PHYSFS_seek(handle, offset);
-    return PHYSFS_tell(handle);
-}
-
-#endif
-
 #include <errno.h>
-#if !defined(_WIN32) && !defined(USE_PHYSFS)
+#if !defined(_WIN32)
 # include <dirent.h>
 #endif
 
@@ -133,8 +107,6 @@ typedef struct _searchpath
 static searchpath_t *searchpathhead = NULL;
 static size_t maxsearchpathlen = 0;
 int32_t pathsearchmode = 0;
-
-#ifndef USE_PHYSFS
 
 char *listsearchpath(int32_t initp)
 {
@@ -1220,7 +1192,6 @@ static void kclose_grp(int32_t handle)
 {
     return kclose_internal(handle, groupfilgrp, groupfil);
 }
-#endif
 
 int32_t klistaddentry(BUILDVFS_FIND_REC **rec, const char *name, int32_t type, int32_t source)
 {
@@ -1361,36 +1332,6 @@ BUILDVFS_FIND_REC *klistpath(const char *_path, const char *mask, int32_t type)
         int32_t stackdepth = BUILDVFS_SOURCE_CURDIR;
 
 
-#ifdef USE_PHYSFS
-        char **rc = PHYSFS_enumerateFiles("");
-        char **i;
-
-        for (i = rc; *i != NULL; i++)
-        {
-            char * name = *i;
-
-            if ((name[0] == '.' && name[1] == 0) ||
-                    (name[0] == '.' && name[1] == '.' && name[2] == 0))
-                continue;
-
-            bool const isdir = buildvfs_isdir(name);
-            if ((type & BUILDVFS_FIND_DIR) && !isdir) continue;
-            if ((type & BUILDVFS_FIND_FILE) && isdir) continue;
-            if (!Bwildmatch(name, mask)) continue;
-            switch (klistaddentry(&rec, name,
-                                  isdir ? BUILDVFS_FIND_DIR : BUILDVFS_FIND_FILE,
-                                  stackdepth))
-            {
-            case -1: goto failure;
-                //case 1: initprintf("%s:%s dropped for lower priority\n", d,dirent->name); break;
-                //case 0: initprintf("%s:%s accepted\n", d,dirent->name); break;
-            default:
-                break;
-            }
-        }
-
-        PHYSFS_freeList(rc);
-#else
         static const char *const CUR_DIR = "./";
         // Adjusted for the following "autoload" dir fix - NY00123
         searchpath_t *search = NULL;
@@ -1450,10 +1391,8 @@ next:
                 d = search->path;
         }
         while (search);
-#endif
     }
 
-#ifndef USE_PHYSFS
 #ifdef WITHKPLIB
     if (!(type & BUILDVFS_FIND_NOCURDIR))  // TEMP, until we have sorted out fs.listpath() API
     if (!pathsearchmode)  	// next, zip files
@@ -1554,7 +1493,6 @@ next:
             }
         }
     }
-#endif
 
     if (pathsearchmode && (type & BUILDVFS_FIND_DRIVE))
     {

@@ -4331,11 +4331,7 @@ void viewResetCrosshairToDefault(void)
 #define LOW_FPS 60
 #define SLOW_FRAME_TIME 20
 
-#if defined GEKKO
-# define FPS_YOFFSET 16
-#else
 # define FPS_YOFFSET 0
-#endif
 
 #define FPS_COLOR(x) ((x) ? COLOR_RED : COLOR_WHITE)
 

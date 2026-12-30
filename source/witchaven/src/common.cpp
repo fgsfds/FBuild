@@ -14,8 +14,6 @@
 #ifdef _WIN32
 # include "windows_inc.h"
 # include "winbits.h"
-#elif defined __APPLE__
-# include "osxbits.h"
 #endif
 
 #include "common.h"
@@ -185,18 +183,7 @@ void G_ExtInit(void)
 {
     char cwd[BMAX_PATH];
 
-#ifdef EDUKE32_OSX
-    char* appdir = Bgetappdir();
-    addsearchpath(appdir);
-    Xfree(appdir);
-#endif
-
-#ifdef USE_PHYSFS
-    strncpy(cwd, PHYSFS_getBaseDir(), ARRAY_SIZE(cwd));
-    cwd[ARRAY_SIZE(cwd) - 1] = '\0';
-#else
     if (buildvfs_getcwd(cwd, ARRAY_SIZE(cwd)) && Bstrcmp(cwd, "/") != 0)
-#endif
         addsearchpath(cwd);
 
     // TODO:
@@ -357,8 +344,7 @@ void G_LoadGroups(int32_t autoload)
     pathsearchmode = bakpathsearchmode;
 }
 
-#ifndef EDUKE32_TOUCH_DEVICES
-#if defined EDUKE32_OSX || defined __linux__ || defined EDUKE32_BSD || defined _WIN32
+#if defined __linux__ || defined _WIN32
 static bool WH_AddSteamData(const char *library)
 {
     // Both games use the same filenames. Keep the first game's data together.
@@ -367,19 +353,17 @@ static bool WH_AddSteamData(const char *library)
             .add("/Enhanced/GAME/WHAVEN2");
 }
 
-#if defined EDUKE32_OSX || defined __linux__ || defined EDUKE32_BSD
+#if defined __linux__
 static void WH_AddSteamPaths(const char *library)
 {
     WH_AddSteamData(library);
 }
 #endif
 #endif
-#endif
 
 void G_AddSearchPaths(void)
 {
-#ifndef EDUKE32_TOUCH_DEVICES
-#if defined __linux__ || defined EDUKE32_BSD
+#if defined __linux__
     char buf[BMAX_PATH];
     char *homepath = Bgethomedir();
     const char *xdg_docs_path = getenv("XDG_DOCUMENTS_DIR");
@@ -407,30 +391,6 @@ void G_AddSearchPaths(void)
     addsearchpath("/usr/share/games/" APPBASENAME);
     addsearchpath("/usr/local/share/games/" APPBASENAME);
     addsearchpath("/app/extensions/extra");
-#elif defined EDUKE32_OSX
-    char buf[BMAX_PATH];
-    int32_t i;
-    char *support[] = { osx_getsupportdir(0), osx_getsupportdir(1) };
-
-    for (i = 0; i < 2; i++)
-    {
-        Bsnprintf(buf, sizeof(buf), "%s/Steam", support[i]);
-        WH_AddSteamPaths(buf);
-
-        Bsnprintf(buf, sizeof(buf), "%s/Steam/steamapps/libraryfolders.vdf", support[i]);
-        Paths_ParseSteamLibraryVDF(buf, WH_AddSteamPaths);
-    }
-
-    for (i = 0; i < 2; i++)
-    {
-        Bsnprintf(buf, sizeof(buf), "%s/" APPNAME, support[i]);
-        addsearchpath(buf);
-    }
-
-    for (i = 0; i < 2; i++)
-    {
-        Xfree(support[i]);
-    }
 #elif defined (_WIN32)
     char buf[BMAX_PATH] = { 0 };
     DWORD bufsize;
@@ -455,7 +415,6 @@ void G_AddSearchPaths(void)
         if (addsearchpath(buf) == 0)
             return;
     }
-#endif
 #endif
 }
 
@@ -656,14 +615,10 @@ static buildvfs_kfd S_TryExtensionReplacements(char* const testfn, char const se
 buildvfs_kfd S_OpenAudio(const char* fn, char searchfirst, uint8_t const ismusic)
 {
     buildvfs_kfd const origfp = kopen4loadfrommod(fn, searchfirst);
-#ifndef USE_PHYSFS
     char const* const origparent = origfp != buildvfs_kfd_invalid ? kfileparent(origfp) : NULL;
     uint32_t const    parentlength = origparent != NULL ? Bstrlen(origparent) : 0;
 
     auto testfn = (char*)Xmalloc(Bstrlen(fn) + 12 + parentlength); // "music/" + overestimation of parent minus extension + ".flac" + '\0'
-#else
-    auto testfn = (char*)Xmalloc(Bstrlen(fn) + 12);
-#endif
 
     // look in ./
     // ex: ./grabbag.mid
@@ -672,7 +627,6 @@ buildvfs_kfd S_OpenAudio(const char* fn, char searchfirst, uint8_t const ismusic
     if (fp != buildvfs_kfd_invalid)
         goto success;
 
-#ifndef USE_PHYSFS
     // look in ./music/<file's parent GRP name>/
     // ex: ./music/duke3d/grabbag.mid
     // ex: ./music/nwinter/grabbag.mid
@@ -693,7 +647,6 @@ buildvfs_kfd S_OpenAudio(const char* fn, char searchfirst, uint8_t const ismusic
     fp = S_TryExtensionReplacements(testfn, searchfirst, ismusic);
     if (fp != buildvfs_kfd_invalid)
         goto success;
-#endif
 
     Xfree(testfn);
     return origfp;

@@ -2650,7 +2650,6 @@ intptr_t kzopen(const char *filnam)
     return 0;
 }
 
-#ifndef USE_PHYSFS
 // --------------------------------------------------------------------------
 
 #if defined(_WIN32)
@@ -2802,7 +2801,6 @@ int32_t kzfindfile(char *filnam)
 //NOTES:
 // * Directory names end with '\' or '/' (depending on system)
 // * Files inside zip begin with '|'
-#endif
 
 // --------------------------------------------------------------------------
 

@@ -20,11 +20,7 @@ int32_t dynamicgtk_init(void)
 
     if (handle) return 1;
 
-#if defined __OpenBSD__
-    gtk_shared_object = "libgtk-x11-2.0.so";
-#else
     gtk_shared_object = "libgtk-x11-2.0.so.0";
-#endif
 
     handle = dlopen(gtk_shared_object, RTLD_NOW|RTLD_GLOBAL);
     if (!handle) return -1;
@@ -71,9 +67,6 @@ int32_t dynamicgtk_init(void)
         GETDLSYM(gtk_container_set_border_width)
         GETDLSYM(gtk_dialog_get_type)
         GETDLSYM(gtk_dialog_run)
-        GETDLSYM(gtk_fixed_get_type)
-        GETDLSYM(gtk_fixed_new)
-        GETDLSYM(gtk_fixed_put)
         GETDLSYM(gtk_hbox_new)
         GETDLSYM(gtk_hbutton_box_new)
         GETDLSYM(gtk_image_new_from_pixbuf)

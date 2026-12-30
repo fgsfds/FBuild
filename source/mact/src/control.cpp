@@ -19,10 +19,6 @@
 #include "osd.h"
 #include "pragmas.h"
 
-#ifdef __ANDROID__
-#include "android.h"
-#endif
-
 // TODO: add mact cvars and make this user configurable
 #define USERINPUTDELAY 500
 #define USERINPUTFASTDELAY 60
@@ -521,10 +517,6 @@ static void controlPollDevices(ControlInfo *const info)
     memset(info, 0, sizeof(ControlInfo));
     handleevents();
 
-#ifdef __ANDROID__
-    CONTROL_Android_PollDevices(info);
-#endif
-
     if (CONTROL_MouseEnabled)
         controlUpdateMouseState(info);
 
@@ -631,10 +623,6 @@ void CONTROL_ClearButton(int whichbutton)
 {
     if (CONTROL_CheckRange(whichbutton)) return;
 
-#ifdef __ANDROID__
-    CONTROL_Android_ClearButton(whichbutton);
-#endif
-
     BUTTONCLEAR(whichbutton);
     CONTROL_Flags[whichbutton].cleared = TRUE;
 }
@@ -697,9 +685,6 @@ static void controlUpdateGameFunctions(void)
 
 void CONTROL_GetInput(ControlInfo *info)
 {
-#ifdef __ANDROID__
-    CONTROL_Android_PollDevices(info);
-#endif
     controlPollDevices(info);
     controlUpdateGameFunctions();
     inputchecked = 1;
@@ -757,11 +742,6 @@ bool CONTROL_Startup(controltype which, int32_t(*TimeFunction)(void), int32_t ti
         DVLOG_F(LOG_INPUT, "No mice found.");
 
     CONTROL_ResetJoystickValues();
-
-#ifdef GEKKO
-    if (!CONTROL_JoyPresent)
-        DVLOG_F(LOG_INPUT, "No controllers found.");
-#endif
 
     CONTROL_ButtonState     = 0;
     CONTROL_ButtonHeldState = 0;
@@ -834,17 +814,6 @@ UserInput *CONTROL_GetUserInput(UserInput *info)
                     || (JOYSTICK_GetControllerButtons() & (1 << CONTROLLER_BUTTON_A));
     info->b_return   = KB_KeyPressed(sc_Escape) || (MOUSE_GetButtons() & M_RIGHTBUTTON) || (JOYSTICK_GetControllerButtons() & (1 << CONTROLLER_BUTTON_B));
     info->b_escape = KB_KeyPressed(sc_Escape) || (JOYSTICK_GetControllerButtons() & (1 << CONTROLLER_BUTTON_START));
-
-#if defined(GEKKO)
-    if (JOYSTICK_GetButtons()&(WII_A))
-        info->b_advance = true;
-
-    if (JOYSTICK_GetButtons()&(WII_B|WII_HOME))
-        info->b_return = true;
-
-    if (JOYSTICK_GetButtons() & WII_HOME)
-        info->b_escape = true;
-#endif
 
     if (userInput.buttonCleared[1])
     {

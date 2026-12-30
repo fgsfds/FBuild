@@ -47,13 +47,7 @@ extern "C" {
 #define USERQUOTE_LEFTOFFSET    5
 #define USERQUOTE_RIGHTOFFSET   14
 
-#if defined(GEKKO) || defined(__OPENDINGUX__)
-# define VIEWSCREENFACTOR 0
-#elif defined(__ANDROID__)
-# define VIEWSCREENFACTOR 1
-#else
 # define VIEWSCREENFACTOR 2
-#endif
 
 enum GametypeFlags_t {
     GAMETYPE_COOP                   = 0x00000001,
@@ -243,8 +237,6 @@ typedef struct {
         int32_t scripthandle;
         int32_t setupread;
 
-        int32_t CheckForUpdates;
-        int32_t LastUpdateCheck;
         int32_t useprecache;
     } config;
 
@@ -268,7 +260,6 @@ extern user_defs ud;
 
 #ifndef ONLY_USERDEFS
 
-// this is checked against http://eduke32.com/VERSION
 extern const char *s_buildDate;
 
 extern char boardfilename[BMAX_PATH], currentboardfilename[BMAX_PATH];
@@ -365,7 +356,6 @@ void G_PrintGameQuotes(int32_t snum);
 void G_SetCrosshairColor(int32_t r,int32_t g,int32_t b);
 void G_Shutdown(void);
 void G_UpdatePlayerFromMenu(void);
-void M32RunScript(const char *s);
 void P_DoQuote(int32_t q,DukePlayer_t *p);
 void P_SetGamePalette(DukePlayer_t *player, uint32_t palid, int32_t set);
 void G_OnMotorcycle(DukePlayer_t *pPlayer, int spriteNum);

@@ -10,7 +10,7 @@
 
 #ifdef USE_OPENGL
 
-#if !defined GEKKO && !defined EDUKE32_GLES
+#if !defined EDUKE32_GLES
 # define DYNAMIC_GL
 # define DYNAMIC_GLEXT
 # define USE_GLEXT

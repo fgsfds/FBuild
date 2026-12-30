@@ -10,12 +10,10 @@ Ken Silverman's official web site: http://www.advsys.net/ken
 
 #include "build.h"
 #include "common.h"
-#include "editor.h"
 #include "engine_priv.h"
 #include "kplib.h"
 #include "mdsprite.h"
 #include "polymost.h"
-#include "microprofile.h"
 #include "tilepacker.h"
 #include "colmatch.h"
 #include "texcache.h"
@@ -1561,11 +1559,6 @@ static int32_t texfmt_rgba;
 
 #ifdef SUPPORT_ETC
 
-#if defined EDUKE32_IOS
-static int32_t const comprtexfmts_rgb[] = { GL_ETC1_RGB8_OES, 0 };
-static int32_t const comprtexfmts_rgba[] = { 0 };
-static int32_t const comprtexfmts_rgb_mask[] = { 0 };
-#else
 static int32_t const comprtexfmts_rgb[] =
 {
 #ifdef GL_COMPRESSED_RGB8_ETC2
@@ -1579,7 +1572,6 @@ static int32_t const comprtexfmts_rgb[] =
 // TODO: waiting on etcpak support for ETC2 with alpha
 static int32_t const comprtexfmts_rgba[] = { /*GL_COMPRESSED_RGBA8_ETC2_EAC,*/ 0 };
 static int32_t const comprtexfmts_rgb_mask[] = { /*GL_COMPRESSED_RGB8_PUNCHTHROUGH_ALPHA1_ETC2,*/ 0 };
-#endif
 
 static int32_t comprtexfmt_rgb_mask;
 static int32_t comprtexfmt_rgb;
@@ -4841,7 +4833,7 @@ void polymost_editorfunc(void)
     hitallsprites = 1;
 
     hitscan((const vec3_t *) &vect, globalcursectnum, //Start position
-        v.x, v.y, v.z, hit, spriteinsertmode ? 0xffff0030 | (CSTAT_SPRITE_BLOCK << 16) : 0xffff0030);
+        v.x, v.y, v.z, hit, 0xffff0030);
 
     hitallsprites = 0;
 }
@@ -6901,7 +6893,6 @@ static void polymost_initmosts(const float * px, const float * py, int const n)
 
 void polymost_drawrooms()
 {
-    MICROPROFILE_SCOPEI("Engine", EDUKE32_FUNCTION, MP_AUTO);
 
     if (videoGetRenderMode() == REND_CLASSIC) return;
 
