@@ -11,6 +11,7 @@ from reference import (
     expected_ticks,
     observation_keys,
     port_columns,
+    power_key_tick,
     require,
     signatures,
     world_size,
@@ -162,6 +163,11 @@ def check_part(entry, j, name, raw, events):
     else:
         if tuple(map(int, start[4:7])) != (count, ref["players"], {DUKE: 1, RR: 2, RA: 3}[g]):
             return "header", "wrong demo length, player count or game"
+        if kind == "reported" and (int(start[7]) + 1, int(start[3]) + 1) != (
+            ref["episode"],
+            ref["level"],
+        ):
+            return "header", "wrong episode or level for reported demo"
         if is_list:
             level = 0 if label == "loop" or j == 3 else 3 if j == 2 and g == RA else j
             if start[2].lower() != f"demo{j % 3 + 1}.dmo" or int(start[3]) != level:
@@ -198,6 +204,12 @@ def check_part(entry, j, name, raw, events):
                 return "schedule", f"decoded input at tick {t + 1}"
         values.append(tuple(convert(header, fields, raw, offset, g)))
     errors = goals(q, keys, values, ref["observed"])
+    if "power_key_tick" in ref:
+        first = power_key_tick(
+            HEADER.unpack_from(raw, t * STRIDE)[P_FIELDS[PS]["keys"]] for t in range(observed)
+        )
+        if first != ref["power_key_tick"]:
+            return "assertion", f"Power Key acquired at tick {first}, expected {ref['power_key_tick']}"
     # Only one-tick truncation has a separately verified reference prefix.
     lines = [tuple("/".join(map(str, v)) if isinstance(v, tuple) else v for v in r) for r in values]
     state, rng = signatures(keys, lines)["full"]

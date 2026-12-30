@@ -6,13 +6,17 @@ from functools import lru_cache
 
 import blood
 from cli import suite
-from formats import PS
+from formats import DUKE, PS
 from kit import EXPECTED, FIXTURES, asset, sha
 from reference import expected_ticks, packets, require
 from sequences import parts, playlist
 from verify import comparisons
 
 COUNTS = {"duke": (236, 3), "rr": (201, 3), "ra": (255, 2), "ps": (165, 1)}
+
+REPORTS = {
+    DUKE: {"678-e2l2", "678-e2l3", "986-e1l4", "986-e3l9", "986-e4l3", "986-e4l10"},
+}
 
 
 @lru_cache(maxsize=4)
@@ -29,6 +33,7 @@ def baselines(g):
         rows = [json.loads(line) for line in f]
     table = {r["id"]: r for r in rows}
     expected = set(authored(g)) | {f"demo{i + 1}" for i in range(COUNTS[g][1])}
+    expected |= REPORTS.get(g, set())
     require(len(rows) == len(table) and set(table) == expected, (g, "missing or duplicate DOS reference"))
     return table
 
@@ -42,7 +47,10 @@ def entries(g):
         yield from tests
         return
     for name, row in baselines(g).items():
-        yield g, ("custom" if name in authored(g) else "retail"), name, row
+        kind = "custom" if name in authored(g) else "retail"
+        if name in REPORTS.get(g, ()):
+            kind = "reported"
+        yield g, kind, name, row
     rows = [r for r in json.loads((EXPECTED / "sequences.json").read_text()) if r["game"] == g]
     require(sorted(r["sequence"] for r in rows) == ["loop", "next"], (g, "missing sequences"))
     for row in rows:
@@ -54,7 +62,7 @@ def demo_name(g):
 
 
 def fixture_dir(g, kind, name):
-    return FIXTURES / ("cases" if kind == "custom" else "sequences") / g / name
+    return FIXTURES / ("cases" if kind == "custom" else kind) / g / name
 
 
 def checked_files(directory, generated):
@@ -92,6 +100,32 @@ def native_files(entry, installed=True, *, regenerate=False):
         spec = json.dumps(q.src(), separators=(",", ":")).encode()
         require(sha(spec) == expected["spec_sha256"], (g, name, "scenario definition"))
         require(list(q.goals) == list(expected["observed"]), (g, name, "assertions"))
+    elif kind == "reported":
+        # Keep each issue attachment next to its own map overrides. The two
+        # Final Confrontation demos use stock level names for different maps.
+        directory = fixture_dir(g, kind, name)
+        filename = expected["filename"]
+        require(
+            {p.name for p in directory.iterdir()} == {filename, *expected["maps"]},
+            (name, "attachment files"),
+        )
+        dem = (directory / filename).read_bytes()
+        maps = {k: (directory / k).read_bytes() for k in expected["maps"]}
+        require({k: sha(v) for k, v in maps.items()} == expected["maps"], (name, "attachment map"))
+        require(len(dem) >= 12, (name, "truncated Atomic header"))
+        episode, level = dem[5] + 1, dem[6] + 1
+        require(
+            g == DUKE
+            and dem[4] == 117
+            and int.from_bytes(dem[10:12], "little") == expected["players"] == 1
+            and (episode, level) == (expected["episode"], expected["level"])
+            and name == f"{expected['issue']}-e{episode}l{level}",
+            (name, "Atomic demo header"),
+        )
+        require(
+            set(maps) == ({f"E{episode}L{level}.MAP"} if expected["issue"] == 678 else set()),
+            (name, "map override"),
+        )
     elif installed:
         dem = asset(g, "DEMO.VCR" if g == PS else name.upper() + ".DMO")
         maps = {}

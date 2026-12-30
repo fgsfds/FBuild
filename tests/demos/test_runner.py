@@ -27,6 +27,7 @@ from reference import (
     compare_rows,
     expected_ticks,
     packets,
+    power_key_tick,
     signatures,
     world,
 )
@@ -195,6 +196,62 @@ class BloodTests(unittest.TestCase):
         )
 
 
+class ReportedTests(unittest.TestCase):
+    def test_issue_selection_includes_retail_and_reported_demos(self):
+        for mode in ("ports", "audit", "dos"):
+            with patch.object(sys, "argv", ["run.py", mode, "--issues", "425", "678", "986"]):
+                _, groups = run.arguments()
+            self.assertEqual(sum(map(len, groups.values())), 7)
+            self.assertIn("ps/retail/demo1", groups["ps"])
+            self.assertEqual(len(groups["duke"]), 6)
+        with patch.object(sys, "argv", ["run.py", "--issue", "678"]):
+            _, groups = run.arguments()
+        self.assertEqual(set(groups[DUKE]), {"duke/reported/678-e2l2", "duke/reported/678-e2l3"})
+        with (
+            patch.object(sys, "argv", ["run.py", "--issues", "425", "99999"]),
+            patch("sys.stderr"),
+            self.assertRaises(SystemExit),
+        ):
+            run.arguments()
+
+    def test_atomic_attachments_use_only_their_original_levels(self):
+        rows = [e for e in catalog.entries(DUKE) if e[1] == "reported"]
+        self.assertEqual(
+            {e[2] for e in rows},
+            {"678-e2l2", "678-e2l3", "986-e1l4", "986-e3l9", "986-e4l3", "986-e4l10"},
+        )
+        for e in rows:
+            raw, maps = catalog.native_files(e, installed=False)
+            self.assertEqual(raw[4], 117)
+            self.assertEqual(
+                set(maps), {f"E{raw[5] + 1}L{raw[6] + 1}.MAP"} if e[3]["issue"] == 678 else set()
+            )
+        self.assertFalse(list(generate.generated_files([DUKE, PS], re.compile("reported/"))))
+
+    def test_changed_custom_map_fails_before_playback(self):
+        e = next(e for e in catalog.entries(DUKE) if e[2] == "678-e2l2")
+        data, maps = catalog.native_files(e, installed=False)
+        with (
+            tempfile.TemporaryDirectory(dir=kit.BASE) as tmp,
+            patch.object(catalog, "fixture_dir", return_value=Path(tmp)),
+        ):
+            (Path(tmp) / e[3]["filename"]).write_bytes(data)
+            with self.assertRaisesRegex(ValueError, "attachment files"):
+                catalog.audit(e)
+            (Path(tmp) / "E2L2.MAP").write_bytes(maps["E2L2.MAP"][:-1])
+            with self.assertRaisesRegex(ValueError, "attachment map"):
+                catalog.audit(e)
+            (Path(tmp) / "E2L2.MAP").write_bytes(maps["E2L2.MAP"])
+            (Path(tmp) / e[3]["filename"]).write_bytes(data[:-1])
+            with self.assertRaisesRegex(ValueError, "recording changed"):
+                catalog.audit(e)
+
+    def test_power_key_must_be_acquired_at_the_right_time(self):
+        self.assertIsNone(power_key_tick([0, 0x2000, 0x8000]))
+        self.assertEqual(power_key_tick([0, 0x2000, 0x3000, 0x1000]), 3)
+        self.assertEqual(catalog.baselines(PS)["demo1"]["power_key_tick"], 1871)
+
+
 class CheckoutTests(unittest.TestCase):
     def test_paths_are_relative_to_the_checkout(self):
         for g in run.ALL:
@@ -207,7 +264,7 @@ class CheckoutTests(unittest.TestCase):
         with patch.object(kit, "LOCAL", kit.BASE / "empty"):
             for g in kit.GAMES:
                 for entry in catalog.entries(g):
-                    if entry[1] in ("retail", "sequences"):
+                    if entry[1] in ("retail", "sequences", "reported"):
                         catalog.audit(entry)
             for entry in scripted.entries():
                 scripted.audit(entry[3])
@@ -366,11 +423,12 @@ class SuiteTests(unittest.TestCase):
         self.assertEqual(args.mode, "audit")
         self.assertEqual(
             {k: len(v) for k, v in groups.items()},
-            dict(duke=241, rr=206, ra=259, ps=168, blood=222, wh1=15, wh2=15, tw=15),
+            dict(duke=247, rr=206, ra=259, ps=168, blood=222, wh1=15, wh2=15, tw=15),
         )
         counts = Counter(e[1] for group in groups.values() for e in group.values())
         self.assertEqual(
-            counts, dict(custom=857, retail=9, sequences=23, blood=144, batches=63, scripted=45)
+            counts,
+            dict(custom=857, retail=9, reported=6, sequences=23, blood=144, batches=63, scripted=45),
         )
         self.assertEqual(
             sum(
@@ -389,7 +447,7 @@ class SuiteTests(unittest.TestCase):
             self.assertEqual(args.mode, "ports")
             self.assertTrue(args.fast)
             self.assertEqual(set(groups), {"duke", "rr", "ra", "ps", "blood"})
-            self.assertEqual(sum(map(len, groups.values())), 1096)
+            self.assertEqual(sum(map(len, groups.values())), 1102)
 
     def test_scripted_profiles_never_fall_back_to_dos(self):
         for game in scripted.GAMES:

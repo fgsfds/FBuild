@@ -82,18 +82,18 @@ Use [tests/demos](tests/demos/README.md) from the repo root. **Run and validate 
 
 | Game | Inputs and coverage | Checks |
 | --- | --- | ---: |
-| Duke Nukem 3D (`duke`) | Movement, enemies, weapons, inventory, co-op and map logic | 241 |
+| Duke Nukem 3D (`duke`) | Movement, enemies, weapons, inventory, co-op, map logic and six reported Atomic demos | 247 |
 | Redneck Rampage (`rr`) | Food, drink, weapons, animals, scenery and interactions | 206 |
 | Rides Again (`ra`) | Redneck mechanics, new enemies, El Peso, boats and motorcycles | 259 |
-| PowerSlave (`ps`) | VCR timing, traps, items, transformations and level exits | 168 |
+| PowerSlave (`ps`) | VCR timing, traps, items, transformations, level exits and Power Key pickup | 168 |
 | Blood (`blood`) | 144 NotBlood recordings with two DOS-compatible corrections, 15 pairs and 63 batches | 222 |
 | Witchaven I and II (`wh1`, `wh2`), TekWar (`tw`) | DOS keyboard replays for idle, wall collision, jump, crouch and opening map movement at three fixed cycle settings | 15 each |
 
-The five native-demo games have 857 authored scenarios, nine retail demos and 144 Blood recordings. That makes 1,010 individual recordings. Adding 23 playback sequences and 63 Blood batches gives **1,096 checks**. The 45 scripted DOS profiles bring the local total to **1,141**. The scripted profiles use Steam Original Witchaven 1.1a and II 2.0c and TekWar 1.1. They have no FBuild playback yet. Use the offline audit to check their fixtures. Exclude these 45 profiles from the FBuild total.
+The five native-demo games have 857 authored scenarios, six reported Duke demos, nine retail demos and 144 Blood recordings. That makes 1,016 individual recordings. Adding 23 playback sequences and 63 Blood batches gives **1,102 checks**. The 45 scripted DOS profiles bring the local total to **1,147**. The scripted profiles use Steam Original Witchaven 1.1a and II 2.0c and TekWar 1.1. They have no FBuild playback yet. Use the offline audit to check their fixtures. Exclude these 45 profiles from the FBuild total.
 
 ### From a clean checkout
 
-All demo tests live under `tests/demos/`. Read the loose recordings in [Blood](tests/demos/fixtures/blood/), [Duke, Redneck and PowerSlave](tests/demos/fixtures/cases/) and [sequences](tests/demos/fixtures/sequences/). [Witchaven and TekWar](tests/demos/fixtures/scripted/) use keyboard plans and test rooms. The [DOS expectations](tests/demos/expected/), [scenario generators](tests/demos/scenarios/) and [emulator source](tests/demos/vendor/) are part of the checkout.
+All demo tests live under `tests/demos/`. Read the loose recordings in [Blood](tests/demos/fixtures/blood/), [Duke, Redneck and PowerSlave](tests/demos/fixtures/cases/), [reported Duke demos](tests/demos/fixtures/reported/duke/) and [sequences](tests/demos/fixtures/sequences/). [Witchaven and TekWar](tests/demos/fixtures/scripted/) use keyboard plans and test rooms. The [DOS expectations](tests/demos/expected/), [scenario generators](tests/demos/scenarios/) and [emulator source](tests/demos/vendor/) are part of the checkout.
 
 Use 64-bit Python 3.12 or newer on Windows or Linux. These commands need no game data. The audit compares the fixtures with their generators and DOS reference metadata. It does not run game logic.
 
@@ -111,8 +111,10 @@ Use the [local setup](tests/demos/README.md#local-setup) for Windows x64. Read l
 python tests/demos/build.py ports
 python tests/demos/run.py --jobs 4
 python tests/demos/run.py --games rr ra --match 'dive|door|boat'
+python tests/demos/run.py --issues 425 678 986
 ```
 
+- Use `--sets reported` for the six Duke recordings. `--issues 425 678 986` also includes PowerSlave's installed demo. Keep the two #678 maps in their separate folders. See [reported playback regressions](tests/demos/README.md#reported-playback-regressions) for DOS lengths and first differences.
 - Build only the `ports` observer for validation. Rebuild it after editing game or engine sources. The instrumented build uses a private copy of the checkout and records its source fingerprint.
 - The default command and `run.py ports --fast` both run FBuild in fast-forward. Use the same mode for targeted checks, controls and reruns. Never start an emulator or retry at normal speed when validating demos.
 - Read `results.csv` and `summary.json` in `tests/demos/_work/reports/`. Record the revision, local edits, case ID, status and available evidence. Separate length, input scheduling, RNG, other state, aborted playback and setup failures. Compare against the stored DOS reference. Never update expectations from FBuild output.
@@ -126,7 +128,7 @@ python tests/demos/inspect_demo.py duke/custom/lean-right
 
 ### Recorded fast-forward results
 
-At `b0dea8891` the Windows x64 build with `LTO=0` recorded 346 matches, 669 length-only differences, 46 other state differences, nine RNG-only differences and 26 aborted playbacks across 1,096 checks. These counts include repeated recordings in sequences and batches. Check individual results before declaring a new regression.
+With game sources at `2382f7484` and the six additional Duke demos, the Windows x64 `LTO=0` build recorded 346 matches, 670 length-only differences, 51 other state differences, nine RNG-only differences and 26 aborted playbacks across 1,102 checks. These counts include repeated recordings in sequences and batches. Check individual results before declaring a new regression.
 
 ## Repository hygiene
 

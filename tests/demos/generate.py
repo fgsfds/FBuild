@@ -28,7 +28,7 @@ def generated_files(games, pattern):
             continue
         for entry in catalog.entries(game):
             _, kind, name, _ = entry
-            if kind == "retail" or not pattern.search("/".join(entry[:3])):
+            if kind not in ("custom", "sequences") or not pattern.search("/".join(entry[:3])):
                 continue
             folder = catalog.fixture_dir(game, kind, name).relative_to(FIXTURES)
             demo, files = catalog.native_files(entry, regenerate=True)

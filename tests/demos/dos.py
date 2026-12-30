@@ -14,11 +14,14 @@ from reference import (
     emit,
     observation_keys,
     packets,
+    power_key_tick,
     require,
     scenario_check,
+    verify_report_signatures,
 )
 from sequences import playlist
 from states import Trace, regions
+from verify import channel
 
 
 def stage(g, d):
@@ -149,7 +152,7 @@ def replay(entry, stage, wd):
         with (game / filename).open("xb") as output:
             output.write(blob)
     q = catalog.authored(g).get(name)
-    samples = q.samples() if q else regions(g, kind == "retail")
+    samples = q.samples() if q else regions(g, kind in ("retail", "reported"))
     ticks = packets(g, demo) // (int.from_bytes(demo[10:12], "little") if g != PS else 1)
     timeline = 0
     if kind == "sequences":
@@ -162,9 +165,11 @@ def replay(entry, stage, wd):
         frames = 6000 + ticks * 28 if g == PS else 6600 + ticks * 4
         if kind == "retail":
             frames = 270000 if g == PS else 34000
+        elif kind == "reported":
+            frames = 25000 + ticks * 6
     watch = f"{list(GAMES).index(g) + 1} {ticks} 0 {timeline}\n" + "".join("%x %x\n" % r for r in samples)
     execute(wd, game, GAMES[g].exe, args, frames, 26800 if g == PS else 13400, watch)
-    trace = Trace(g, wd, kind == "retail")
+    trace = Trace(g, wd, kind in ("retail", "reported"))
     if kind == "sequences":
         return check_sequence(g, ref, trace)
     if q and q.focus:
@@ -176,9 +181,14 @@ def replay(entry, stage, wd):
             "Incorrect co-op viewpoint",
         )
     check_consumption(g, demo, trace)
+    if "power_key_tick" in ref:
+        first = power_key_tick(channel(frame, "keys") for frame in trace)
+        require(first == ref["power_key_tick"], ("Power Key pickup", first, ref["power_key_tick"]))
     require(scenario_check(q, trace) == ref["observed"], "Unexpected scenario measurements")
     ticks, world = emit(q, trace)
     require(sha(ticks) == ref["ticks_sha256"], "DOS state changed")
+    if "issue" in ref:
+        verify_report_signatures(g, ticks, ref)
     if q:
         require(sha(world) == ref["world_sha256"], "DOS world changed")
     return len(trace)

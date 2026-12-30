@@ -8,7 +8,7 @@ python tests/demos/run.py audit
 python tests/demos/run.py --list --games rr ra --match 'dive|door|boat'
 ```
 
-The offline audit needs only the Python standard library on Windows or Linux. It checks the recordings and maps against their generators, validates the Blood files and playback order, checks the scripted plans and verifies the DOS reference metadata. For the nine retail recordings, the default audit checks metadata only. Add `--with-data` to check the actual files. **Only live playback tests game logic.**
+The offline audit needs only the Python standard library on Windows or Linux. It checks the recordings and maps against their generators, checks the reported demo files and map hashes, validates Blood playback order, checks the scripted plans and verifies the DOS reference metadata. For the nine retail recordings, the default audit checks metadata only. Add `--with-data` to check the actual files. **Only live playback tests game logic.**
 
 For live validation on Windows x64, use the [local setup](#local-setup) and run the following commands.
 
@@ -23,6 +23,7 @@ python tests/demos/run.py --jobs 4
 | --- | --- |
 | [fixtures/blood/](fixtures/blood/) | 144 loose `.DEM` files, 22 validation maps and the test episode list |
 | [fixtures/cases/](fixtures/cases/) | Each case has a `TEST.DMO` or `DATA.VCR` and its test map |
+| [fixtures/reported/duke/](fixtures/reported/duke/) | Six Duke Atomic recordings and two maps attached to upstream reports |
 | [fixtures/sequences/](fixtures/sequences/) | The native files for the next-demo and loop tests |
 | [fixtures/scripted/](fixtures/scripted/) | `plans.json` and `ROOM.MAP` for each keyboard-driven game |
 | [expected/](expected/) | DOS checksums, timing, event measurements and game file manifests |
@@ -34,21 +35,44 @@ The runner reads the loose fixtures directly. For example, [Duke's jump test](fi
 
 ## Coverage
 
-| Game | ID | Generated | Installed | Blood demos | Sequences | Batches | Scripted | Total |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Duke Nukem 3D | `duke` | 236 | 3 | | 2 | | | 241 |
-| Redneck Rampage | `rr` | 201 | 3 | | 2 | | | 206 |
-| Redneck Rampage Rides Again | `ra` | 255 | 2 | | 2 | | | 259 |
-| PowerSlave | `ps` | 165 | 1 | | 2 | | | 168 |
-| Blood | `blood` | | | 144 | 15 | 63 | | 222 |
-| Witchaven | `wh1` | | | | | | 15 | 15 |
-| Witchaven II | `wh2` | | | | | | 15 | 15 |
-| TekWar | `tw` | | | | | | 15 | 15 |
-| **Total** | | **857** | **9** | **144** | **23** | **63** | **45** | **1,141** |
+| Game | ID | Generated | Installed | Reported | Blood demos | Sequences | Batches | Scripted | Total |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Duke Nukem 3D | `duke` | 236 | 3 | 6 | | 2 | | | 247 |
+| Redneck Rampage | `rr` | 201 | 3 | | | 2 | | | 206 |
+| Redneck Rampage Rides Again | `ra` | 255 | 2 | | | 2 | | | 259 |
+| PowerSlave | `ps` | 165 | 1 | | | 2 | | | 168 |
+| Blood | `blood` | | | | 144 | 15 | 63 | | 222 |
+| Witchaven | `wh1` | | | | | | | 15 | 15 |
+| Witchaven II | `wh2` | | | | | | | 15 | 15 |
+| TekWar | `tw` | | | | | | | 15 | 15 |
+| **Total** | | **857** | **9** | **6** | **144** | **23** | **63** | **45** | **1,147** |
 
 - The [scenario generators](scenarios/) cover movement, collision, water, falls, vehicles, pickups, inventory limits, weapons, enemies, co-op, moving geometry, switches, traps and exits. They generate native DMO and VCR inputs and small Build v6/v7 maps. Their **1,960 assertions** check events throughout playback.
-- The first five games have 1,010 individual recordings. The sequence tests exercise transitions and looping. Blood's 63 numbered batches replay the same 144 recordings in groups of up to five, with 81 transitions. These bring the native suite to 1,096 checks.
+- The first five games have 1,016 individual recordings. The sequence tests exercise transitions and looping. Blood's 63 numbered batches replay the same 144 recordings in groups of up to five, with 81 transitions. These bring the native suite to 1,102 checks.
 - The [keyboard plans](scenarios/keys.py) for Witchaven I, Witchaven II and TekWar cover idle, both wall contacts, jumping, crouching and movement with turn and attack inputs on the original opening map. Each runs at 13,400, 21,300 and 26,800 DOSBox cycles. These 45 reference profiles are covered by the offline audit. FBuild has no scripted playback for these games yet, so the live run skips them.
+
+## Reported playback regressions
+
+```sh
+python tests/demos/run.py --issues 425 678 986
+python tests/demos/run.py --sets reported --list
+python tests/demos/run.py --issue 678 --keep
+python tests/demos/inspect_demo.py duke/reported/678-e2l3
+```
+
+The `reported` set contains six original Duke Nukem 3D Atomic 1.5 recordings. The issue filter also finds the existing PowerSlave retail test for #425. All seven demos completed in DOS. The runner compares FBuild with those DOS traces. Each difference remains a failing test until playback matches.
+
+| NBlood issue | Recording | Level | DOS ticks | First difference in FBuild at `2382f7484` |
+| --- | --- | --- | ---: | --- |
+| #678 | [DEMO1.DMO](fixtures/reported/duke/678-e2l3/) | E2L3 | 14,580 | RNG at 397, position at 445 |
+| #678 | [DEMO2.DMO](fixtures/reported/duke/678-e2l2/) | E2L2 | 8,484 | Ends one tick early. All 8,483 shared ticks match. |
+| #986 | [ATOM1_04.DMO](fixtures/reported/duke/986-e1l4/) | E1L4 | 27,083 | RNG at 4,449, position at 4,767 |
+| #986 | [ATOM3_09.DMO](fixtures/reported/duke/986-e3l9/) | E3L9 | 3,162 | RNG at 987, health at 1,110 |
+| #986 | [ATOM4_03.DMO](fixtures/reported/duke/986-e4l3/) | E4L3 | 18,245 | RNG at 6,381, health at 6,383 |
+| #986 | [ATOM4_10.DMO](fixtures/reported/duke/986-e4l10/) | E4L10 | 22,659 | RNG at 10,514, health at 10,530 |
+| #425 | Installed `DEMO.VCR` | PowerSlave | 4,302 | RNG only at 3,577. Both engines acquire the Power Key at tick 1,871. |
+
+The Final Confrontation demos from `tfc_demos.zip` each load their own map from the same folder. Both reach zero health in the last two DOS ticks. The four stock Atomic demos came from `d3ddmos.zip`, `ATOM4_10.zip` and `ATOM1_04.zip`. [The Duke references](expected/duke.jsonl) record the source archive, level and checksums for each attachment. The audit verifies the original bytes and the episode and level in each header. The generator leaves these files untouched.
 
 ## Local setup
 
@@ -85,7 +109,7 @@ The build requires a Git checkout. It reads the working files, including local e
 ## Run the tests
 
 ```powershell
-# Run all 1,096 FBuild checks in fast-forward
+# Run all 1,102 FBuild checks in fast-forward
 python tests/demos/run.py --jobs 4
 
 # Run selected tests using the same playback speed
@@ -96,7 +120,7 @@ python tests/demos/run.py --games blood --sets sequences batches
 
 The default command and the explicit `ports --fast` form are equivalent. Rednukem uses its untimed demo profiler. Blood and PowerSlave use accelerated timers. The runner compares each result with the verified DOS reference. Always use fast-forward for reruns. Do not run DOS to confirm failures.
 
-Select by `--games`, `--sets` or a case-sensitive `--match` regex on the full case ID. Add `--list` to preview a selection. The five FBuild sets are `custom`, `retail`, `blood`, `sequences` and `batches`. Use `audit --list --sets scripted` for the 45 keyboard profiles.
+Select by `--issues`, `--games`, `--sets` or a case-sensitive `--match` regex on the full case ID. Add `--list` to preview a selection. The six FBuild sets are `custom`, `retail`, `reported`, `blood`, `sequences` and `batches`. Use `audit --list --sets scripted` for the 45 keyboard profiles.
 
 Each game runs on a private Windows desktop with dummy audio and video. The runner sends no system keystrokes. Data is staged in a temporary copy, then each case gets a disposable working directory. A sequence or batch keeps one process for all of its segments. An unavailable game is reported as blocked and the other games continue.
 
@@ -121,4 +145,4 @@ The [verified expectations](expected/) contain DOS digests, sample counts and me
 
 The [Blood fixtures](fixtures/blood/) come from NotBlood validation revision `06207b1393dcc89b045f30a5546775c3f199b5e9`. TEST097 jumps at input 5,591 and ends at 8,310. TEST117 changes forward motion to −8 at inputs 5,025–5,046. These edits avoid reproducible DOS failures. The other 142 recordings and the 22 validation maps retain their original bytes. The [test INI](fixtures/blood/TEST.INI) preserves episode slots, exits and map credits. The DOS runner creates temporary 8.3 aliases. Both engines read the same maps.
 
-Run `python tests/demos/generate.py` to recreate the authored scenarios, sequences, rooms and keyboard plans in a new `tests/demos/_work/regenerated/` directory for comparison. It leaves the checked-in files alone. Imported Blood recordings and retail demos are separate inputs.
+Run `python tests/demos/generate.py` to recreate the authored scenarios, sequences, rooms and keyboard plans in a new `tests/demos/_work/regenerated/` directory for comparison. It leaves the checked-in files alone. Imported Blood recordings, reported demos and retail demos are separate inputs.

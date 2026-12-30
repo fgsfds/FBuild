@@ -49,6 +49,11 @@ def check_consumption(g, dem, trace):
             raise ValueError(("input stream", index, pair, row.input, row.left, row.tick))
 
 
+def power_key_tick(samples):
+    """#425: PowerSlave's Power Key occupies bit 12 of the inventory."""
+    return next((tick for tick, keys in enumerate(samples, 1) if keys & 0x1000), None)
+
+
 def scenario_check(q, trace):
     if not q:
         return {}
@@ -168,3 +173,18 @@ def port_columns(g, columns):
         for c in columns
         if c != "world_crc32" and (g != PS or c not in ("seed", "seed_b"))
     ]
+
+
+def verify_report_signatures(g, ticks, row):
+    """Recompute both playback comparison digests from a DOS trace."""
+    reader = csv.reader(io.StringIO(ticks.decode("ascii")))
+    fields = next(reader)
+    columns_for_port = port_columns(g, fields)
+    if g == PS:
+        # Only the third RNG channel is shared by PowerSlave and PCExhumed.
+        skip = {fields.index("seed"), fields.index("seed_b")}
+        rows = [[x for i, x in enumerate(line) if i not in skip] for line in reader]
+    else:
+        rows = list(reader)
+    for name, values in signatures(columns_for_port, rows).items():
+        require(values == row[name], (row["id"], "DOS comparison digest", name))

@@ -64,7 +64,7 @@ def dos_rows(entry, path):
     if g == "blood":
         yield from blood_rows(path, "trace.bin")
         return
-    data = Trace(g, path, kind == "retail")
+    data = Trace(g, path, kind in ("retail", "reported"))
     start = 0
     for j, test in enumerate(row["steps"] if kind == "sequences" else [name], 1):
         q = catalog.authored(g).get(test)

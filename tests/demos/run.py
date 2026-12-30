@@ -19,7 +19,7 @@ import scripted
 from kit import BASE, GAMES
 
 ALL = (*GAMES, *scripted.GAMES)
-SETS = ("custom", "retail", "blood", "sequences", "batches", "scripted")
+SETS = ("custom", "retail", "blood", "sequences", "batches", "reported", "scripted")
 
 
 def arguments():
@@ -33,6 +33,7 @@ def arguments():
     )
     parser.add_argument("--games", "--game", nargs="+", choices=ALL)
     parser.add_argument("--sets", nargs="+", choices=SETS, default=SETS)
+    parser.add_argument("--issues", "--issue", type=int, nargs="+", help="Select upstream issue numbers")
     parser.add_argument("--match", default=".", help="Case-sensitive regex on game/set/name[/cycles]")
     parser.add_argument(
         "--with-data", action="store_true", help="Also stage and verify local game files during audit"
@@ -79,9 +80,20 @@ def arguments():
         keys = ["/".join(e[:3]) for e in items]
         if len(keys) != len(set(keys)):
             parser.error(f"Duplicate {g} identifiers")
-        matches = {k: e for k, e in zip(keys, items) if e[1] in args.sets and expr.search(k)}
+        matches = {
+            k: e
+            for k, e in zip(keys, items)
+            if e[1] in args.sets
+            and expr.search(k)
+            and (not args.issues or e[3].get("issue") in args.issues)
+        }
         if matches:
             selected[g] = matches
+    if args.issues:
+        selected_issues = {e[3].get("issue") for group in selected.values() for e in group.values()}
+        missing = sorted(set(args.issues) - selected_issues)
+        if missing:
+            parser.error(f"No matching tests for issue(s) {missing}")
     if not selected:
         parser.error("No matching tests.")
     return args, selected
