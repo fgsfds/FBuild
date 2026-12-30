@@ -20,6 +20,7 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 //-------------------------------------------------------------------------
+#include <errno.h>
 #include <stdio.h>
 #include <string.h>
 #include "common.h"
@@ -127,32 +128,42 @@ CDemo::~CDemo()
 bool CDemo::Create(const char *pzFile)
 {
     char buffer[BMAX_PATH];
-    char vc = 0;
     if (at0 || at1)
         ThrowError("CDemo::Create called during demo record/playback process.");
     if (!pzFile)
     {
-        for (int i = 0; i < 8 && !vc; i++)
+        // Command-line recording starts before levelInitINI sets BloodIniPre.
+        const char *prefix = BloodIniFile;
+        for (const char *p = prefix; *p; ++p)
+            if (*p == '/' || *p == '\\')
+                prefix = p + 1;
+        const char *ext = strrchr(prefix, '.');
+        int const len = ext ? int(ext - prefix) : int(strlen(prefix));
+        for (int i = 0; i < 1000; ++i)
         {
-            if (G_ModDirSnprintf(buffer, BMAX_PATH, "%s0%02d.dem", BloodIniPre, i))
+            if (G_ModDirSnprintf(buffer, BMAX_PATH, "%.*s%03d.dem", len, prefix, i))
                 return false;
-            if (access(buffer, F_OK) != -1)
-                vc = 1;
-        }
-        if (vc == 1)
-        {
-            hRFile = fopen(buffer, "wb");
-            if (hRFile == NULL)
+            int const fd = Bopen(buffer, BO_BINARY|BO_WRONLY|BO_CREAT|O_EXCL, BS_IREAD|BS_IWRITE);
+            if (fd < 0)
+            {
+                if (errno == EEXIST)
+                    continue;
                 return false;
+            }
+            hRFile = fdopen(fd, "wb");
+            if (!hRFile)
+                Bclose(fd);
+            break;
         }
     }
     else
     {
-        G_ModDirSnprintfLite(buffer, BMAX_PATH, pzFile);
-        hRFile = fopen(buffer, "wb");
-        if (hRFile == NULL)
+        if (G_ModDirSnprintfLite(buffer, BMAX_PATH, pzFile) >= BMAX_PATH)
             return false;
+        hRFile = fopen(buffer, "wb");
     }
+    if (!hRFile)
+        return false;
     at0 = 1;
     atb = 0;
     return true;
@@ -523,13 +534,14 @@ void CDemo::NextDemo(void)
     SetupPlayback(NULL);
 }
 
+// The lastWeapon flag fills the last spare bit of the 17-byte native input.
 const int nInputSize = 17;
 const int nInputSizeLegacy = 22;
 
 void CDemo::FlushInput(int nCount)
 {
     char pBuffer[nInputSize*kInputBufferSize];
-    BitWriter bitWriter(pBuffer, sizeof(pBuffer));
+    BitWriter bitWriter(pBuffer, nInputSize*nCount);
     for (int i = 0; i < nCount; i++)
     {
         GINPUT *pInput = &at1aa[i];
@@ -570,7 +582,6 @@ void CDemo::FlushInput(int nCount)
         bitWriter.writeBit(pInput->useFlags.useMedKit);
         bitWriter.write(pInput->newWeapon, 8);
         bitWriter.write(pInput->q16mlook, 32);
-        bitWriter.skipBits(1);
     }
     fwrite(pBuffer, 1, nInputSize*nCount, hRFile);
 }
@@ -634,7 +645,7 @@ void CDemo::ReadInput(int nCount)
     {
         char pBuffer[nInputSize*kInputBufferSize];
         kread(hPFile, pBuffer, nInputSize*nCount);
-        BitReader bitReader(pBuffer, sizeof(pBuffer));
+        BitReader bitReader(pBuffer, nInputSize*nCount);
         memset(at1aa, 0, nCount * sizeof(GINPUT));
         for (int i = 0; i < nCount; i++)
         {
@@ -676,7 +687,6 @@ void CDemo::ReadInput(int nCount)
             pInput->useFlags.useMedKit = bitReader.readBit();
             pInput->newWeapon = bitReader.readUnsigned(8);
             pInput->q16mlook = bitReader.readSigned(32);
-            bitReader.skipBits(1);
         }
     }
 }
