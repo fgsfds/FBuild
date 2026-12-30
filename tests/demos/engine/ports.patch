@@ -1,0 +1,194 @@
+--- a/source/blood/src/demo.cpp
++++ b/source/blood/src/demo.cpp
+@@ -45,6 +45,9 @@
+ #include "screen.h"
+ #include "view.h"
+ 
++#include "random.h"
++#define OBS_BLOOD
++#include "../../../observer.h"
+ int nBuild = 0;
+ 
+ void ReadGameOptionsLegacy(GAMEOPTIONS &gameOptions, GAMEOPTIONSLEGACY &gameOptionsLegacy)
+@@ -374,6 +377,7 @@
+         gGameMenuMgr.Push(&menuMain, -1);
+         at2 = 1;
+     }
++    if (Audit::number("CC_RATE")>1) timerInit(CLOCKTICKSPERSECOND*Audit::number("CC_RATE"));
+     gNetFifoClock = totalclock;
+     gViewMode = 3;
+ _DEMOPLAYBACK:
+@@ -400,6 +404,7 @@
+                 gSkill = gGameOptions.nDifficulty;
+                 for (int i = 0; i < 8; i++)
+                     playerInit(i, 0);
++                Audit::start(pCurrentDemo ? pCurrentDemo->zName : "-", gGameOptions.nLevel, atf.nInputCount, gNetPlayers, gGameOptions.uGameFlags, gGameOptions.nEpisode);
+                 StartLevel(&gGameOptions);
+                 for (int i = 0; i < 8; i++)
+                 {
+@@ -424,6 +429,7 @@
+                 memcpy(&gFifoInput[gNetFifoHead[p]&255], &at1aa[v4&1023], sizeof(GINPUT));
+                 gNetFifoHead[p]++;
+                 v4++;
++                Audit::bloodInput(v4, atf.nInputCount);
+                 if (v4 >= atf.nInputCount)
+                 {
+                     ready2send = 0;
+@@ -456,6 +462,7 @@
+                 quitevent = 0;
+             }
+             MUSIC_Update();
++            ++Audit::draws;
+             viewDrawScreen();
+             if (gInputMode == INPUT_MODE_1 && CGameMenuMgr::m_bActive)
+                 gGameMenuMgr.Draw();
+--- a/source/build/src/winbits.cpp
++++ b/source/build/src/winbits.cpp
+@@ -286,7 +286,7 @@
+     windowsGetSystemKeyboardLayout();
+     windowsGetSystemKeyboardLayoutName();
+ 
+-    g_singleInstanceSemaphore = CreateSemaphore(NULL, 1,1, WindowClass);
++    g_singleInstanceSemaphore = CreateSemaphore(NULL, 1,1, NULL);
+ 
+     return 0;
+ }
+--- a/source/exhumed/src/exhumed.cpp
++++ b/source/exhumed/src/exhumed.cpp
+@@ -1480,11 +1480,15 @@
+     }
+ }
+ 
++extern int ObserveExhumedRng();
++#define OBS_PS
++#include "../../../observer.h"
+ uint8_t ReadPlaybackInputs()
+ {
+     demo_input input;
+     if (kread(hVCRRead, &input, sizeof(input)))
+     {
++        ++Audit::packets;
+         moveframes = B_LITTLE32(input.moveframes);
+         sPlayerInput[nLocalPlayer].xVel = B_LITTLE32(input.xVel);
+         sPlayerInput[nLocalPlayer].yVel = B_LITTLE32(input.yVel);
+@@ -1502,6 +1506,7 @@
+     }
+     else
+     {
++        Audit::finish("vcr-eof");
+         kclose(hVCRRead);
+         hVCRRead = buildvfs_kfd_invalid;
+         bPlayback = kFalse;
+@@ -2411,6 +2416,7 @@
+     if (bPlayback)
+     {
+         menu_GameLoad2(hVCRRead, true);
++        Audit::start(bInDemo?"DEMO.VCR":"DATA.VCR",GameStats.nMap,0,1,bInDemo,0);
+         levelnew = GameStats.nMap;
+         levelnum = GameStats.nMap;
+         forcelevel = GameStats.nMap;
+@@ -2536,6 +2542,7 @@
+     {
+         if (levelnew >= 0)
+         {
++            if (bPlayback && levelnew>99) Audit::finish("end-level",levelnew);
+             CONTROL_BindsEnabled = 0;
+             goto LOOP1;
+         }
+@@ -2645,6 +2652,7 @@
+                 }
+ 
+                 GameMove();
++                Audit::powerTick();
+                 // if (nNetTime > 0)
+                 // {
+                 //     nNetTime--;
+@@ -2676,6 +2684,7 @@
+ 
+             if (engineFPSLimit())
+             {
++                ++Audit::draws;
+                 GameDisplay();
+             }
+         }
+--- a/source/exhumed/src/random.cpp
++++ b/source/exhumed/src/random.cpp
+@@ -26,6 +26,8 @@
+ 
+ static int randseed = 0x1010101;
+ 
++
++int ObserveExhumedRng() {return randseed;}
+ 
+ void InitRandom()
+ {
+--- a/source/exhumed/src/timer.cpp
++++ b/source/exhumed/src/timer.cpp
+@@ -32,6 +32,7 @@
+ {
+     htimer = 1;
+ 
+-    timerInit(kTimerTicks);
++    const char *rate = getenv("CC_RATE");
++    timerInit(kTimerTicks * (rate ? atoi(rate) : 1));
+     timerSetCallback(timerhandler);
+ }
+--- a/source/rr/src/demo.cpp
++++ b/source/rr/src/demo.cpp
+@@ -28,6 +28,8 @@
+ #include "input.h"
+ #include "screens.h"
+ 
++#define OBS_RR
++#include "../../../observer.h"
+ bool g_noDemo = false;
+ char g_firstDemoFile[BMAX_PATH];
+ 
+@@ -222,6 +224,7 @@
+         G_NewGame(ud.volume_number, ud.level_number, ud.player_skill);
+ 
+         demo_reccnt_init = ud.reccnt = demoHeader.reccnt;
++        Audit::start(demofnptr,ud.level_number,g_demo_totalCnt,ud.multimode,RR? (RRRA?3:2):1,ud.volume_number);
+ 
+         return 1;
+     }
+@@ -687,6 +690,7 @@
+ #if KRANDDEBUG
+         krd_enable(2);
+ #endif
++        if (g_demo_legacy && Audit::number("CC_RATE") > 1) g_demo_profile = -1;
+         if (g_demo_profile < 0)
+         {
+             Demo_SetupProfile();
+@@ -924,6 +928,7 @@
+                     ud.config.SoundToggle = k;
+                 }
+ 
++                if(g_demo_legacy) Audit::redTick(ud.reccnt, bigi, &recsync[bigi>=ud.multimode ? bigi-ud.multimode+Audit::focus : 0]);
+                 ototalclock += TICSPERFRAME;
+ 
+                 if (g_demo_goalCnt > 0)
+@@ -994,6 +999,7 @@
+                     totalclock = ototalclock+4;
+ 
+                     // draw status
++                    Audit::draws+=num;
+                     Demo_DisplayProfStatus();
+ 
+                     if (handleevents_peekkeys())
+@@ -1005,6 +1011,7 @@
+                     if (g_demo_paused && g_demo_rewind)
+                         j = 65536-j;
+ 
++                    ++Audit::draws;
+                     G_DrawRooms(screenpeek, j);
+                     G_DisplayRest(j);
+ 
+@@ -1142,6 +1149,7 @@
+         }
+     }
+ 
++    if(foundemo && g_demo_legacy) Audit::finish("loop-end",ud.reccnt);
+     ud.multimode = numplayers;  // fixes 2 infinite loops after watching demo
+     kclose(g_demo_recFilePtr); g_demo_recFilePtr = -1;
+ 

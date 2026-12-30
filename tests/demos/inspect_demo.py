@@ -1,0 +1,164 @@
+"""Inspect a saved FBuild result and any existing matching reference trace."""
+
+import argparse
+import csv
+import json
+from itertools import zip_longest
+from pathlib import Path
+
+import catalog
+from kit import BASE, GAMES
+from porttrace import BTICK, HEADER, STRIDE, convert, layout, segments
+from reference import core, observation_keys, require
+from states import Trace
+
+
+def find_run(mode, provided, key, filename):
+    if provided is not None:
+        reports = (BASE / "reports").resolve()
+        folder = (reports / provided).resolve()
+        if folder.parent != reports or not folder.name.startswith(mode + "-"):
+            raise ValueError(f"Select a {mode} run by its directory name in tests/demos/_work/reports")
+        folders = [folder]
+    else:
+        folders = sorted((BASE / "reports").glob(mode + "-*"), reverse=True)
+    for folder in folders:
+        path = folder / key
+        summary = folder / "summary.json"
+        if not summary.is_file() or not (path / filename).is_file():
+            continue
+        if mode == "ports" and not json.loads(summary.read_text(encoding="utf-8")).get("fast"):
+            continue
+        if mode == "dos" and result(key, path)["status"] != "pass":
+            continue
+        print(mode, folder)
+        return path
+    if mode == "dos":
+        if provided is None:
+            return None
+        raise ValueError(f"No saved DOS trace for {key} in {provided}")
+    raise ValueError(f"No retained fast-forward FBuild trace for {key}. Run this case with --keep.")
+
+
+def result(key, path):
+    report = path.parents[key.count("/")]
+    with (report / "results.csv").open(encoding="utf-8", newline="") as stream:
+        return next(r for r in csv.DictReader(stream) if r["test"] == key)
+
+
+def show_result(key, port):
+    # The verified DOS digests are sufficient for the verdict. A prior raw trace is optional.
+    row = result(key, port)
+    print(f"{key} against the saved DOS reference: {row['status']} ({row['observations']} samples)")
+    if row["details"]:
+        print(row["details"])
+
+
+def blood_rows(path, filename):
+    for segment, t, seed, hp, x, y, z in BTICK.iter_unpack((path / filename).read_bytes()):
+        yield segment + 1, t, dict(seed=seed, hp=hp, x=x, y=y, z=z)
+
+
+def dos_rows(entry, path):
+    g, kind, name, row = entry
+    if g == "blood":
+        yield from blood_rows(path, "trace.bin")
+        return
+    data = Trace(g, path, kind == "retail")
+    start = 0
+    for j, test in enumerate(row["steps"] if kind == "sequences" else [name], 1):
+        q = catalog.authored(g).get(test)
+        ticks = catalog.baselines(g)[test]["ticks"]
+        # Ignore the same post-EOF slack as the sequence validator.
+        while start < len(data) and g != "ps" and data[start].left > 0x7FFFFFFF:
+            start += 1
+        keys, fields = layout(g, q)
+        extra = observation_keys(q)
+        for t in range(1, ticks + 1):
+            sample = data[start + t - 1]
+            sample.tick -= start
+            sample.input -= start
+            values = core(sample, extra, b"")
+            if g == "ps":
+                # The port exposes the third DOS random state and a post-decrement counter.
+                del values[9:11]
+            items = dict(zip(keys, values, strict=True))
+            items["left"] = sample.left - int(g == "ps")
+            yield j, t, items
+        start += ticks
+    require(start == len(data), "Unexpected DOS trace length")
+
+
+def port_rows(entry, path):
+    g, kind, name, row = entry
+    if g == "blood":
+        yield from blood_rows(path, "port-trace.bin")
+        return
+    names = row["steps"] if kind == "sequences" else [name]
+    for j, raw in enumerate(segments((path / "port-trace.bin").read_bytes()), 1):
+        keys, fields = layout(g, catalog.authored(g).get(names[j - 1]))
+        for offset in range(0, len(raw), STRIDE):
+            header = HEADER.unpack_from(raw, offset)
+            values = convert(header, fields, raw, offset, g)
+            items = {
+                k: "/".join(map(str, v)) if isinstance(v, tuple) else v
+                for k, v in zip(keys, values, strict=True)
+            }
+            items["left"] = header[13]
+            yield j, header[1], items
+
+
+def difference(reference, observed):
+    previous = None
+    for a, b in zip_longest(reference, observed):
+        if a != b:
+            return previous, a, b
+        previous = a
+    return previous, None, None
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("id", help="One complete native test ID from run.py --list")
+    parser.add_argument(
+        "--dos", type=Path, help="DOS report folder name. Default uses latest retained trace"
+    )
+    parser.add_argument(
+        "--ports", type=Path, help="FBuild report folder name. Default uses latest retained trace"
+    )
+    args = parser.parse_args()
+    g = args.id.split("/", 1)[0]
+    if g not in GAMES:
+        parser.error("Use a native-demo game")
+    entries = {"/".join(e[:3]): e for e in catalog.entries(g)}
+    if args.id not in entries:
+        parser.error("Unknown recording")
+    entry = entries[args.id]
+    port = find_run("ports", args.ports, args.id, "port-trace.bin")
+    show_result(args.id, port)
+    dos = find_run("dos", args.dos, args.id, "trace.bin")
+    if dos is None:
+        print(
+            "Only the reference digests are available for this case. A per-step comparison needs an existing trace."
+        )
+        return
+    prev, a, b = difference(dos_rows(entry, dos), port_rows(entry, port))
+    if prev:
+        print("Last equal sample", prev[0], prev[1])
+    if not a and not b:
+        print("All sampled fields and lengths agree.")
+        return
+    if not a or not b:
+        print("Earlier end in", "FBuild" if not b else "DOS", "before segment and step", (a or b)[:2])
+        return
+    print("First difference at segment and step", a[:2], "in DOS,", b[:2], "in FBuild")
+    if a[:2] == b[:2]:
+        print("field             preceding            DOS              FBuild")
+        for field, value in a[2].items():
+            if b[2][field] != value:
+                before = prev[2].get(field, "-") if prev else "-"
+                print(f"{field:<18}{str(before):<21}{str(value):<17}{b[2][field]}")
+
+
+if __name__ == "__main__":
+    main()

@@ -76,52 +76,57 @@ The separate Publish workflow uses the Windows artifact after a successful maste
 
 Run game instances in the background without changing desktop focus. Isolate configs, saves, logs and game data from the user's live installation. Check launchers, saves, audio and menus separately from simulation tests.
 
-## DOS and FBuild demo verification
+## Local demo regression tests
 
-The local test workspace is **outside this repository** at `../NBlood-verification/`. It is optional and absent from a normal clone. Keep retail data, DOS executables, traces, instrumented builds and generated reports out of Git. If the workspace is missing, report which checks could not run.
+Use [tests/demos](tests/demos/README.md) from the repo root. **Run and validate demos locally in FBuild fast-forward mode only.** Treat the saved DOS expectations as verified and authoritative. Skip DOS playback, including for failures. Keep the suite out of GitHub Actions, ordinary builds and publication. The runner records differences and continues through the remaining cases.
 
-### Establish the reference
+| Game | Inputs and coverage | Checks |
+| --- | --- | ---: |
+| Duke Nukem 3D (`duke`) | Movement, enemies, weapons, inventory, co-op and map logic | 241 |
+| Redneck Rampage (`rr`) | Food, drink, weapons, animals, scenery and interactions | 206 |
+| Rides Again (`ra`) | Redneck mechanics, new enemies, El Peso, boats and motorcycles | 259 |
+| PowerSlave (`ps`) | VCR timing, traps, items, transformations and level exits | 168 |
+| Blood (`blood`) | 144 NotBlood recordings with two DOS-compatible corrections, 15 pairs and 63 batches | 222 |
+| Witchaven I and II (`wh1`, `wh2`), TekWar (`tw`) | DOS keyboard replays for idle, wall collision, jump, crouch and opening map movement at three fixed cycle settings | 15 each |
 
-Read `DOS-gameplay/README.md` and `FORMAT.md`. From `DOS-gameplay`, use 64-bit Python 3.12. The first two commands inspect stored evidence. The third replays a subset in DOS and needs the staged original game files and emulator described in the README.
+The five native-demo games have 857 authored scenarios, nine retail demos and 144 Blood recordings. That makes 1,010 individual recordings. Adding 23 playback sequences and 63 Blood batches gives **1,096 checks**. The 45 scripted DOS profiles bring the local total to **1,141**. The scripted profiles use Steam Original Witchaven 1.1a and II 2.0c and TekWar 1.1. They have no FBuild playback yet. Use the offline audit to check their fixtures. Exclude these 45 profiles from the FBuild total.
 
-```powershell
-python runner/check.py
-python runner/read_trace.py ra/custom/bike-drive-empty --start 809 --end 811 --fields tick weapon x ammo13
-python runner/check.py --dos --games rr ra --sets custom --match 'dive|door|boat'
+### From a clean checkout
+
+All demo tests live under `tests/demos/`. Read the loose recordings in [Blood](tests/demos/fixtures/blood/), [Duke, Redneck and PowerSlave](tests/demos/fixtures/cases/) and [sequences](tests/demos/fixtures/sequences/). [Witchaven and TekWar](tests/demos/fixtures/scripted/) use keyboard plans and test rooms. The [DOS expectations](tests/demos/expected/), [scenario generators](tests/demos/scenarios/) and [emulator source](tests/demos/vendor/) are part of the checkout.
+
+Use 64-bit Python 3.12 or newer on Windows or Linux. These commands need no game data. The audit compares the fixtures with their generators and DOS reference metadata. It does not run game logic.
+
+```sh
+python tests/demos/test_runner.py
+python tests/demos/run.py audit
+python tests/demos/run.py --list --games rr ra --match 'dive|door|boat'
 ```
 
-The suite has 857 authored scenarios, nine retail demos and 144 Blood recordings including two DOS-validated replacements. That makes **1,010 individual recordings**. Another 23 sequences test boundaries between demos. The 63 Blood batches repeat recordings for a total of 1,096 checks. Keep these denominators separate.
+### FBuild playback
 
-### Reproduce a difference
-
-From `fbuild-comparison`, read `METHODS.md` for instrumentation and `REPORT.md` for results. Use `CAUSES.md` for hypotheses, `reports/win64/desyncs.csv` to pick a case and `comparison.html` to browse. These commands inspect existing reports and traces.
+Use the [local setup](tests/demos/README.md#local-setup) for Windows x64. Read licensed game files only from `tests/demos/local/<game-id>/`. Keep that directory and `tests/demos/_work/` out of Git. The runner uses a private desktop, disposable profiles and copies of the game data to protect focus and saves.
 
 ```powershell
-$env:PYTHONPATH = "$(Resolve-Path ../DOS-gameplay/runner);$PWD"
-python verify_results.py win64 normal
-python inspect_tick.py win64 ps/custom/fatal-fall 259 260
+python tests/demos/build.py ports
+python tests/demos/run.py --jobs 4
+python tests/demos/run.py --games rr ra --match 'dive|door|boat'
 ```
 
-For a replay, use a fresh series name and log filename. The example uses the existing instrumented build. **To test an edit, first build an instrumented copy of the exact candidate revision and changes in a separate test tree**, then point `-e` to its executable directory. Check the binary fingerprints. A new series name alone still runs the old binaries.
+- Build only the `ports` observer for validation. Rebuild it after editing game or engine sources. The instrumented build uses a private copy of the checkout and records its source fingerprint.
+- The default command and `run.py ports --fast` both run FBuild in fast-forward. Use the same mode for targeted checks, controls and reruns. Never start an emulator or retry at normal speed when validating demos.
+- Read `results.csv` and `summary.json` in `tests/demos/_work/reports/`. Record the revision, local edits, case ID, status and available evidence. Separate length, input scheduling, RNG, other state, aborted playback and setup failures. Compare against the stored DOS reference. Never update expectations from FBuild output.
+- Blood samples before each input. The other four games sample after each simulation step. A one-tick-short demo counts as a length difference only if the entire shared prefix matches.
+- Use `--keep` for a small selection to inspect an individual result. The inspector uses a previously saved DOS trace when available and always leaves the reference untouched.
 
 ```powershell
-$env:Path = "C:/msys64/mingw64/bin;C:/msys64/usr/bin;" + $env:Path
-python background.py my-recheck.log suite.py my-recheck '^ps/custom/fatal-fall$' -e no-lto/source
-# Wait for the run to finish and check its log before comparing.
-python compare.py my-recheck
-python inspect_tick.py my-recheck ps/custom/fatal-fall 259 260
+python tests/demos/run.py --match '^duke/custom/lean-right$' --keep
+python tests/demos/inspect_demo.py duke/custom/lean-right
 ```
 
-- Compare the first differing step and the preceding one. Duke, RR, Rides Again and PowerSlave sample after simulation. Blood samples before each input. Check RNG, position, health, weapons, actors and relevant world state.
-- Separate playback length, RNG-only differences, other state changes, assertions and harness errors. Mark blocked later segments as unreached. Recheck a suspect case in DOS before changing the expected result.
-- Use normal speed and matching compiler settings for final comparisons. Fast playback helps screen regressions but can affect timing and sprites. See `SPEED.md`, `CONTROLS.md`, `DOS-RECHECK.md` and `AFTER-CLEANUP.md`.
-- Record revision, local edits, toolchain, flags, game data version, case ID, speed, first differing step and before/after values. Report existing failures separately from regressions.
+### Recorded fast-forward results
 
-### Historical baseline
-
-Local Win64 release settings at `55da96510` with `LTO=0` and normal playback gave **284 exact matches, 661 length-only differences and 65 state differences or assertions**. Of the length-only cases, 660 ended one tick early. The 65 break down into Duke 5, RR 13, Rides Again 19, PowerSlave 10 and Blood 18. These are historical observations. Rerun affected cases before claiming current parity or a fix.
-
-The separate `wh-tek-probe` work uses scripted DOS inputs for Steam non-enhanced Witchaven I and II and TekWar 1.1. Keep these experiments outside the totals above. Compare like-for-like executable versions and timing profiles. DOS repeatability alone does not establish FBuild compatibility.
+At `b0dea8891` the Windows x64 build with `LTO=0` recorded 346 matches, 669 length-only differences, 46 other state differences, nine RNG-only differences and 26 aborted playbacks across 1,096 checks. These counts include repeated recordings in sequences and batches. Check individual results before declaring a new regression.
 
 ## Repository hygiene
 
