@@ -653,9 +653,6 @@ void texcache_writetex_fromdriver(char const * const cacheid, texcacheheader *he
         glGetTexLevelParameteriv(GL_TEXTURE_2D, level, GL_TEXTURE_INTERNAL_FORMAT, &gi);
         WRITEX_FAIL_ON_ERROR();
 
-#if defined __APPLE__ && defined POLYMER
-        if (pr_ati_textureformat_one && gi == 1) gi = GL_COMPRESSED_RGBA_S3TC_DXT1_EXT;
-#endif
         // native -> external (little endian)
         pict.format = B_LITTLE32(gi);
 

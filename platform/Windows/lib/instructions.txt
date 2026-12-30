@@ -1,25 +1,18 @@
-Instructions for Building EDuke32's Library Dependencies Targeting Win32 and Win64
-==================================================================================
-
-First, follow these instructions: http://wiki.eduke32.com/wiki/Building_EDuke32_on_Windows
+Building the Windows x64 library dependencies for FBuild
+=========================================================
 
 Download the latest sources from the link provided.
 
-The build output listed as "Desired Results" is what EDuke32 needs to function.
+The build output listed as "Desired Results" is what FBuild needs to function.
 
 The desired results for each library in some cases may need to be installed to the compiler. "x depends on the results of y to compile" means that the build output of x must be added to the compiler in this way. Copy files listed in each category to the appropriate destinations. Unless otherwise noted, do NOT copy the ".dll.a" file or else the final product may depend on external DLLs (which you may actually want).
 
-For MinGW (MinGW32):
-from the compiler root (ex. C:/MinGW/)
-  * headers: include/
-  * libraries: lib/
-
 For MinGW-w64:
-from the compiler root (ex. C:/MinGW-w64/mingw32-dw2/)
+from the compiler root (ex. C:/msys64/mingw64/)
   * headers: <target>-w64-mingw32/include/
   * libraries: <target>-w64-mingw32/lib/
 
-Binaries (if mentioned) need to be present with the finished EDuke32 executables. They are not needed during compilation.
+Binaries (if mentioned) need to be present with the finished game executables. They are not needed during compilation.
 
 NB: Text formatted as code blocks are commands to be pasted into the Windows command prompt.
 http://wiki.eduke32.com/wiki/Working_with_the_Windows_Command_Prompt

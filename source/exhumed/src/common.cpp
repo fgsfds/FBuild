@@ -14,8 +14,6 @@
 #ifdef _WIN32
 # include "windows_inc.h"
 # include "winbits.h"
-#elif defined __APPLE__
-# include "osxbits.h"
 #endif
 
 #include "common.h"
@@ -93,18 +91,7 @@ void G_ExtInit(void)
 {
     char cwd[BMAX_PATH];
 
-    #ifdef EDUKE32_OSX
-    char* appdir = Bgetappdir();
-    addsearchpath(appdir);
-    Xfree(appdir);
-    #endif
-
-    #ifdef USE_PHYSFS
-    strncpy(cwd, PHYSFS_getBaseDir(), ARRAY_SIZE(cwd));
-    cwd[ARRAY_SIZE(cwd) - 1] = '\0';
-    #else
     if (buildvfs_getcwd(cwd, ARRAY_SIZE(cwd)) && Bstrcmp(cwd, "/") != 0)
-        #endif
         addsearchpath(cwd);
 
     // TODO:
@@ -265,8 +252,7 @@ void G_LoadGroups(int32_t autoload)
     pathsearchmode = bakpathsearchmode;
 }
 
-#ifndef EDUKE32_TOUCH_DEVICES
-#if defined __linux__ || defined EDUKE32_BSD
+#if defined __linux__
 static void Exhumed_Add_GOG_Linux(const char * path)
 {
     char buf[BMAX_PATH];
@@ -278,7 +264,7 @@ static void Exhumed_Add_GOG_Linux(const char * path)
 }
 #endif
 
-#if defined EDUKE32_OSX || defined __linux__ || defined EDUKE32_BSD || defined _WIN32
+#if defined __linux__ || defined _WIN32
 static void Exhumed_AddSteamPaths(const char *library)
 {
     SteamInstall powerslave(1260020, library, "PowerslaveCE", "PWRSLAVE/STUFF.DAT");
@@ -287,12 +273,10 @@ static void Exhumed_AddSteamPaths(const char *library)
     powerslave.add("/PWRSLAVE/MUSIC");
 }
 #endif
-#endif
 
 void G_AddSearchPaths(void)
 {
-#ifndef EDUKE32_TOUCH_DEVICES
-#if defined __linux__ || defined EDUKE32_BSD
+#if defined __linux__
     char buf[BMAX_PATH];
     char *homepath = Bgethomedir();
     const char *xdg_docs_path = getenv("XDG_DOCUMENTS_DIR");
@@ -325,45 +309,6 @@ void G_AddSearchPaths(void)
     addsearchpath("/usr/share/games/" APPBASENAME);
     addsearchpath("/usr/local/share/games/" APPBASENAME);
     addsearchpath("/app/extensions/extra");
-#elif defined EDUKE32_OSX
-    char buf[BMAX_PATH];
-    int32_t i;
-    char* applications[] = { osx_getapplicationsdir(0), osx_getapplicationsdir(1) };
-    char* support[] = { osx_getsupportdir(0), osx_getsupportdir(1) };
-    char* documents[] = { osx_getdocumentsdir(0), osx_getdocumentsdir(1) };
-
-    for (i = 0; i < 2; i++)
-    {
-        Bsnprintf(buf, sizeof(buf), "%s/Steam", support[i]);
-        Exhumed_AddSteamPaths(buf);
-
-        Bsnprintf(buf, sizeof(buf), "%s/Steam/steamapps/libraryfolders.vdf", support[i]);
-        Paths_ParseSteamLibraryVDF(buf, Exhumed_AddSteamPaths);
-    }
-
-    for (i = 0; i < 2; i++)
-    {
-        // Powerslave - GOG.com
-        Bsnprintf(buf, sizeof(buf), "%s/Powerslave.app/Contents/Resources/game", applications[i]);
-        addsearchpath(buf);
-        Bsnprintf(buf, sizeof(buf), "%s/Powerslave.app/Contents/Resources/game", documents[i]);
-        addsearchpath(buf);
-        Bsnprintf(buf, sizeof(buf), "%s/Powerslave.app/Contents/Resources/game/Powerslave.app/Contents/Resources/game", applications[i]);
-        addsearchpath(buf);
-    }
-
-    for (i = 0; i < 2; i++)
-    {
-        Bsnprintf(buf, sizeof(buf), "%s/" APPNAME, support[i]);
-        addsearchpath(buf);
-    }
-
-    for (i = 0; i < 2; i++)
-    {
-        Xfree(applications[i]);
-        Xfree(support[i]);
-        Xfree(documents[i]);
-    }
 #elif defined (_WIN32)
     char buf[BMAX_PATH] = { 0 };
     DWORD bufsize;
@@ -377,7 +322,6 @@ void G_AddSearchPaths(void)
         addsearchpath(buf);
     }
 
-#endif
 #endif
 }
 

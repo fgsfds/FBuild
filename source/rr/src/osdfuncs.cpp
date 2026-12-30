@@ -29,11 +29,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 int32_t osdhightile = 1;
 int32_t osdshown = 0;
 
-#ifdef EDUKE32_TOUCH_DEVICES
-float osdscale = 2.f, osdrscale = 0.5f;
-#else
 float osdscale = 1.f, osdrscale = 1.f;
-#endif
 float osdscale2 = 1.f, osdrscale2 = 1.f;
 
 #define OSD_SCALE(x) (int32_t)Blrintf(osdscale*osdscale2*(float)(x))

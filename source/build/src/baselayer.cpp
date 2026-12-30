@@ -3,7 +3,6 @@
 #include "a.h"
 #include "build.h"
 #include "cache1d.h"
-#include "communityapi.h"
 #include "compat.h"
 #include "osd.h"
 #include "polymost.h"
@@ -378,11 +377,11 @@ bool joyHasButton(int button) { return !!(joystick.validButtons & (1 << button))
 
 void (*g_fileDropCallback)(char const *);
 
-#if defined __linux || defined EDUKE32_BSD || defined __APPLE__
+#if defined __linux
 # include <sys/mman.h>
 #endif
 
-#if !defined(NOASM) && !defined(GEKKO) && !defined(__ANDROID__)
+#if !defined(NOASM)
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -392,7 +391,7 @@ extern "C" {
 #endif
 #endif
 
-#if !defined(NOASM) && !defined(GEKKO) && !defined(__ANDROID__)
+#if !defined(NOASM)
 static int32_t nx_unprotect(intptr_t beg, intptr_t end, int prot)
 {
 # if defined _WIN32
@@ -407,7 +406,7 @@ static int32_t nx_unprotect(intptr_t beg, intptr_t end, int prot)
         ABORT_F("VirtualProtect() error! Crashing in 3... 2... 1...");
         return 1;
     }
-# elif defined __linux || defined EDUKE32_BSD || defined __APPLE__
+# elif defined __linux
 #  define B_PROT_RW (PROT_READ|PROT_WRITE)
 #  define B_PROT_RX (PROT_READ|PROT_EXEC)
 #  define B_PROT_RWX (PROT_READ|PROT_WRITE|PROT_EXEC)
@@ -474,7 +473,7 @@ void calc_ylookup(int32_t bpl, int32_t lastyidx)
 
 void makeasmwriteable(void)
 {
-#if !defined(NOASM) && !defined(GEKKO) && !defined(__ANDROID__)
+#if !defined(NOASM)
     nx_unprotect((intptr_t)&dep_begin, (intptr_t)&dep_end, B_PROT_RWX);
 #endif
 }
@@ -546,14 +545,6 @@ void fill_glinfo(void)
             pr_ati_nodepthoffset = 1;
             VLOG_F(LOG_GFX, "Enabling ATI R520 polygon offset workaround.");
         }
-# ifdef __APPLE__
-        // See bug description at http://lists.apple.com/archives/mac-opengl/2005/Oct/msg00169.html
-        if (!Bstrncmp(glinfo.renderer, "ATI Radeon 9600", 15))
-        {
-            pr_ati_textureformat_one = 1;
-            VLOG_F(LOG_GFX, "Enabling ATI Radeon 9600 texture format workaround.");
-        }
-# endif
     }
 #endif  // defined POLYMER
 
@@ -597,7 +588,7 @@ void fill_glinfo(void)
 
     if (!glinfo.filled)
     {
-#if !defined __APPLE__ && !defined NDEBUG
+#if !defined NDEBUG
         if (glinfo.debugoutput)
         {
             glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS_ARB);
@@ -862,7 +853,6 @@ int32_t baselayer_init(void)
 
 void maybe_redirect_outputs(void)
 {
-#if !(defined __APPLE__ && defined __BIG_ENDIAN__)
     char *argp;
 
     // pipe standard outputs to files
@@ -880,7 +870,6 @@ void maybe_redirect_outputs(void)
         *stdout = *fp;
         *stderr = *fp;
     }
-#endif
 }
 
 int engineFPSLimit(bool const throttle)

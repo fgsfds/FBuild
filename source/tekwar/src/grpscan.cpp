@@ -163,11 +163,7 @@ static void LoadGameList(void)
     }
 #endif
 
-#ifdef USE_PHYSFS
-    auto const base = PHYSFS_getBaseDir();
-#else
     static char const base[] = "/";
-#endif
     BUILDVFS_FIND_REC * const srch = klistpath(base, "*.grpinfo", BUILDVFS_FIND_FILE);
 
     for (BUILDVFS_FIND_REC *sidx = srch; sidx; sidx = sidx->next)
@@ -278,7 +274,6 @@ grpfile_t * FindGroup(int32_t crcval)
     return NULL;
 }
 
-#ifndef USE_PHYSFS
 static grpinfo_t const * FindGrpInfo(int32_t crcval, int32_t size)
 {
     grpinfo_t *grpinfo;
@@ -382,11 +377,9 @@ static void ProcessGroups(BUILDVFS_FIND_REC *srch)
 
     Xfree(buf);
 }
-#endif
 
 int32_t ScanGroups(void)
 {
-#ifndef USE_PHYSFS
     struct grpcache *fg, *fgg;
 
     initprintf("Searching for game data...\n");
@@ -448,7 +441,6 @@ int32_t ScanGroups(void)
     }
 
     initprintf("Found no recognized game data!\n");
-#endif
 
     return 0;
 }

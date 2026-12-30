@@ -2,9 +2,6 @@
 # OS package maintainers: Please try invoking make with PACKAGE_REPOSITORY=1 to see if that meets your needs before patching out our optimizations entirely.
 PACKAGE_REPOSITORY ?= 0
 
-# Are we running from synthesis?
-SYNTHESIS := 0
-
 
 ##### Makefile Swiss army knife
 
@@ -25,16 +22,10 @@ ifndef HOSTPLATFORM
         uname := $(strip $(shell uname -s))
         ifeq ($(findstring Linux,$(uname)),Linux)
             HOSTPLATFORM := LINUX
-        else ifeq ($(findstring BSD,$(uname)),BSD)
-            HOSTPLATFORM := BSD
         else ifeq ($(findstring MINGW,$(uname)),MINGW)
             HOSTPLATFORM := WINDOWS
         else ifeq ($(findstring MSYS,$(uname)),MSYS)
             HOSTPLATFORM := WINDOWS
-        else ifeq ($(findstring Darwin,$(uname)),Darwin)
-            HOSTPLATFORM := DARWIN
-        else ifeq ($(findstring BeOS,$(uname)),BeOS)
-            HOSTPLATFORM := BEOS
         endif
     endif
 endif
@@ -42,43 +33,13 @@ ifndef PLATFORM
     PLATFORM := $(HOSTPLATFORM)
 endif
 
-ifndef SUBPLATFORM
-    SUBPLATFORM :=
-    ifeq ($(PLATFORM),$(filter $(PLATFORM),LINUX DINGOO GCW CAANOO))
-        SUBPLATFORM := LINUX
-    endif
-endif
-
-ifeq ($(HOSTPLATFORM),DARWIN)
-    DARWINVERSION := $(word 1,$(subst ., ,$(strip $(shell uname -r))))
-
-    DARWIN9 := 0
-    DARWIN10 := 0
-    ifneq (,$(filter 0 1 2 3 4 5 6 7 8 9 10,$(DARWINVERSION)))
-        DARWIN10 := 1
-        ifneq (,$(filter 0 1 2 3 4 5 6 7 8 9,$(DARWINVERSION)))
-            DARWIN9 := 1
-        endif
-    endif
-endif
-
-HOSTEXESUFFIX :=
-ifeq ($(HOSTPLATFORM),WINDOWS)
-    HOSTEXESUFFIX := .exe
+ifeq ($(filter WINDOWS LINUX,$(PLATFORM)),)
+    $(error Unsupported target $(PLATFORM). Use WINDOWS or LINUX)
 endif
 
 EXESUFFIX :=
-DLLSUFFIX := .so
-DOLSUFFIX := .dol
-ifeq ($(PLATFORM),DARWIN)
-    DLLSUFFIX := .dylib
-endif
-ifeq ($(PLATFORM),WII)
-    EXESUFFIX := .elf
-endif
 ifeq ($(PLATFORM),WINDOWS)
     EXESUFFIX := .exe
-    DLLSUFFIX := .dll
 endif
 
 
@@ -160,35 +121,9 @@ CROSS_SUFFIX :=
 
 CCFULLPATH = $(CC)
 
-ifeq ($(PLATFORM),WII)
-    ifeq ($(strip $(DEVKITPPC)),)
-        $(error "Please set DEVKITPPC in your environment. export DEVKITPPC := <path to>devkitPPC")
-    endif
-
-    ifeq ($(HOSTPLATFORM),WINDOWS)
-        override DEVKITPRO := $(subst /c/,C:/,$(DEVKITPRO))
-        override DEVKITPPC := $(subst /c/,C:/,$(DEVKITPPC))
-    endif
-
-    export PATH := $(DEVKITPPC)/bin:$(PATH)
-
-    CROSS := powerpc-eabi-
-
-    CCFULLPATH = $(DEVKITPPC)/bin/$(CC)
-else ifeq ($(PLATFORM),$(filter $(PLATFORM),DINGOO GCW))
-    CROSS := mipsel-linux-
-endif
-
 CC := $(CROSS)gcc$(CROSS_SUFFIX)
 CXX := $(CROSS)g++$(CROSS_SUFFIX)
 
-ifeq ($(PLATFORM),DARWIN)
-    CC := $(CROSS)clang$(CROSS_SUFFIX)
-    CXX := $(CROSS)clang++$(CROSS_SUFFIX)
-endif
-
-COBJC := $(CC) -x objective-c
-COBJCXX := $(CXX) -x objective-c++
 L_CC := $(CC)
 L_CXX := $(CXX)
 
@@ -200,8 +135,6 @@ STRIP := $(CROSS)strip$(CROSS_SUFFIX)
 AS := nasm
 
 PKG_CONFIG := pkg-config
-
-ELF2DOL := elf2dol
 
 # Override defaults that absolutely will not work.
 ifeq ($(CC),cc)
@@ -218,35 +151,23 @@ ifeq ($(findstring clang,$(CC) $(MAKECMDGOALS)),clang)
 else
     CLANGNAME := clang
 endif
-# detect clang symlinked as gcc, as in OS X
+# Detect Clang installed as gcc.
 CLANG_POTENTIAL_VERSION := $(shell $(CCFULLPATH) --version)
 ifeq ($(findstring clang,$(CLANG_POTENTIAL_VERSION)),clang)
     override CLANG := 1
-    ifeq ($(findstring Apple,$(CLANG_POTENTIAL_VERSION)),Apple)
-        override APPLE_CLANG := 1
-        APPLE_CLANG_VER := $(word 4,$(CLANG_POTENTIAL_VERSION))
-        override APPLE_CLANG_VER_SPLIT := $(subst ., ,$(APPLE_CLANG_VER))
-        APPLE_CLANG_MAJOR := $(word 1,$(APPLE_CLANG_VER_SPLIT))
-        APPLE_CLANG_MINOR := $(word 2,$(APPLE_CLANG_VER_SPLIT))
-    else
-        CLANG_VER := $(word 3,$(CLANG_POTENTIAL_VERSION))
-        override CLANG_VER_SPLIT := $(subst ., ,$(CLANG_VER))
-        CLANG_MAJOR := $(word 1,$(CLANG_VER_SPLIT))
-        CLANG_MINOR := $(word 2,$(CLANG_VER_SPLIT))
-    endif
+    CLANG_VER := $(word 3,$(CLANG_POTENTIAL_VERSION))
+    override CLANG_VER_SPLIT := $(subst ., ,$(CLANG_VER))
+    CLANG_MAJOR := $(word 1,$(CLANG_VER_SPLIT))
+    CLANG_MINOR := $(word 2,$(CLANG_VER_SPLIT))
 endif
 
 LLD := 0
 
 ifneq (0,$(CLANG))
-    ifneq ($(PLATFORM),DARWIN)
-        override LLD := 1
-    endif
+    override LLD := 1
     CLANGXXNAME := $(subst clang,clang++,$(CLANGNAME))
     override CC := $(CLANGNAME) -x c
     override CXX := $(CLANGXXNAME) -x c++
-    override COBJC := $(CLANGNAME) -x objective-c
-    override COBJCXX := $(CLANGXXNAME) -x objective-c++
     override L_CC := $(CLANGNAME)
     override L_CXX := $(CLANGXXNAME)
 endif
@@ -281,15 +202,11 @@ ifeq ($(PLATFORM),WINDOWS)
         COMPILERTARGET := $(strip $(shell $(CC) -dumpmachine))
     endif
 
-    IMPLICIT_ARCH := i386
-    ifeq ($(findstring x86_64,$(COMPILERTARGET)),x86_64)
-        IMPLICIT_ARCH := x86_64
-        BITS := 64
+    ifeq ($(findstring x86_64,$(COMPILERTARGET)),)
+        $(error Windows builds require an x86_64 toolchain)
     endif
-else ifeq ($(PLATFORM),WII)
-    IMPLICIT_ARCH := ppc
-else ifeq ($(PLATFORM),$(filter $(PLATFORM),DINGOO GCW))
-    IMPLICIT_ARCH := mipsel
+    IMPLICIT_ARCH := x86_64
+    BITS := 64
 else
     ifneq ($(ARCH),)
         override ARCH := $(subst i486,i386,$(subst i586,i386,$(subst i686,i386,$(strip $(ARCH)))))
@@ -348,50 +265,30 @@ HAVE_FLAC := 1
 HAVE_XMP := 1
 RENDERTYPE := SDL
 SDL_TARGET := 2
-USE_PHYSFS := 0
 USE_MIMALLOC := 1
 
-ifneq (0,$(USE_PHYSFS))
-    # PhysFS requires this to be off
-    override CPLUSPLUS := 0
-endif
 
 # Debugging/Build options
 FORCEDEBUG := 0
 KRANDDEBUG := 0
-PROFILER := 0
 # Make allocache() a wrapper around malloc()? Useful for debugging
 # allocache()-allocated memory accesses with e.g. Valgrind.
 # For debugging with Valgrind + GDB, see
 # http://valgrind.org/docs/manual/manual-core-adv.html#manual-core-adv.gdbserver
 ALLOCACHE_AS_MALLOC := 0
-MICROPROFILE := 0
 
 ##### Settings overrides and implicit cascades
 
 ifneq (0,$(KRANDDEBUG))
     RELEASE := 0
 endif
-ifneq (100,$(RELEASE)$(PROFILER)$(ALLOCACHE_AS_MALLOC))
+ifneq (10,$(RELEASE)$(ALLOCACHE_AS_MALLOC))
     # so that we have debug symbols
     FORCEDEBUG := 1
 endif
 
 ifeq ($(PLATFORM),WINDOWS)
     override HAVE_GTK2 := 0
-else ifeq ($(PLATFORM),DARWIN)
-    HAVE_GTK2 := 0
-else ifeq ($(PLATFORM),WII)
-    override USE_OPENGL := 0
-    override NETCODE := 0
-    override HAVE_GTK2 := 0
-    override HAVE_FLAC := 0
-    SDL_TARGET := 1
-else ifeq ($(PLATFORM),$(filter $(PLATFORM),DINGOO GCW))
-    override USE_OPENGL := 0
-    override NOASM := 1
-else ifeq ($(PLATFORM),$(filter $(PLATFORM),BEOS))
-    override NOASM := 1
 endif
 
 ifneq (i386,$(strip $(IMPLICIT_ARCH)))
@@ -415,12 +312,7 @@ ifeq ($(RELEASE),0)
     OPTLEVEL := 0
 
     # see if we can use -Og
-    ifeq (1,$(APPLE_CLANG))
-      # Apple clang >= 9.0
-      ifeq (,$(filter 0 1 2 3 4 5 6 7 8,$(APPLE_CLANG_MAJOR)))
-        OPTLEVEL := g
-      endif
-    else ifeq (1,$(CLANG))
+    ifeq (1,$(CLANG))
       # clang >= 4.0
       ifeq (,$(filter 0 1 2 3,$(CLANG_MAJOR)))
         OPTLEVEL := g
@@ -447,14 +339,8 @@ ifeq (0,$(CLANG))
         override LTO := 0
     endif
     ifeq (4,$(GCC_MAJOR))
-        ifeq ($(PLATFORM),WII)
-            ifneq (,$(filter 0 1 2 3 4 5 6 7,$(GCC_MINOR)))
-                override LTO := 0
-            endif
-        else
-            ifneq (,$(filter 0 1 2 3 4 5,$(GCC_MINOR)))
-                override LTO := 0
-            endif
+        ifneq (,$(filter 0 1 2 3 4 5,$(GCC_MINOR)))
+            override LTO := 0
         endif
     endif
 endif
@@ -500,49 +386,11 @@ ifeq ($(PLATFORM),WINDOWS)
 
     ifneq ($(RELEASE),0)
         ifeq ($(FORCEDEBUG),0)
-            DYNAMICBASE := -Wl,--dynamicbase
-            ifeq ($(findstring x86_64,$(COMPILERTARGET)),x86_64)
-                DYNAMICBASE := $(DYNAMICBASE),--high-entropy-va
-            endif
+            DYNAMICBASE := -Wl,--dynamicbase,--high-entropy-va
         endif
     endif
     LINKERFLAGS += -Wl,--enable-auto-import,--nxcompat $(DYNAMICBASE)
-    ifneq ($(findstring x86_64,$(COMPILERTARGET)),x86_64)
-        LINKERFLAGS += -Wl,--large-address-aware
-    endif
-else ifeq ($(PLATFORM),DARWIN)
-    ifneq ($(ARCH),)
-        ifneq ($(findstring -arch,$(ARCH)),-arch)
-            override ARCH := -arch $(ARCH)
-        endif
-    endif
-    COMMONFLAGS += $(ARCH)
-
-    ifneq ($(findstring x86_64,$(IMPLICIT_ARCH)),x86_64)
-        ifneq ($(findstring arm64,$(IMPLICIT_ARCH)),arm64)
-            LINKERFLAGS += -read_only_relocs suppress
-        endif
-    endif
-
-    COMPILERFLAGS += -DUNDERSCORES
-    ASFORMAT := macho
-    ASFLAGS += -DUNDERSCORES
-
-    ifeq ($(BITS),64)
-        ASFORMAT += 64
-    endif
-else ifeq ($(PLATFORM),WII)
-    LIBOGC_INC := $(DEVKITPRO)/libogc/include
-    LIBOGC_LIB := $(DEVKITPRO)/libogc/lib/wii
-
-    COMMONFLAGS += -mrvl -mcpu=750 -meabi -mhard-float
-    LINKERFLAGS += -Wl,--gc-sections
-    # -msdata=eabiexport
-    COMPILERFLAGS += -DGEKKO -D__POWERPC__ -I$(LIBOGC_INC)
-    LIBDIRS += -L$(LIBOGC_LIB)
-else ifeq ($(PLATFORM),$(filter $(PLATFORM),DINGOO GCW))
-    COMPILERFLAGS += -D__OPENDINGUX__
-else ifeq ($(SUBPLATFORM),LINUX)
+else ifeq ($(PLATFORM),LINUX)
     # Locate .so files
     LINKERFLAGS += -Wl,-rpath,'$$ORIGIN' -Wl,-z,origin
 endif
@@ -555,36 +403,23 @@ COMPILERFLAGS += -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0
 
 ifndef OPTOPT
     ifeq ($(findstring x86_64, $(IMPLICIT_ARCH)),x86_64)
-        ifeq ($(findstring x86_64h, $(IMPLICIT_ARCH)),x86_64h)
-            OPTOPT := -march=haswell -msse4.1 -msse4.2 -mpopcnt -mpclmul -mavx -mrdrnd -mf16c -mfsgsbase -mavx2 -maes -mfma -mbmi -mbmi2
-            # -mcrc32 -mmovbe
-        else
-            OPTOPT := -march=core2 -mno-ssse3
-        endif
-        OPTOPT += -mmmx -msse -msse2 -msse3 -mfpmath=sse
+        OPTOPT := -march=core2 -mno-ssse3 -mmmx -msse -msse2 -msse3 -mfpmath=sse
     endif
     ifeq ($(findstring i386, $(IMPLICIT_ARCH)),i386)
-        ifeq ($(PLATFORM),DARWIN)
-            OPTOPT := -march=nocona -mmmx -msse -msse2 -msse3
+        USE_SSE2 := 0
+        ifneq (0,$(USE_SSE2))
+            OPTOPT := -march=pentium-m
         else
-            USE_SSE2 := 0
-            ifneq (0,$(USE_SSE2))
-                OPTOPT := -march=pentium-m
-            else
-                OPTOPT := -march=pentium3
-            endif
-            ifneq (0,$(GCC_PREREQ_4))
-                OPTOPT += -mtune=generic
-                # -mstackrealign
-            endif
-            OPTOPT += -mmmx -msse -mfpmath=sse
-            ifneq (0,$(USE_SSE2))
-                OPTOPT += -msse2
-            endif
+            OPTOPT := -march=pentium3
         endif
-    endif
-    ifeq ($(PLATFORM),WII)
-        OPTOPT := -mtune=750
+        ifneq (0,$(GCC_PREREQ_4))
+            OPTOPT += -mtune=generic
+            # -mstackrealign
+        endif
+        OPTOPT += -mmmx -msse -mfpmath=sse
+        ifneq (0,$(USE_SSE2))
+            OPTOPT += -msse2
+        endif
     endif
 endif
 
@@ -614,9 +449,6 @@ ifeq (1,$(LLD))
     LF :=
 endif
 
-ifeq ($(PLATFORM),DARWIN)
-    LF :=
-endif
 
 ##### Debugging
 
@@ -624,12 +456,10 @@ ifneq ($(RELEASE)$(FORCEDEBUG),10)
     ifeq ($(PACKAGE_REPOSITORY),0)
         COMMONFLAGS += -g$(DBGLEVEL)
         ifeq (0,$(CLANG))
-            ifneq ($(PLATFORM),WII)
-                COMMONFLAGS += -fno-omit-frame-pointer
-            endif
+            COMMONFLAGS += -fno-omit-frame-pointer
         endif
     endif
-    ifeq ($(SUBPLATFORM),LINUX)
+    ifeq ($(PLATFORM),LINUX)
         # This option is needed to allow obtaining backtraces from within a program.
         LIBS += -rdynamic
     endif
@@ -667,14 +497,6 @@ ifneq (0,$(KRANDDEBUG))
     COMPILERFLAGS += -DKRANDDEBUG=1
 endif
 
-ifneq (0,$(PROFILER))
-    ifneq ($(PLATFORM),DARWIN)
-        LIBS += -lprofiler
-    endif
-    COMMONFLAGS += -pg
-endif
-
-
 ##### -f stuff
 
 ifneq (0,$(GCC_PREREQ_4))
@@ -684,14 +506,6 @@ ifneq (0,$(GCC_PREREQ_4))
     endif
 endif
 
-ifeq ($(PLATFORM),DARWIN)
-    ifeq (1,$(DARWIN9))
-        F_JUMP_TABLES :=
-    endif
-    ifeq ($(findstring ppc,$(IMPLICIT_ARCH))$(findstring i386,$(IMPLICIT_ARCH)),)
-        F_NO_STACK_PROTECTOR :=
-    endif
-endif
 
 ifeq (0,$(RELEASE))
     F_NO_STACK_PROTECTOR :=
@@ -720,11 +534,6 @@ COMMONFLAGS += -fno-strict-aliasing -fno-threadsafe-statics $(F_JUMP_TABLES) $(F
 
 W_STRICT_OVERFLOW := -Wno-strict-overflow
 
-ifeq ($(PLATFORM),DARWIN)
-    ifneq (0,$(DARWIN9))
-        W_STRICT_OVERFLOW :=
-    endif
-endif
 
 W_UNINITIALIZED := -Wuninitialized
 W_GCC_4_1 := -Wno-attributes
@@ -823,11 +632,7 @@ ifneq (0,$(NOASM))
     COMPILERFLAGS += -DNOASM
 endif
 ifneq (0,$(MEMMAP))
-    ifeq ($(PLATFORM),DARWIN)
-        LINKERFLAGS += -Wl,-map -Wl,$@.memmap
-    else
-        LINKERFLAGS += -Wl,-Map=$@.memmap
-    endif
+    LINKERFLAGS += -Wl,-Map=$@.memmap
 endif
 
 COMPILERFLAGS += -DRENDERTYPE$(RENDERTYPE)=1
@@ -859,30 +664,7 @@ endif
 
 ifeq ($(PLATFORM),WINDOWS)
     COMPILERFLAGS += -Iplatform/Windows/include -Iplatform/Windows/include/SDL2
-    LIBDIRS += -Lplatform/Windows/lib/$(BITS)
-else ifeq ($(PLATFORM),DARWIN)
-    ifneq ($(shell port --version &>/dev/null; echo $$?),127)
-        LIBDIRS += -L/opt/local/lib
-        COMPILERFLAGS += -I/opt/local/include
-    endif
-    ifneq ($(shell brew --version &>/dev/null; echo $$?),127)
-        ifneq (,$(wildcard /opt/homebrew/))
-            LIBDIRS += -L/opt/homebrew/lib
-            COMPILERFLAGS += -I/opt/homebrew/include
-        else
-            LIBDIRS += -L/usr/local/lib
-            COMPILERFLAGS += -I/usr/local/include
-        endif
-    endif
-    ifneq ($(shell fink --version &>/dev/null; echo $$?),127)
-        LIBDIRS += -L/sw/lib
-        COMPILERFLAGS += -I/sw/include
-    endif
-else ifeq ($(PLATFORM),BSD)
-    COMPILERFLAGS += -I/usr/local/include
-else ifeq ($(PLATFORM),WII)
-    COMPILERFLAGS += -I$(PORTLIBS)/include -Iplatform/Wii/include
-    LIBDIRS += -L$(PORTLIBS)/lib -Lplatform/Wii/lib
+    LIBDIRS += -Lplatform/Windows/lib/64
 endif
 
 
@@ -918,11 +700,7 @@ ifeq ($(RENDERTYPE),SDL)
         endif
     endif
 
-    ifeq ($(PLATFORM), WINDOWS)
-        SDLCONFIG :=
-    endif
-
-    ifeq ($(PLATFORM),WII)
+    ifeq ($(PLATFORM),WINDOWS)
         SDLCONFIG :=
     endif
 
@@ -934,37 +712,24 @@ ifeq ($(RENDERTYPE),SDL)
 
     COMPILERFLAGS += -DSDL_TARGET=$(SDL_TARGET)
 
-    SDL_FRAMEWORK := 0
-    ifneq ($(SDL_FRAMEWORK),0)
-        ifeq ($(PLATFORM),DARWIN)
-            APPLE_FRAMEWORKS := /Library/Frameworks
-            LIBDIRS += -F$(APPLE_FRAMEWORKS)
-            COMPILERFLAGS += -I$(APPLE_FRAMEWORKS)/$(SDLNAME).framework/Headers
-            LIBS += -Wl,-framework,$(SDLNAME) -Wl,-rpath -Wl,"@loader_path/../Frameworks"
+    ifneq ($(SDLCONFIG),)
+        ifneq ($(SDL_STATIC),0)
+            override SDLCONFIG_LIBS := -Wl,-Bstatic -l$(SDLNAME) -Wl,-Bdynamic $(strip $(subst -l$(SDLNAME),,$(shell CC=$(CC) $(SDLCONFIG) --static-libs)))
+            # for some reason SteamRT has a GCC with --enable-default-pie but its SDL2 has it disabled. WTF?
+            LINKERFLAGS += -no-pie
         endif
+
+        SDLCONFIG_CFLAGS := $(strip $(subst -Dmain=SDL_main,,$(shell $(SDLCONFIG) --cflags)))
+        SDLCONFIG_LIBS := $(strip $(subst -mwindows,,$(shell $(SDLCONFIG) --libs)))
+
+        COMPILERFLAGS += $(SDLCONFIG_CFLAGS)
+        LIBS += $(SDLCONFIG_LIBS)
     else
-        ifneq ($(SDLCONFIG),)
-            ifeq ($(PLATFORM),DARWIN)
-                override SDL_STATIC := 0
-            endif
-            ifneq ($(SDL_STATIC),0)
-                override SDLCONFIG_LIBS := -Wl,-Bstatic -l$(SDLNAME) -Wl,-Bdynamic $(strip $(subst -l$(SDLNAME),,$(shell CC=$(CC) $(SDLCONFIG) --static-libs)))
-                # for some reason SteamRT has a GCC with --enable-default-pie but its SDL2 has it disabled. WTF?
-                LINKERFLAGS += -no-pie
-            endif
-
-            SDLCONFIG_CFLAGS := $(strip $(subst -Dmain=SDL_main,,$(shell $(SDLCONFIG) --cflags)))
-            SDLCONFIG_LIBS := $(strip $(subst -mwindows,,$(shell $(SDLCONFIG) --libs)))
-
-            COMPILERFLAGS += $(SDLCONFIG_CFLAGS)
-            LIBS += $(SDLCONFIG_LIBS)
-        else
-            ifeq ($(SDL_TARGET),1)
-                COMPILERFLAGS += -D_GNU_SOURCE=1
-            endif
-            COMPILERFLAGS += -D_REENTRANT -DSDL_USEFOLDER
-            LIBS += -l$(SDLNAME)
+        ifeq ($(SDL_TARGET),1)
+            COMPILERFLAGS += -D_GNU_SOURCE=1
         endif
+        COMPILERFLAGS += -D_REENTRANT -DSDL_USEFOLDER
+        LIBS += -l$(SDLNAME)
     endif
 endif
 
@@ -992,19 +757,8 @@ ifeq ($(PLATFORM),WINDOWS)
     endif
     LIBS += -lmingwex -lgdi32 -lcomctl32 -lwinmm $(L_SSP) -lwsock32 -lws2_32 -lshlwapi -luuid -lpsapi -ldinput -limm32 -lversion -lsetupapi -lole32 -loleaut32
     # -lshfolder
-else ifeq ($(PLATFORM),WII)
-    LIBS += -laesnd_tueidj -lfat -lwiiuse -lbte -lwiikeyboard -logc
-else ifeq ($(SUBPLATFORM),LINUX)
-    LIBS += -lrt -latomic
-endif
-
-ifeq (,$(filter $(PLATFORM),WINDOWS WII))
-    ifneq ($(PLATFORM),BSD)
-        LIBS += -ldl
-    endif
-    ifneq ($(PLATFORM),DARWIN)
-        LIBS += -pthread
-    endif
+else ifeq ($(PLATFORM),LINUX)
+    LIBS += -lrt -latomic -ldl -pthread
 endif
 
 LIBS += -lm
@@ -1052,12 +806,9 @@ endif
 
 COMPILER_C=$(CC) $(CONLYFLAGS) $(COMMONFLAGS) $(CWARNS) $(CONLYWARNS) $(COMPILERFLAGS) $(CUSTOMOPT)
 COMPILER_CXX=$(CXX) $(CXXONLYFLAGS) $(COMMONFLAGS) $(CWARNS) $(COMPILERFLAGS) $(CUSTOMOPT)
-COMPILER_OBJC=$(COBJC) $(CONLYFLAGS) $(COMMONFLAGS) $(CWARNS) $(CONLYWARNS) $(COMPILERFLAGS) $(CUSTOMOPT)
-COMPILER_OBJCXX=$(COBJCXX) $(CXXONLYFLAGS) $(COMMONFLAGS) $(CWARNS) $(COMPILERFLAGS) $(CUSTOMOPT)
 LINKER=$(L_CXX) $(CXXONLYFLAGS) $(L_CXXONLYFLAGS) $(COMMONFLAGS) $(LINKERFLAGS) $(CUSTOMOPT)
 ifneq ($(CPLUSPLUS),0)
     COMPILER_C=$(COMPILER_CXX)
-    COMPILER_OBJC=$(COMPILER_OBJCXX)
 endif
 
 

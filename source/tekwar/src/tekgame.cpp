@@ -37,16 +37,10 @@ int mouseaiming, aimmode, mouseflip;
 int runkey_mode, auto_run;
 
 
-#if defined GEKKO
-# define FPS_YOFFSET 16
-#else
 # define FPS_YOFFSET 0
-#endif
 
 void shutdown();
 
-extern "C" void M32RunScript(const char* s);
-void M32RunScript(const char* s) { UNREFERENCED_PARAMETER(s); }
 void app_crashhandler(void)
 {
     shutdown();
@@ -575,9 +569,7 @@ void InstallEngine()
                 crash("Failed loading art.");
         }
         buildvfs_chdir(cwd);
-        #ifndef __ANDROID__ //This crashes on *some* Android devices. Small onetime memory leak. TODO fix above function
         Xfree(cwd);
-        #endif
     }
     else if (artLoadFiles("tiles%03i.art", MAXCACHE1DSIZE) < 0)
         crash("Failed loading art.");
@@ -676,20 +668,6 @@ int app_main(int argc, char const * const argv[])
 
      G_ExtPreInit(argc, argv);
 
-#ifdef __APPLE__
-    if (!g_useCwd)
-    {
-        char cwd[BMAX_PATH];
-        char *homedir = Bgethomedir();
-        if (homedir)
-            Bsnprintf(cwd, sizeof(cwd), "%s/Library/Logs/" APPBASENAME ".log", homedir);
-        else
-            Bstrcpy(cwd, APPBASENAME ".log");
-        OSD_SetLogFile(cwd);
-        Xfree(homedir);
-    }
-    else
-#endif
      OSD_SetLogFile(APPBASENAME ".log");
 
      OSD_SetFunctions(NULL,

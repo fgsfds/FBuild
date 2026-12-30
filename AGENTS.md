@@ -1,0 +1,83 @@
+# Working on FBuild
+
+FBuild is an AI-assisted fork of NBlood. It shares one Build engine across five executables. The main compatibility targets are the original DOS games, existing saves and mods, and launchers that run the ports from another directory. Preserve original game files. A player should never have to rename an archive, edit a map or create an empty demo to get a supported game running.
+
+## Find the right code
+
+| Make target | Executable | Game code | Coverage |
+| --- | --- | --- | --- |
+| `blood` | `nblood` | `source/blood` | Blood |
+| `rr` | `rednukem` | `source/rr` | Duke Nukem 3D and expansions, Duke Nukem 64, NAM, WWII GI, Redneck Rampage, Route 66 and Rides Again |
+| `exhumed` | `pcexhumed` | `source/exhumed` | PowerSlave / Exhumed |
+| `witchaven` | `ewitchaven` | `source/witchaven` | Witchaven I and II, experimental |
+| `tekwar` | `etekwar` | `source/tekwar` | TekWar, experimental |
+
+- Start in `source/build` for shared engine, filesystem, platform and rendering changes. Audio and input code also live in `source/audiolib` and `source/mact`.
+- For discovery and startup, follow the port's `src/common.cpp`, `src/grpscan.cpp` where present and `src/startwin.game.cpp`. Each Windows port defines its startup dialog in `rsrc/gameres.rc`. Keep the selected file's full identity separate from its display name.
+- Rednukem shares code across games. Check the game and expansion conditions before changing weapons, vehicles, episode handling, demos or music. Test at least one unaffected game through the same code path.
+- Standalone EDuke32, VoidSW, KenBuild, their editors and Steamworks integration were removed. Steam installation discovery still works through local files. Duke support lives in Rednukem.
+
+## Fork behavior to preserve
+
+These notes cover changes since the upstream base `af094bfa6`. Use `git log --oneline upstream/master..HEAD` for the current difference and `git log -p -- <path>` for implementation history.
+
+### Discovery, command lines and profiles
+
+- An empty Windows `InstallLocation` can coexist with a valid Steam installation. Search Steam libraries and app manifests, including secondary libraries. Check original Redneck Rampage's nested `Redneck` directory independently of Rides Again. Cover Blood Fresh Supply and Refreshed Supply, DOS PowerSlave and the different Duke releases.
+- Linux discovery covers native, Flatpak and Snap Steam installations and GOG desktop entries. Preserve mixed-case DOS asset lookup, Windows-style map paths and custom profile locations.
+- The three published Windows launchers show filenames without folder paths. Same-named files in different folders remain independently selectable.
+- NBlood, Rednukem and PCExhumed honor `-nosetup` with no existing configuration. Rednukem honors `-quick` and `-nologo` in the Redneck games. Its `-nodemo` suppresses automatic playback, including demos that reference missing maps. Explicitly requested demos must still run.
+- Test from a different working directory with spaces, non-ASCII characters and long filenames. Cover absolute archives, maps, Duke64 ROMs, mod folders, custom configuration names and relative paths after directory changes. Avoid fixed-size path truncation.
+- PCExhumed loads loose campaign data and archives via `-game_dir`. NBlood finds resources beside external campaigns and reads external CDU files. Rednukem handles add-on artwork without freeing invalid memory.
+
+### Saves, menus and controls
+
+- All three published ports support isolated `-savedir` folders. Create missing directories and report unusable paths. Use disposable profiles for tests.
+- In NBlood and Rednukem, manually save, quicksave twice, then reload the manual slot. Quicksaves belong in their own top slot. Manual saves and autosaves must survive.
+- NBlood previews show the saved gameplay frame and correct name even with gaps in the list. Older saves without previews remain loadable. Test both cancellation and confirmation of Delete in NBlood and PCExhumed.
+- PCExhumed has Options on title and pause screens, with game lettering and frames, video Apply and rollback, display, sound, keyboard, mouse and controller settings. Each distinct press skips one startup sequence. Check the publisher and developer logos, the intro movie and the skull separately. Holding a button must not skip the next sequence.
+- Rednukem tracks the last equipped weapon, handles Alt Weapon and cycles Duke64 alternate ammo in both directions, including wheel previews. Check the OpenGL requirement for Duke64.
+
+### Game-specific regressions
+
+- Route 66 is selectable using original files. Preserve Linux map and artwork lookup, incompatible demo suppression, and ending playback even with a silent or damaged VOC.
+- Redneck music can stream from `REDNECK.gog` and `RRRAGAIN.gog`. Replacement tracks take priority. Keep read-ahead and stop the radio for ending dialogue.
+- With music enabled, automatic Redneck demos start silent. After a fresh launch, starting either episode or loading a save starts track 02. Starting another game advances the track. Loading while the radio is playing keeps the current track, independent of what played when the save was written.
+- Rednukem hides multiplayer-only episodes in single player and restores the loaded map's best time. Check Billy Ray's fullbright firing frames and texture preload progress. Rides Again fixes cover difficulty names in saves and vehicle duplication when mounting sprite index zero.
+- Witchaven's final boss must drop the exit pentagram on difficulty four. Shared display timing falls back to 60 Hz when SDL reports an unknown refresh rate.
+
+## Build and smoke test
+
+Use [GNUmakefile](GNUmakefile), [Common.mak](Common.mak) and the [CI matrix](.github/workflows/build.yml) as the source of truth. Run from the repo root. For Windows x64 use MSYS2 MINGW64 with GNU make and the x86_64 GCC toolchain.
+
+```sh
+# Windows release settings
+make -j2 blood rr exhumed SDLCONFIG= LTO=0
+make -j2 witchaven tekwar SDLCONFIG= LTO=0
+```
+
+```sh
+# Ubuntu with GCC and SDL2
+sudo apt-get install build-essential libflac-dev libvpx-dev libgtk2.0-dev libsdl2-dev
+make -j2 blood rr exhumed
+make -j2 witchaven tekwar
+```
+
+Build just the affected target during iteration. Rebuild all five after shared changes. Use separate build trees when comparing compiler flags.
+
+The Build workflow runs exactly two jobs. Both compile all five ports.
+
+| Job | Purpose |
+| --- | --- |
+| Windows MSYS2 x86_64 GCC | Build with `SDLCONFIG= LTO=0` and upload NBlood, Rednukem and PCExhumed as `win64` on master. |
+| Linux GCC | Verify compilation with SDL2. |
+
+The separate Publish workflow uses the Windows artifact after a successful master build. Run gameplay tests separately. CI does not verify demo synchronization or runtime support for the experimental ports.
+
+Run game instances in the background without changing desktop focus. Isolate configs, saves, logs and game data from the user's live installation. Check launchers, saves, audio and menus separately from simulation tests.
+
+## Repository hygiene
+
+- In this checkout `origin` is `fgsfds/FBuild` and `upstream` is `NBlood/NBlood`. Local `master` tracks `upstream/master`. Inspect `git branch -vv` and `git remote -v` before synchronizing. Explicitly target the fork when a push is requested.
+- Preserve unrelated work, especially local README drafts and save files. Stage only intended paths. Check `git diff --check` and the staged diff.
+- Keep one independent fix per commit. Reference relevant upstream issues in the body when known. Use the repository owner's signed identity `fgsfds <4870330+fgsfds@users.noreply.github.com>` with key `141D19E46490A9B1`. Leave commits and publication to the user's requested scope.

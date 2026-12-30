@@ -6,75 +6,6 @@
 
 #include "compat.h"
 
-#ifdef USE_PHYSFS
-
-#include "physfs.h"
-
-using buildvfs_FILE = PHYSFS_File *;
-#define buildvfs_EOF (-1)
-#define buildvfs_fread(p, s, n, fp) PHYSFS_readBytes((fp), (p), (s)*(n))
-#define buildvfs_fwrite(p, s, n, fp) PHYSFS_writeBytes((fp), (p), (s)*(n))
-#define buildvfs_fopen_read(fn) PHYSFS_openRead(fn)
-#define buildvfs_fopen_write(fn) PHYSFS_openWrite(fn)
-#define buildvfs_fopen_write_text(fn) PHYSFS_openWrite(fn)
-#define buildvfs_fopen_append(fn) PHYSFS_openAppend(fn)
-static inline int buildvfs_fgetc(buildvfs_FILE fp)
-{
-  unsigned char c;
-  return buildvfs_fread(&c, 1, 1, fp) != 1 ? buildvfs_EOF : c;
-}
-static inline int buildvfs_fputc(char c, buildvfs_FILE fp)
-{
-    return PHYSFS_writeBytes(fp, &c, 1) != 1 ? buildvfs_EOF : c;
-}
-#define buildvfs_fclose(fp) PHYSFS_close(fp)
-#define buildvfs_feof(fp) PHYSFS_eof(fp)
-#define buildvfs_ftell(fp) PHYSFS_tell(fp)
-#define buildvfs_fseek_abs(fp, o) PHYSFS_seek((fp), (o))
-#define buildvfs_fseek_rel(fp, o) PHYSFS_seek((fp), PHYSFS_tell(fp) + (o))
-#define buildvfs_rewind(fp) PHYSFS_seek((fp), 0)
-#define buildvfs_fflush(fp) PHYSFS_flush(fp)
-
-#define buildvfs_flength(fp) PHYSFS_fileLength(fp)
-
-#define buildvfs_chdir(dir) (-1)
-#define buildvfs_mkdir(dir, x) (!PHYSFS_mkdir(dir))
-static inline char *buildvfs_getcwd(char *buf, size_t size)
-{
-    if (buf == nullptr || size == 0)
-        return nullptr;
-
-    buf[0] = '\0';
-    return buf;
-}
-
-using buildvfs_fd = PHYSFS_File *;
-#define buildvfs_fd_invalid (nullptr)
-#define buildvfs_read(fd, p, s) PHYSFS_readBytes((fd), (p), (s))
-#define buildvfs_write(fd, p, s) PHYSFS_writeBytes((fd), (p), (s))
-#define buildvfs_open_read(fn) PHYSFS_openRead(fn)
-#define buildvfs_open_write(fn) PHYSFS_openWrite(fn)
-#define buildvfs_open_append(fn) PHYSFS_openAppend(fn)
-#define buildvfs_close(fd) PHYSFS_close(fd)
-#define buildvfs_tell(fd) PHYSFS_tell(fd)
-static inline int64_t buildvfs_lseek_abs(buildvfs_fd fd, int64_t o)
-{
-    PHYSFS_seek(fd, o);
-    return PHYSFS_tell(fd);
-}
-static inline int64_t buildvfs_lseek_rel(buildvfs_fd fd, int64_t o)
-{
-    PHYSFS_seek(fd, PHYSFS_tell(fd) + o);
-    return PHYSFS_tell(fd);
-}
-
-#define buildvfs_length(fd) PHYSFS_fileLength(fd)
-#define buildvfs_exists(fn) PHYSFS_exists(fn)
-#define buildvfs_isdir(path) PHYSFS_isDirectory(path)
-#define buildvfs_unlink(path) PHYSFS_delete(path)
-
-#else
-
 #include <stdio.h>
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -154,8 +85,6 @@ static FORCE_INLINE int buildvfs_isdir(char const *path)
 }
 #define buildvfs_unlink(path) unlink(path)
 
-#endif
-
 #define MAYBE_FCLOSE_AND_NULL(fileptr) do { \
     if (fileptr) { buildvfs_fclose(fileptr); fileptr = buildvfs_FILE{}; } \
 } while (0)
@@ -190,65 +119,6 @@ extern char *kpzbuf;
 extern int32_t kpzbufsiz;
 extern int32_t kpzbufload(const char *);
 
-#ifdef USE_PHYSFS
-static inline bool buildvfs_resolve_path(char *path) { return buildvfs_exists(path); }
-using buildvfs_kfd = PHYSFS_File *;
-#define buildvfs_kfd_invalid (nullptr)
-
-extern int32_t pathsearchmode;	// 0 = gamefs mode (default), 1 = localfs mode (editor's mode)
-
-#define addsearchpath(a) addsearchpath_user(a, 0)
-static inline int32_t addsearchpath_user(const char *p, int32_t)
-{
-    return PHYSFS_mount(p, NULL, 1) == 0 ? -1 : 0;
-}
-
-static inline int32_t removesearchpath(const char *p)
-{
-    return PHYSFS_unmount(p);
-}
-static inline void removesearchpaths_withuser(int32_t)
-{
-    // TODO
-}
-
-
-int32_t findfrompath(const char *fn, char **where);
-buildvfs_kfd openfrompath(const char *fn, int32_t flags, int32_t mode);
-buildvfs_FILE fopenfrompath(const char *fn, const char *mode);
-
-
-extern int32_t numgroupfiles;
-void uninitgroupfile(void);
-
-
-static inline int initgroupfile(const char *filename)
-{
-    return PHYSFS_mount(filename, NULL, 1) == 0 ? -1 : 0;
-}
-
-
-#define kread(fd, p, s) PHYSFS_readBytes((fd), (p), (s))
-#define kwrite(fd, p, s) PHYSFS_writeBytes((fd), (p), (s))
-#define kopen4load(fn, searchfirst) PHYSFS_openRead(fn)
-#define ktell(fd) PHYSFS_tell(fd)
-#define kfilelength(fd) PHYSFS_fileLength(fd)
-
-
-static inline void kclose(buildvfs_kfd handle)
-{
-    PHYSFS_close(handle);
-}
-
-#define kread_and_test(handle, buffer, leng) EDUKE32_PREDICT_FALSE(kread((handle), (buffer), (leng)) != (leng))
-extern int32_t klseek(buildvfs_kfd handle, int32_t offset, int32_t whence);
-#define klseek_and_test(handle, offset, whence) EDUKE32_PREDICT_FALSE(klseek((handle), (offset), (whence)) < 0)
-
-static inline void krename(int32_t, int32_t, const char *)
-{
-}
-
-#else
 using buildvfs_kfd = int32_t;
 #define buildvfs_kfd_invalid (-1)
 
@@ -297,7 +167,6 @@ void	kclose(buildvfs_kfd handle);
 
 void krename(int32_t crcval, int32_t filenum, const char *newname);
 char const * kfileparent(int32_t handle);
-#endif
 
 extern int32_t kpzbufloadfil(buildvfs_kfd);
 

@@ -22,9 +22,7 @@
 # endif
 #else
 # include "SDL.h"
-# if !defined __APPLE__
 #  include "SDL_syswm.h"
-# endif
 #endif
 
 #if defined __MINGW64_VERSION_MAJOR_BACKUP && !defined __MINGW64__

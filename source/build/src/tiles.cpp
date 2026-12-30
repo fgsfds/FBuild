@@ -548,11 +548,7 @@ static int32_t artReadIndexedFile(int32_t tilefilei)
 
         artReadManifest(fil, &local);
 
-#ifndef USE_PHYSFS
         if (cache1d_file_fromzip(fil))
-#else
-        if (1)
-#endif
         {
             if (permap)
                 artPreloadFileSafe(fil, &local);

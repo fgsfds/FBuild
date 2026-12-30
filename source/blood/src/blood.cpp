@@ -75,13 +75,9 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #endif
 
 #ifdef _WIN32
-# include <shellapi.h>
-# define UPDATEINTERVAL 604800 // 1w
 # include "winbits.h"
 #else
-# ifndef GEKKO
 #  include <sys/ioctl.h>
-# endif
 #endif /* _WIN32 */
 
 const char* AppProperName = APPNAME;
@@ -179,12 +175,6 @@ int blood_globalflags;
 void app_crashhandler(void)
 {
     // NUKE-TODO:
-}
-
-extern "C" void M32RunScript(const char* s);
-void M32RunScript(const char *s)
-{
-    UNREFERENCED_PARAMETER(s);
 }
 
 void ShutDown(void)
@@ -1625,20 +1615,6 @@ int app_main(int argc, char const * const * argv)
 #endif
 #endif
 
-#ifdef __APPLE__
-    if (!g_useCwd)
-    {
-        char cwd[BMAX_PATH];
-        char *homedir = Bgethomedir();
-        if (homedir)
-            Bsnprintf(cwd, sizeof(cwd), "%s/Library/Logs/" APPBASENAME ".log", homedir);
-        else
-            Bstrcpy(cwd, APPBASENAME ".log");
-        OSD_SetLogFile(cwd);
-        Xfree(homedir);
-    }
-    else
-#endif
     OSD_SetLogFile(APPBASENAME ".log");
 
     OSD_SetFunctions(NULL,

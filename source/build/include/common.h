@@ -159,7 +159,7 @@ int Paths_ReadRegistryValue(char const * const SubKey, char const * const Value,
 #endif
 
 using PathsParseFunc = void(*)(const char *);
-#if defined __linux__ || defined EDUKE32_BSD
+#if defined __linux__
 void Paths_FindSteamLibraries(const char *home, PathsParseFunc func);
 #endif
 void Paths_UseProfile(const char *appName, const char *baseName);

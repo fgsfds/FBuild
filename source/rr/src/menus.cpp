@@ -31,11 +31,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "menus.h"
 #include "cheats.h"
 
-#include "in_android.h"
-#ifndef __ANDROID__
-droidinput_t droidinput;
-#endif
-
 // common positions
 #define MENU_MARGIN_REGULAR 40
 #define MENU_MARGIN_WIDE    32
@@ -50,24 +45,10 @@ static FORCE_INLINE void Menu_StartTextInput()
 {
     KB_FlushKeyboardQueue();
     KB_ClearKeysDown();
-#if defined EDUKE32_TOUCH_DEVICES && defined SDL_MAJOR_VERSION && SDL_MAJOR_VERSION > 1
-# if defined __ANDROID__
-    AndroidShowKeyboard(1);
-# else
-    SDL_StartTextInput();
-# endif
-#endif
 }
 
 static FORCE_INLINE void Menu_StopTextInput()
 {
-#if defined EDUKE32_TOUCH_DEVICES && defined SDL_MAJOR_VERSION && SDL_MAJOR_VERSION > 1
-# if defined __ANDROID__
-    AndroidShowKeyboard(0);
-# else
-    SDL_StopTextInput();
-# endif
-#endif
 }
 
 static FORCE_INLINE void rotatesprite_ybounds(int32_t sx, int32_t sy, int32_t z, int16_t a, int16_t picnum, int8_t dashade, char dapalnum, int32_t dastat, int32_t ydim_upper, int32_t ydim_lower)
@@ -358,9 +339,7 @@ static MenuEntryFormat_t MEF_CenterMenu =       { 7<<16,      0,          0 };
 static MenuEntryFormat_t MEF_BigOptions_Apply = { 4<<16, 16<<16, -(260<<16) };
 static MenuEntryFormat_t MEF_BigOptionsRt =     { 4<<16,      0, -(260<<16) };
 static MenuEntryFormat_t MEF_BigOptionsRtSections = { 3<<16,      0, -(260<<16) };
-#if defined USE_OPENGL || !defined EDUKE32_ANDROID_MENU
 static MenuEntryFormat_t MEF_SmallOptions =     { 1<<16,      0, -(260<<16) };
-#endif
 static MenuEntryFormat_t MEF_BigCheats =        { 3<<16,      0, -(260<<16) };
 static MenuEntryFormat_t MEF_Cheats =           { 2<<16,      0, -(260<<16) };
 static MenuEntryFormat_t MEF_PlayerNarrow =     { 1<<16,      0,     90<<16 };
@@ -518,14 +497,8 @@ static MenuEntry_t ME_GAMESETUP_STARTWIN = MAKE_MENUENTRY( "Startup window:", &M
 #endif
 
 static char const *MEOSN_GAMESETUP_AIM_AUTO[] = { "Never", "Always", "Hitscan only",
-#ifdef EDUKE32_ANDROID_MENU
-"Extra wide"
-#endif
 };
 static int32_t MEOSV_GAMESETUP_AIM_AUTO[] = { 0, 1, 2,
-#ifdef EDUKE32_ANDROID_MENU
-3,
-#endif
 };
 
 static MenuOptionSet_t MEOS_GAMESETUP_AIM_AUTO = MAKE_MENUOPTIONSET( MEOSN_GAMESETUP_AIM_AUTO, MEOSV_GAMESETUP_AIM_AUTO, 0x2 );
@@ -549,25 +522,12 @@ static MenuOptionSet_t MEOS_DemoRec = MAKE_MENUOPTIONSET( MEOSN_DemoRec, NULL, 0
 static MenuOption_t MEO_GAMESETUP_DEMOREC = MAKE_MENUOPTION( &MF_Redfont, &MEOS_OffOn, &ud.m_recstat );
 static MenuEntry_t ME_GAMESETUP_DEMOREC = MAKE_MENUENTRY( "Record demo:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_GAMESETUP_DEMOREC, Option );
 
-#ifdef _WIN32
-static MenuOption_t MEO_GAMESETUP_UPDATES = MAKE_MENUOPTION( &MF_Redfont, &MEOS_NoYes, &ud.config.CheckForUpdates );
-static MenuEntry_t ME_GAMESETUP_UPDATES = MAKE_MENUENTRY( "Online updates:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_GAMESETUP_UPDATES, Option );
-#endif
-
 static MenuOption_t MEO_ADULTMODE = MAKE_MENUOPTION(&MF_Redfont, &MEOS_OffOn, &ud.lockout);
 static MenuEntry_t ME_ADULTMODE = MAKE_MENUENTRY( "Parental lock:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_ADULTMODE, Option );
 // static MenuLink_t MEO_ADULTMODE_PASSWORD = { MENU_ADULTPASSWORD, MA_None, };
 // static MenuEntry_t ME_ADULTMODE_PASSWORD = MAKE_MENUENTRY( "Enter Password", &MF_Redfont, &, &MEO_ADULTMODE_PASSWORD, Link );
 
-#ifdef EDUKE32_ANDROID_MENU
-static MenuOption_t MEO_GAMESETUP_CROUCHLOCK = MAKE_MENUOPTION(&MF_Redfont, &MEOS_OffOn, &droidinput.toggleCrouch);
-static MenuEntry_t ME_GAMESETUP_CROUCHLOCK = MAKE_MENUENTRY("Crouch lock:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_GAMESETUP_CROUCHLOCK, Option);
-
-static MenuOption_t MEO_GAMESETUP_QUICKSWITCH = MAKE_MENUOPTION(&MF_Redfont, &MEOS_OffOn, &droidinput.quickSelectWeapon);
-static MenuEntry_t ME_GAMESETUP_QUICKSWITCH = MAKE_MENUENTRY("Quick weapon switch:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_GAMESETUP_QUICKSWITCH, Option);
-#endif
-
-#if defined(EDUKE32_ANDROID_MENU) || !defined(EDUKE32_SIMPLE_MENU)
+#if !defined(EDUKE32_SIMPLE_MENU)
 static MenuLink_t MEO_GAMESETUP_CHEATS = { MENU_CHEATS, MA_Advance, };
 static MenuEntry_t ME_GAMESETUP_CHEATS = MAKE_MENUENTRY( "Cheats", &MF_Redfont, &MEF_BigOptionsRt, &MEO_GAMESETUP_CHEATS, Link );
 
@@ -578,15 +538,7 @@ static MenuEntry_t *MEL_GAMESETUP[] = {
 #endif
     &ME_GAMESETUP_AIM_AUTO,
     //&ME_GAMESETUP_WEAPSWITCH_PICKUP,
-#ifdef EDUKE32_ANDROID_MENU
-    &ME_GAMESETUP_QUICKSWITCH,
-    &ME_GAMESETUP_CROUCHLOCK,
-#else
     &ME_GAMESETUP_DEMOREC,
-#ifdef _WIN32
-    //&ME_GAMESETUP_UPDATES,
-#endif
-#endif
     &ME_GAMESETUP_CHEATS,
 };
 #endif
@@ -597,16 +549,11 @@ MAKE_MENU_TOP_ENTRYLINK( "Game Setup", MEF_OptionsMenu, OPTIONS_GAMESETUP, MENU_
 MAKE_MENU_TOP_ENTRYLINK( "Sound Setup", MEF_OptionsMenu, OPTIONS_SOUNDSETUP, MENU_SOUND );
 MAKE_MENU_TOP_ENTRYLINK( "Display Setup", MEF_OptionsMenu, OPTIONS_DISPLAYSETUP, MENU_DISPLAYSETUP );
 MAKE_MENU_TOP_ENTRYLINK( "Player Setup", MEF_OptionsMenu, OPTIONS_PLAYERSETUP, MENU_PLAYER );
-#ifndef EDUKE32_ANDROID_MENU
 MAKE_MENU_TOP_ENTRYLINK( "Control Setup", MEF_OptionsMenu, OPTIONS_CONTROLS, MENU_CONTROLS );
 
 MAKE_MENU_TOP_ENTRYLINK( "Keyboard Setup", MEF_BigOptionsRtSections, OPTIONS_KEYBOARDSETUP, MENU_KEYBOARDSETUP );
 MAKE_MENU_TOP_ENTRYLINK( "Mouse Setup", MEF_BigOptionsRtSections, OPTIONS_MOUSESETUP, MENU_MOUSESETUP );
-#endif
 MAKE_MENU_TOP_ENTRYLINK( "Controller Setup", MEF_BigOptionsRtSections, OPTIONS_JOYSTICKSETUP, MENU_JOYSTICKSETUP );
-#ifdef EDUKE32_ANDROID_MENU
-MAKE_MENU_TOP_ENTRYLINK( "Touch Setup", MEF_BigOptionsRtSections, OPTIONS_TOUCHSETUP, MENU_TOUCHSETUP );
-#endif
 #ifdef EDUKE32_SIMPLE_MENU
 MAKE_MENU_TOP_ENTRYLINK("Cheats", MEF_OptionsMenu, OPTIONS_CHEATS, MENU_CHEATS);
 #endif
@@ -699,10 +646,8 @@ static MenuOption_t MEO_DISPLAYSETUP_UPSCALING = MAKE_MENUOPTION( &MF_Redfont, &
 static MenuEntry_t ME_DISPLAYSETUP_UPSCALING = MAKE_MENUENTRY( "Upscaling:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_DISPLAYSETUP_UPSCALING, Option );
 
 
-#ifndef EDUKE32_ANDROID_MENU
 static MenuOption_t MEO_DISPLAYSETUP_ASPECTRATIO = MAKE_MENUOPTION(&MF_Redfont, &MEOS_OffOn, &r_usenewaspect);
 static MenuEntry_t ME_DISPLAYSETUP_ASPECTRATIO = MAKE_MENUENTRY( "Widescreen:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_DISPLAYSETUP_ASPECTRATIO, Option );
-#endif
 
 
 static MenuRangeInt32_t MEO_DISPLAYSETUP_FOV = MAKE_MENURANGE( &ud.fov, &MF_Redfont, 70, 120, 0, 11, 1 );
@@ -723,14 +668,6 @@ static int32_t MEOSV_DISPLAYSETUP_ANISOTROPY[] = { 0, 1, 2, 4, 8, 16, };
 static MenuOptionSet_t MEOS_DISPLAYSETUP_ANISOTROPY = MAKE_MENUOPTIONSET( MEOSN_DISPLAYSETUP_ANISOTROPY, MEOSV_DISPLAYSETUP_ANISOTROPY, 0x0 );
 static MenuOption_t MEO_DISPLAYSETUP_ANISOTROPY = MAKE_MENUOPTION(&MF_Redfont, &MEOS_DISPLAYSETUP_ANISOTROPY, &glanisotropy);
 static MenuEntry_t ME_DISPLAYSETUP_ANISOTROPY = MAKE_MENUENTRY( "Anisotropy:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_DISPLAYSETUP_ANISOTROPY, Option );
-# endif
-
-# ifdef EDUKE32_ANDROID_MENU
-static MenuOption_t MEO_DISPLAYSETUP_HIDEDPAD = MAKE_MENUOPTION(&MF_Redfont, &MEOS_NoYes, &droidinput.hideStick);
-static MenuEntry_t ME_DISPLAYSETUP_HIDEDPAD = MAKE_MENUENTRY("Hide touch D-pad:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_DISPLAYSETUP_HIDEDPAD, Option);
-
-static MenuRangeFloat_t MEO_DISPLAYSETUP_TOUCHALPHA = MAKE_MENURANGE(&droidinput.gameControlsAlpha, &MF_Redfont, 0, 1, 0, 16, 2);
-static MenuEntry_t ME_DISPLAYSETUP_TOUCHALPHA = MAKE_MENUENTRY("UI opacity:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_DISPLAYSETUP_TOUCHALPHA, RangeFloat);
 # endif
 
 #endif
@@ -756,14 +693,6 @@ static MenuEntry_t ME_SCREENSETUP_SHOWPICKUPMESSAGES = MAKE_MENUENTRY( "Game mes
 
 
 
-#ifdef EDUKE32_ANDROID_MENU
-static char const *MEOSN_SCREENSETUP_STATUSBARONTOP[] = { "Bottom", "Top" };
-static int32_t MEOSV_SCREENSETUP_STATUSBARONTOP[] = { 0, 1 };
-static MenuOptionSet_t MEOS_SCREENSETUP_STATUSBARONTOP = MAKE_MENUOPTIONSET( MEOSN_SCREENSETUP_STATUSBARONTOP, MEOSV_SCREENSETUP_STATUSBARONTOP, 0x2 );
-static MenuOption_t MEO_SCREENSETUP_STATUSBARONTOP = MAKE_MENUOPTION(&MF_Redfont, &MEOS_SCREENSETUP_STATUSBARONTOP, &ud.hudontop);
-static MenuEntry_t ME_SCREENSETUP_STATUSBARONTOP = MAKE_MENUENTRY( "Status bar:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_SCREENSETUP_STATUSBARONTOP, Option );
-#endif
-
 static MenuRangeInt32_t MEO_SCREENSETUP_SBARSIZE = MAKE_MENURANGE( &ud.statusbarscale, &MF_Redfont, 36, 100, 0, 17, 2 );
 static MenuEntry_t ME_SCREENSETUP_SBARSIZE = MAKE_MENUENTRY( s_Scale, &MF_Redfont, &MEF_BigOptions_Apply, &MEO_SCREENSETUP_SBARSIZE, RangeInt32 );
 
@@ -784,10 +713,8 @@ static MenuEntry_t ME_DISPLAYSETUP_ADVANCED_GL_POLYMER = MAKE_MENUENTRY("Polymer
 #endif
 #endif
 
-#ifndef EDUKE32_ANDROID_MENU
 static MenuLink_t MEO_DISPLAYSETUP_VIDEOSETUP = { MENU_VIDEOSETUP, MA_Advance, };
 static MenuEntry_t ME_DISPLAYSETUP_VIDEOSETUP = MAKE_MENUENTRY( "Video mode", &MF_Redfont, &MEF_BigOptionsRt, &MEO_DISPLAYSETUP_VIDEOSETUP, Link );
-#endif
 
 
 static MenuLink_t MEO_ENTERCHEAT = { MENU_CHEATENTRY, MA_None, };
@@ -828,14 +755,10 @@ static MenuEntry_t *MEL_OPTIONS[] = {
 #endif
     &ME_OPTIONS_DISPLAYSETUP,
     &ME_OPTIONS_SOUNDSETUP,
-#ifndef EDUKE32_ANDROID_MENU
 #ifndef EDUKE32_SIMPLE_MENU
     &ME_OPTIONS_PLAYERSETUP,
 #endif
     &ME_OPTIONS_CONTROLS,
-#else
-    &ME_OPTIONS_TOUCHSETUP,
-#endif
 #ifdef EDUKE32_SIMPLE_MENU
     &ME_GAMESETUP_SAVESETUP,
     &ME_OPTIONS_CHEATS
@@ -843,13 +766,9 @@ static MenuEntry_t *MEL_OPTIONS[] = {
 };
 
 static MenuEntry_t *MEL_CONTROLS[] = {
-#ifndef EDUKE32_ANDROID_MENU
     &ME_OPTIONS_KEYBOARDSETUP,
     &ME_OPTIONS_MOUSESETUP,
     &ME_OPTIONS_JOYSTICKSETUP,
-#else
-    &ME_OPTIONS_TOUCHSETUP
-#endif
 };
 
 static MenuEntry_t *MEL_CHEATS[ARRAY_SIZE(ME_CheatCodes)+1] = {
@@ -870,11 +789,9 @@ static MenuEntry_t *MEL_VIDEOSETUP[] = {
 static MenuEntry_t *MEL_DISPLAYSETUP[] = {
     &ME_DISPLAYSETUP_SCREENSETUP,
     &ME_DISPLAYSETUP_COLORCORR,
-#ifndef EDUKE32_ANDROID_MENU
     &ME_DISPLAYSETUP_VIDEOSETUP,
     &ME_DISPLAYSETUP_ASPECTRATIO,
     &ME_DISPLAYSETUP_FOV,
-#endif
     &ME_DISPLAYSETUP_UPSCALING,
 };
 
@@ -882,18 +799,12 @@ static MenuEntry_t *MEL_DISPLAYSETUP[] = {
 static MenuEntry_t *MEL_DISPLAYSETUP_GL[] = {
     &ME_DISPLAYSETUP_SCREENSETUP,
     &ME_DISPLAYSETUP_COLORCORR,
-#ifndef EDUKE32_ANDROID_MENU
     &ME_DISPLAYSETUP_VIDEOSETUP,
     &ME_DISPLAYSETUP_ASPECTRATIO,
     &ME_DISPLAYSETUP_FOV,
-#endif
 #ifdef TEXFILTER_MENU_OPTIONS
     &ME_DISPLAYSETUP_TEXFILTER,
 #endif
-#ifdef EDUKE32_ANDROID_MENU
-    &ME_DISPLAYSETUP_HIDEDPAD,
-    &ME_DISPLAYSETUP_TOUCHALPHA,
-#else
 #ifdef TEXFILTER_MENU_OPTIONS
     &ME_DISPLAYSETUP_ANISOTROPY,
 #endif
@@ -902,7 +813,6 @@ static MenuEntry_t *MEL_DISPLAYSETUP_GL[] = {
 # else
     &ME_DISPLAYSETUP_ADVANCED_GL_POLYMOST,
 # endif
-#endif
 };
 
 static MenuEntry_t *MEL_DISPLAYSETUP_RT[] = {
@@ -919,10 +829,8 @@ static MenuEntry_t *MEL_DISPLAYSETUP_RT[] = {
 static MenuEntry_t *MEL_DISPLAYSETUP_GL_POLYMER[] = {
     &ME_DISPLAYSETUP_SCREENSETUP,
     &ME_DISPLAYSETUP_COLORCORR,
-#ifndef EDUKE32_ANDROID_MENU
     &ME_DISPLAYSETUP_VIDEOSETUP,
     &ME_DISPLAYSETUP_FOV,
-#endif
 #ifdef TEXFILTER_MENU_OPTIONS
     &ME_DISPLAYSETUP_TEXFILTER,
     &ME_DISPLAYSETUP_ANISOTROPY,
@@ -1039,40 +947,6 @@ static MenuEntry_t *MEL_MOUSESETUP[] = {
     &ME_MOUSESETUP_MOUSEAIMING,
 #endif
 };
-
-#ifdef EDUKE32_ANDROID_MENU
-static MenuRangeFloat_t MEO_TOUCHSETUP_SENSITIVITY_MOVE = MAKE_MENURANGE(&droidinput.forward_sens, &MF_Redfont, 1.f, 9.f, 0.f, 17, 1 + EnforceIntervals);
-static MenuEntry_t ME_TOUCHSETUP_SENSITIVITY_MOVE = MAKE_MENUENTRY("Running:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_TOUCHSETUP_SENSITIVITY_MOVE, RangeFloat);
-
-static MenuRangeFloat_t MEO_TOUCHSETUP_SENSITIVITY_STRAFE = MAKE_MENURANGE(&droidinput.strafe_sens, &MF_Redfont, 1.f, 9.f, 0.f, 17, 1 + EnforceIntervals);
-static MenuEntry_t ME_TOUCHSETUP_SENSITIVITY_STRAFE = MAKE_MENUENTRY("Strafing:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_TOUCHSETUP_SENSITIVITY_STRAFE, RangeFloat);
-
-static MenuRangeFloat_t MEO_TOUCHSETUP_SENSITIVITY_LOOK = MAKE_MENURANGE(&droidinput.pitch_sens, &MF_Redfont, 1.f, 9.f, 0.f, 17, 1 + EnforceIntervals);
-static MenuEntry_t ME_TOUCHSETUP_SENSITIVITY_LOOK = MAKE_MENUENTRY("Looking:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_TOUCHSETUP_SENSITIVITY_LOOK, RangeFloat);
-
-static MenuRangeFloat_t MEO_TOUCHSETUP_SENSITIVITY_TURN = MAKE_MENURANGE(&droidinput.yaw_sens, &MF_Redfont, 1.f, 9.f, 0.f, 17, 1 + EnforceIntervals);
-static MenuEntry_t ME_TOUCHSETUP_SENSITIVITY_TURN = MAKE_MENUENTRY("Turning:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_TOUCHSETUP_SENSITIVITY_TURN, RangeFloat);
-
-static MenuOption_t MEO_TOUCHSETUP_INVERT = MAKE_MENUOPTION(&MF_Redfont, &MEOS_NoYes, &droidinput.invertLook);
-static MenuEntry_t ME_TOUCHSETUP_INVERT = MAKE_MENUENTRY("Invert look:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_TOUCHSETUP_INVERT, Option);
-
-MAKE_MENU_TOP_ENTRYLINK("Sensitivity", MEF_CenterMenu, TOUCHSENS, MENU_TOUCHSENS);
-MAKE_MENU_TOP_ENTRYLINK("Button Setup", MEF_CenterMenu, TOUCHBUTTONS, MENU_TOUCHBUTTONS);
-
-static MenuEntry_t *MEL_TOUCHSETUP [] = {
-    &ME_TOUCHSENS,
-    &ME_TOUCHBUTTONS,
-};
-
-static MenuEntry_t *MEL_TOUCHSENS [] = {
-    &ME_TOUCHSETUP_SENSITIVITY_MOVE,
-    &ME_TOUCHSETUP_SENSITIVITY_STRAFE,
-    &ME_TOUCHSETUP_SENSITIVITY_LOOK,
-    &ME_TOUCHSETUP_SENSITIVITY_TURN,
-    &ME_Space2_Redfont,
-    &ME_TOUCHSETUP_INVERT,
-};
-#endif
 
 static MenuOption_t MEO_JOYSTICK_ENABLE = MAKE_MENUOPTION( &MF_Redfont, &MEOS_NoYes, &ud.setup.usejoystick );
 static MenuEntry_t ME_JOYSTICK_ENABLE = MAKE_MENUENTRY( "Use Controller:", &MF_Redfont, &MEF_BigOptionsRtSections, &MEO_JOYSTICK_ENABLE, Option );
@@ -1261,11 +1135,7 @@ static MenuEntry_t *MEL_RENDERERSETUP_POLYMER [] = {
 #endif
 #endif
 
-#ifdef EDUKE32_ANDROID_MENU
-static MenuRangeFloat_t MEO_COLCORR_GAMMA = MAKE_MENURANGE( &g_videoGamma, &MF_Bluefont, 1.f, MAX_GAMMA, 0.f, 39, DisplayTypeInteger );
-#else
 static MenuRangeFloat_t MEO_COLCORR_GAMMA = MAKE_MENURANGE( &g_videoGamma, &MF_Bluefont, MIN_GAMMA, MAX_GAMMA, 0.f, 51, DisplayTypePercent );
-#endif
 static MenuEntry_t ME_COLCORR_GAMMA = MAKE_MENUENTRY( "Brightness:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_COLCORR_GAMMA, RangeFloat );
 
 static MenuRangeFloat_t MEO_COLCORR_CONTRAST = MAKE_MENURANGE( &g_videoContrast, &MF_Bluefont, MIN_CONTRAST, MAX_CONTRAST, 0.f, 51, DisplayTypePercent );
@@ -1276,11 +1146,7 @@ static MenuEntry_t ME_COLCORR_SATURATION = MAKE_MENUENTRY( "Saturation:", &MF_Re
 
 static MenuLink_t MEO_COLCORR_RESET = { MENU_COLCORRRESETVERIFY, MA_None, };
 static MenuEntry_t ME_COLCORR_RESET = MAKE_MENUENTRY( "Reset To Defaults", &MF_Redfont, &MEF_BigOptionsRt, &MEO_COLCORR_RESET, Link );
-#ifdef EDUKE32_ANDROID_MENU
-#define MIN_VISIBILITY 1.f
-#else
 #define MIN_VISIBILITY 0.02f
-#endif
 #define MAX_VISIBILITY 2.f
 #ifndef EDUKE32_SIMPLE_MENU
 static MenuRangeFloat_t MEO_COLCORR_AMBIENT = MAKE_MENURANGE( &r_ambientlight, &MF_Bluefont, MIN_VISIBILITY, MAX_VISIBILITY, 0.f, 98, DisplayTypePercent);
@@ -1288,10 +1154,8 @@ static MenuEntry_t ME_COLCORR_AMBIENT = MAKE_MENUENTRY( "Visibility:", &MF_Redfo
 #endif
 static MenuEntry_t *MEL_COLCORR[] = {
     &ME_COLCORR_GAMMA,
-#ifndef EDUKE32_ANDROID_MENU
     &ME_COLCORR_CONTRAST,
     &ME_COLCORR_SATURATION,
-#endif
 #ifndef EDUKE32_SIMPLE_MENU
     &ME_COLCORR_AMBIENT,
 #endif
@@ -1300,9 +1164,6 @@ static MenuEntry_t *MEL_COLCORR[] = {
 };
 
 static MenuEntry_t *MEL_SCREENSETUP[] = {
-#ifdef EDUKE32_ANDROID_MENU
-    &ME_SCREENSETUP_STATUSBARONTOP,
-#endif
     &ME_SCREENSETUP_SCREENSIZE,
     &ME_SCREENSETUP_SBARSIZE,
 
@@ -1616,11 +1477,6 @@ static MenuMenu_t M_KEYBOARDSETUP = MAKE_MENUMENU( "Keyboard Setup", &MMF_Top_Op
 static MenuMenu_t M_CONTROLS = MAKE_MENUMENU( "Control Setup", &MMF_BigOptions, MEL_CONTROLS );
 static MenuMenu_t M_CHEATS = MAKE_MENUMENU( "Cheats", &MMF_SmallOptions, MEL_CHEATS );
 static MenuMenu_t M_MOUSESETUP = MAKE_MENUMENU( "Mouse Setup", &MMF_BigOptions, MEL_MOUSESETUP );
-#ifdef EDUKE32_ANDROID_MENU
-static MenuMenu_t M_TOUCHSETUP = MAKE_MENUMENU( "Touch Setup", &MMF_Top_Options, MEL_TOUCHSETUP );
-static MenuMenu_t M_TOUCHSENS = MAKE_MENUMENU( "Sensitivity", &MMF_BigOptions, MEL_TOUCHSENS);
-static MenuPanel_t M_TOUCHBUTTONS = { "Button Setup", MENU_TOUCHSETUP, MA_Return, MENU_TOUCHSETUP, MA_Advance, };
-#endif
 static MenuMenu_t M_JOYSTICKSETUP = MAKE_MENUMENU( "Controller Setup", &MMF_BigOptions, MEL_JOYSTICKSETUP );
 static MenuMenu_t M_JOYSTICKADV  = MAKE_MENUMENU( "Controller Setup", &MMF_BigOptions, MEL_JOYSTICKADV );
 static MenuMenu_t M_JOYSTICKBTNS = MAKE_MENUMENU( "Controller Buttons", &MMF_MouseJoySetupBtns, MEL_JOYSTICKBTNS );
@@ -1748,11 +1604,6 @@ static Menu_t Menus[] = {
     { &M_MOUSEBTNS, MENU_MOUSEBTNS, MENU_MOUSESETUP, MA_Return, Menu },
     { &M_JOYSTICKADV, MENU_JOYSTICKADV, MENU_JOYSTICKSETUP, MA_Return, Menu },
     { &M_JOYSTICKAXIS, MENU_JOYSTICKAXIS, MENU_JOYSTICKAXES, MA_Return, Menu },
-#ifdef EDUKE32_ANDROID_MENU
-    { &M_TOUCHSETUP, MENU_TOUCHSETUP, MENU_OPTIONS, MA_Return, Menu },
-    { &M_TOUCHSENS, MENU_TOUCHSENS, MENU_TOUCHSETUP, MA_Return, Menu },
-    { &M_TOUCHBUTTONS, MENU_TOUCHBUTTONS, MENU_TOUCHSETUP, MA_Return, Panel },
-#endif
     { &M_CONTROLS, MENU_CONTROLS, MENU_OPTIONS, MA_Return, Menu },
 #ifdef USE_OPENGL
     { &M_RENDERERSETUP_POLYMOST, MENU_POLYMOST, MENU_DISPLAYSETUP, MA_Return, Menu },
@@ -2745,12 +2596,10 @@ static void Menu_PreDrawBackground(MenuID_t cm, const vec2_t origin)
 static void Menu_DrawVerifyPrompt(int32_t x, int32_t y, const char * text, int numlines = 1)
 {
     mgametextcenter(x, y + (90<<16), text);
-#ifndef EDUKE32_ANDROID_MENU
     char const * inputs = CONTROL_LastSeenInput == LastSeenInput::Joystick
         ? "Press (A) to accept, (B) to return."
         : "(Y/N)";
     mgametextcenter(x, y + (90<<16) + MF_Bluefont.get_yline() * numlines, inputs);
-#endif
 }
 
 static const char *Menu_GetSkillName(int skill)
@@ -3009,16 +2858,6 @@ static void Menu_PreDraw(MenuID_t cm, MenuEntry_t *entry, const vec2_t origin)
             mgametextcenter(origin.x, origin.y + (180<<16), currentboardfilename);
         break;
     }
-
-#ifdef EDUKE32_ANDROID_MENU
-    case MENU_SKILL:
-    {
-        static const char *s[] = { "EASY - Few enemies, and lots of stuff.", "MEDIUM - Normal difficulty.", "HARD - For experienced players.", "EXPERTS - Lots of enemies, plus they respawn!" };
-        if (M_SKILL.currentEntry < ARRAY_SSIZE(s))
-            mgametextcenter(origin.x, origin.y + (168<<16), s[M_SKILL.currentEntry]);
-    }
-        break;
-#endif
 
     case MENU_SAVECLEANVERIFY:
         videoFadeToBlack(1);
@@ -4451,10 +4290,6 @@ static int32_t Menu_EntryOptionModify(MenuEntry_t *entry, int32_t newOption)
         if ((ps->gm&MODE_GAME))
             G_CloseDemoWrite();
     }
-#ifdef _WIN32
-    else if (entry == &ME_GAMESETUP_UPDATES)
-        ud.config.LastUpdateCheck = 0;
-#endif
     else if (entry == &ME_GAMESETUP_WEAPSWITCH_PICKUP)
     {
         ud.weaponswitch &= ~(1|4);
@@ -4733,13 +4568,9 @@ static int32_t Menu_EntryStringSubmit(/*MenuEntry_t *entry, */char *input)
         savebrief_t & sv = g_lastusersave = M_SAVE.currentEntry == 0 ? savebrief_t{input} : g_menusaves[M_SAVE.currentEntry-1].brief;
 
         // dirty hack... char 127 in last position indicates an auto-filled name
-#ifdef __ANDROID__
-        if (1)
-#else
         if (input[0] == 0 || (sv.name[MAXSAVEGAMENAME] == 127 &&
             strncmp(sv.name, input, MAXSAVEGAMENAME) == 0 &&
             save_xxh == XXH32((uint8_t *)sv.name, MAXSAVEGAMENAME, 0xDEADBEEF)))
-#endif
         {
             strncpy(sv.name, g_mapInfo[ud.volume_number * MAXLEVELS + ud.level_number].name, MAXSAVEGAMENAME);
             sv.name[MAXSAVEGAMENAME] = 127;
@@ -5508,10 +5339,6 @@ static void Menu_AboutToStartDisplaying(Menu_t * m)
 
 static void Menu_ChangingTo(Menu_t * m)
 {
-#ifdef __ANDROID__
-    if (m->menuID == MENU_TOUCHBUTTONS)
-        AndroidToggleButtonEditor();
-#endif
 
     switch (m->type)
     {
@@ -5560,9 +5387,7 @@ int Menu_Change(MenuID_t cm)
     Menu_AboutToStartDisplaying(m_currentMenu);
     Menu_ChangingTo(m_currentMenu);
 
-#if !defined EDUKE32_TOUCH_DEVICES
     m_menuchange_watchpoint = 1;
-#endif
 
     return 0;
 }
@@ -5680,9 +5505,7 @@ static inline int32_t Menu_UpdateScreenOK(MenuID_t cm)
 */
 
 int32_t m_mouselastactivity;
-#if !defined EDUKE32_TOUCH_DEVICES
 int32_t m_mousewake_watchpoint, m_menuchange_watchpoint;
-#endif
 int32_t m_mousecaught;
 static vec2_t m_prevmousepos, m_mousepos, m_mousedownpos;
 
@@ -5693,9 +5516,7 @@ void Menu_Open(uint8_t playerID)
     mouseReadAbs(&m_prevmousepos, &g_mouseAbs);
     m_mouselastactivity = -M_MOUSETIMEOUT;
 
-#if !defined EDUKE32_TOUCH_DEVICES
     m_mousewake_watchpoint = 0;
-#endif
 
     m_menustarttics = totalclock;
     m_logosoundcnt = 0;
@@ -6587,9 +6408,7 @@ static int32_t M_RunMenu_Menu(Menu_t *cm, MenuMenu_t *menu, MenuEntry_t *current
                                 Menu_RunInput_Menu_MovementVerify(menu);
                             }
 
-    #ifndef EDUKE32_TOUCH_DEVICES
                             if (!m_mousecaught && g_mouseClickState == MOUSE_RELEASED && !Menu_MouseOutsideBounds(&m_mousepos, mousex, mousey, mousewidth, h) && !Menu_MouseOutsideBounds(&m_mousedownpos, mousex, mousey, mousewidth, h))
-    #endif
                             {
                                 if (entry == currentry && object->editfield != NULL)
                                 {
@@ -6830,7 +6649,6 @@ static int32_t Menu_RunInput_MouseAdvance(void)
 
 static int32_t Menu_RunInput_MouseReturn_status;
 
-#if !defined EDUKE32_TOUCH_DEVICES
 static void Menu_Run_MouseReturn(Menu_t *cm, const vec2_t origin)
 {
     if (!MOUSEACTIVECONDITION)
@@ -6846,17 +6664,14 @@ static void Menu_Run_MouseReturn(Menu_t *cm, const vec2_t origin)
                   2 | 8 | 16 | RS_ALIGN_L, MOUSEALPHA, 0, xdim_from_320_16(origin.x + x_widescreen_left()), 0,
                   xdim_from_320_16(origin.x + x_widescreen_left() + (posx>>1)), ydim - 1);
 }
-#endif
 
 static int32_t Menu_RunInput_MouseReturn(void)
 {
-#if !defined EDUKE32_TOUCH_DEVICES
     if (!MOUSEACTIVECONDITION)
     {
         Menu_RunInput_MouseReturn_status = 0;
         return 0;
     }
-#endif
 
     if (g_currentMenu == MENU_MAIN)
         return 0;
@@ -6867,11 +6682,7 @@ static int32_t Menu_RunInput_MouseReturn(void)
 
     if (!Menu_MouseOutsideBounds(&m_mousepos, MouseReturnRegionX, 0, backbuttonbound.x, backbuttonbound.y))
     {
-#if !defined EDUKE32_TOUCH_DEVICES
         Menu_RunInput_MouseReturn_status = 1;
-#else
-        Menu_RunInput_MouseReturn_status = (g_mouseClickState == MOUSE_PRESSED || g_mouseClickState == MOUSE_HELD);
-#endif
 
         return !m_mousecaught && g_mouseClickState == MOUSE_RELEASED && !Menu_MouseOutsideBounds(&m_mousedownpos, MouseReturnRegionX, 0, backbuttonbound.x, backbuttonbound.y);
     }
@@ -7204,9 +7015,7 @@ static void Menu_Run(Menu_t *cm, const vec2_t origin)
         }
     }
 
-#if !defined EDUKE32_TOUCH_DEVICES
     Menu_Run_MouseReturn(cm, origin);
-#endif
 }
 
 /*
@@ -8497,10 +8306,8 @@ void M_DisplayMenus(void)
     if (Menu_UpdateScreenOK(g_currentMenu))
         G_UpdateScreenArea();
 
-#if !defined EDUKE32_TOUCH_DEVICES
     if (m_menuchange_watchpoint > 0)
         m_menuchange_watchpoint++;
-#endif
 
     if (totalclock < m_animation.start)
     {
@@ -8531,31 +8338,21 @@ void M_DisplayMenus(void)
     else
         Menu_Run(m_currentMenu, origin);
 
-#if !defined EDUKE32_TOUCH_DEVICES
     if (m_menuchange_watchpoint >= 3)
         m_menuchange_watchpoint = 0;
-#endif
 
-#if !defined EDUKE32_TOUCH_DEVICES
     if (tilesiz[CROSSHAIR].x > 0 && mousestatus)
-#else
-    if (mousestatus)
-#endif
     {
-#if !defined EDUKE32_TOUCH_DEVICES
         if (!MOUSEACTIVECONDITION)
             m_mousewake_watchpoint = 1;
-#endif
 
         if (MOUSEACTIVECONDITIONAL(mouseAdvanceClickState()) || m_mousepos.x != m_prevmousepos.x || m_mousepos.y != m_prevmousepos.y)
         {
             m_prevmousepos = m_mousepos;
             m_mouselastactivity = (int32_t) totalclock;
         }
-#if !defined EDUKE32_TOUCH_DEVICES
         else
             m_mousewake_watchpoint = 0;
-#endif
 
         m_mousecaught = 0;
     }
@@ -8563,12 +8360,9 @@ void M_DisplayMenus(void)
     {
         m_mouselastactivity = -M_MOUSETIMEOUT;
 
-#if !defined EDUKE32_TOUCH_DEVICES
         m_mousewake_watchpoint = 0;
-#endif
     }
 
-#ifndef EDUKE32_TOUCH_DEVICES
     // Display the mouse cursor, except on touch devices.
     if (MOUSEACTIVECONDITION)
     {
@@ -8588,7 +8382,6 @@ void M_DisplayMenus(void)
     }
     else
         g_mouseClickState = MOUSE_IDLE;
-#endif
 
     if ((g_player[myconnectindex].ps->gm&MODE_MENU) != MODE_MENU)
     {

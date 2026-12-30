@@ -62,9 +62,6 @@
     <ClCompile Include="..\..\source\audiolib\src\music.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\source\audiolib\src\music_external.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\source\audiolib\src\gmtimbre.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

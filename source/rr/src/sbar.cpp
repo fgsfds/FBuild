@@ -28,11 +28,7 @@ int32_t althud_flashing = 1;
 int32_t althud_numbertile = 2930;
 int32_t althud_numberpal = 0;
 
-#ifdef EDUKE32_TOUCH_DEVICES
-int32_t althud_shadows = 0;
-#else
 int32_t althud_shadows = 1;
-#endif
 
 static int32_t sbarx(int32_t x)
 {

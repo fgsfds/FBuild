@@ -7,7 +7,6 @@
 #include "build.h"
 #include "cache1d.h"
 #include "compat.h"
-#include "editor.h"
 #include "osd.h"
 #include "renderlayer.h"
 
@@ -18,12 +17,6 @@
 #include <winnt.h>
 
 #include <system_error>
-
-#ifdef BITNESS64
-# define EBACKTRACEDLL "ebacktrace1-64.dll"
-#else
-# define EBACKTRACEDLL "ebacktrace1.dll"
-#endif
 
 int32_t    win_boostpriority = 2;
 char       win_silentvideomodeswitch;
@@ -279,8 +272,6 @@ int windowsCheckAlreadyRunning(void)
 }
 
 
-typedef void (*dllSetString)(const char*);
-
 //
 // win_open(), win_init(), win_setvideomode(), win_close() -- shared code
 //
@@ -294,21 +285,6 @@ int windowsPreInit(void)
 
     windowsGetSystemKeyboardLayout();
     windowsGetSystemKeyboardLayoutName();
-
-#ifdef DEBUGGINGAIDS
-    HMODULE ebacktrace = LoadLibraryA(EBACKTRACEDLL);
-    if (ebacktrace)
-    {
-        dllSetString SetTechnicalName = (dllSetString)(void(*))GetProcAddress(ebacktrace, "SetTechnicalName");
-        dllSetString SetProperName = (dllSetString)(void(*))GetProcAddress(ebacktrace, "SetProperName");
-
-        if (SetTechnicalName)
-            SetTechnicalName(AppTechnicalName);
-
-        if (SetProperName)
-            SetProperName(AppProperName);
-    }
-#endif
 
     g_singleInstanceSemaphore = CreateSemaphore(NULL, 1,1, WindowClass);
 
@@ -702,28 +678,25 @@ void windowsHandleFocusChange(int const appactive)
         {
             SetPriorityClass(hProcess, win_boostpriority == 2 ? HIGH_PRIORITY_CLASS : ABOVE_NORMAL_PRIORITY_CLASS);
 
-            if (!editorIsInitialized())
+            if (!SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL))
+                LOG_F(ERROR, "Error setting thread priority: %s.", windowsGetErrorMessage(GetLastError()));
+
+            if (hAVRT)
             {
-                if (!SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL))
-                    LOG_F(ERROR, "Error setting thread priority: %s.", windowsGetErrorMessage(GetLastError()));
-
-                if (hAVRT)
+                if (hMMTHREAD || (hMMTHREAD = avrt_AvSetMmThreadCharacteristics(TEXT("Games"), &index)))
                 {
-                    if (hMMTHREAD || (hMMTHREAD = avrt_AvSetMmThreadCharacteristics(TEXT("Games"), &index)))
-                    {
-                        DLOG_IF_F(INFO, !win_silentfocuschange, "Successfully set AVRT thread characteristics with index %d.", (int)index);
+                    DLOG_IF_F(INFO, !win_silentfocuschange, "Successfully set AVRT thread characteristics with index %d.", (int)index);
 
-                        if (!avrt_AvSetMmThreadPriority(hMMTHREAD, AVRT_PRIORITY_CRITICAL))
-                        {
-                            auto err = GetLastError();
-                            LOG_F(ERROR, "Error setting AVRT thread priority: error %ld: %s.", err, windowsGetErrorMessage(err));
-                        }
-                    }
-                    else
+                    if (!avrt_AvSetMmThreadPriority(hMMTHREAD, AVRT_PRIORITY_CRITICAL))
                     {
                         auto err = GetLastError();
-                        LOG_F(ERROR, "Error setting AVRT thread characteristics with index %ld: error %ld: %s.", index, err, windowsGetErrorMessage(err));
+                        LOG_F(ERROR, "Error setting AVRT thread priority: error %ld: %s.", err, windowsGetErrorMessage(err));
                     }
+                }
+                else
+                {
+                    auto err = GetLastError();
+                    LOG_F(ERROR, "Error setting AVRT thread characteristics with index %ld: error %ld: %s.", index, err, windowsGetErrorMessage(err));
                 }
             }
         }
@@ -738,7 +711,7 @@ void windowsHandleFocusChange(int const appactive)
     {
         if (win_boostpriority)
         {
-            if (!SetPriorityClass(hProcess, (win_boostpriority == 2 || !editorIsInitialized()) ? BELOW_NORMAL_PRIORITY_CLASS: IDLE_PRIORITY_CLASS))
+            if (!SetPriorityClass(hProcess, BELOW_NORMAL_PRIORITY_CLASS))
                 LOG_F(ERROR, "Error setting thread priority: %s.", windowsGetErrorMessage(GetLastError()));
 
             if (hAVRT && hMMTHREAD)

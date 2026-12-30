@@ -55,7 +55,6 @@ enum rendmode_t {
 
 #define MAXVOXMIPS 5
 
-#if !defined GEKKO && !defined __OPENDINGUX__
 # define MAXSECTORS MAXSECTORSV8
 # define MAXWALLS MAXWALLSV8
 # define MAXSPRITES MAXSPRITESV8
@@ -68,24 +67,6 @@ enum rendmode_t {
 // additional space beyond wall, in walltypes:
 # define M32_FIXME_WALLS 512
 # define M32_FIXME_SECTORS 2
-#else
-# define MAXSECTORS MAXSECTORSV7
-# define MAXWALLS MAXWALLSV7
-# define MAXSPRITES MAXSPRITESV7
-
-#ifdef GEKKO
-#  define MAXXDIM 860
-#  define MAXYDIM 490
-# else
-#  define MAXXDIM 320
-#  define MAXYDIM 200
-# endif
-
-# define MINXDIM MAXXDIM
-# define MINYDIM MAXYDIM
-# define M32_FIXME_WALLS 0
-# define M32_FIXME_SECTORS 0
-#endif
 
 //define NEW_MAP_FORMAT
 
@@ -767,11 +748,7 @@ EXTERN intptr_t *ylookup;
 EXTERN int32_t rotatesprite_y_offset;
 EXTERN int32_t rotatesprite_yxaspect;
 
-#ifndef GEKKO
 #define MAXVALIDMODES 256
-#else
-#define MAXVALIDMODES 16
-#endif
 EXTERN int32_t validmodecnt;
 struct validmode_t {
     int32_t xdim,ydim;
@@ -1029,7 +1006,7 @@ EXTERN char editwall[bitmap_size(MAXWALLS)];
 
 extern uint8_t vgapal16[4*256];
 
-extern uint32_t drawlinepat;
+extern int16_t editstatus;
 
 extern void faketimerhandler(void);
 
@@ -1274,9 +1251,6 @@ void   videoSetViewableArea(int32_t x1, int32_t y1, int32_t x2, int32_t y2);
 void   renderSetAspect(int32_t daxrange, int32_t daaspect);
 void   renderFlushPerms(void);
 
-void plotlines2d(const int32_t *xx, const int32_t *yy, int32_t numpoints, int col) ATTRIBUTE((nonnull(1,2)));
-
-void   plotpixel(int32_t x, int32_t y, char col);
 void   renderSetTarget(int16_t tilenume, int32_t xsiz, int32_t ysiz);
 void   renderRestoreTarget(void);
 void   renderPrepareMirror(int32_t dax, int32_t day, int32_t daz, fix16_t daang, fix16_t dahoriz, int16_t dawall,
@@ -1298,7 +1272,6 @@ void   rotatesprite_(int32_t sx, int32_t sy, int32_t z, int16_t a, int16_t picnu
                      int8_t dashade, char dapalnum, int32_t dastat, uint8_t daalpha, uint8_t dablend,
                      int32_t cx1, int32_t cy1, int32_t cx2, int32_t cy2);
 void   renderDrawLine(int32_t x1, int32_t y1, int32_t x2, int32_t y2, char col);
-void   drawlinergb(int32_t x1, int32_t y1, int32_t x2, int32_t y2, palette_t p);
 int32_t    printext16(int32_t xpos, int32_t ypos, int16_t col, int16_t backcol,
                       const char *name, char fontsize) ATTRIBUTE((nonnull(5)));
 void   printext256(int32_t xpos, int32_t ypos, int16_t col, int16_t backcol,
@@ -1537,14 +1510,6 @@ int32_t wallvisible(int32_t const x, int32_t const y, int16_t const wallnum);
 //void   qsetmode640350(void);
 //void   qsetmode640480(void);
 void videoSet2dMode(char davidoption, int32_t daupscaledxdim, int32_t daupscaledydim, int32_t daupscalefactor = 1);
-void   clear2dscreen(void);
-void   editorDraw2dGrid(int32_t posxe, int32_t posye, int32_t posze, int16_t cursectnum,
-                  int16_t ange, int32_t zoome, int16_t gride);
-void   editorDraw2dScreen(const vec3_t *pos, int16_t cursectnum,
-                    int16_t ange, int32_t zoome, int16_t gride) ATTRIBUTE((nonnull(1)));
-int32_t   editorDraw2dLine(int32_t x1, int32_t y1, int32_t x2, int32_t y2, int col);
-void   editorDraw2dCircle(int32_t x1, int32_t y1, int32_t r, int32_t eccen, char col);
-
 int32_t   videoSetRenderMode(int32_t renderer);
 
 #ifdef USE_OPENGL
