@@ -76,6 +76,73 @@ The separate Publish workflow uses the Windows artifact after a successful maste
 
 Run game instances in the background without changing desktop focus. Isolate configs, saves, logs and game data from the user's live installation. Check launchers, saves, audio and menus separately from simulation tests.
 
+## Local demo regression tests
+
+Use [tests/demos](tests/demos/README.md) from the repo root. **Run and validate demos locally in FBuild fast-forward mode only.** Treat the saved DOS expectations as verified and authoritative. Skip DOS playback, including for failures. When specifically asked to author and verify new demos in DOS, establish their references there before their first FBuild run. Keep the suite out of GitHub Actions, ordinary builds and publication. The runner records differences and continues through the remaining cases.
+
+| Game | Inputs and coverage | Checks |
+| --- | --- | ---: |
+| Duke Nukem 3D (`duke`) | Weapons, co-op, force fields on the last wall, level transitions, all four boss deaths, missing-map demo suppression and six reported Atomic demos | 297 |
+| NAM (`nam`) | M16, sniper timing, airstrike trajectory, claymores, Huey flight, officer and exit triggers and 34 installed levels | 287 |
+| WWII GI (`ww2gi`) | Thompson, Colt impacts and CON burst override, TNT, vehicles, prisoners and officers and 30 installed levels | 282 |
+| Duke Caribbean (`vaca`) | Island enemies, beach ball and closing door, all 12 maps and one distinct retail recording | 277 |
+| Duke Nuclear Winter (`nwinter`) | Elves, snow, Santa, inactive enemies, E2L7 scenery, all eight maps and three retail recordings | 299 |
+| Redneck Rampage (`rr`) | Weapons, animals, both boss finales, locks, timed exits, Route 66, music and silent attract mode | 247 |
+| Rides Again (`ra`) | Redneck mechanics, moving rocks, El Peso, Mama’s finale, boats, motorcycles and cheat mounts | 300 |
+| PowerSlave (`ps`) | VCR packet contents and timing, starting equipment, traps, exits, Power Key pickup and rerecorded turns | 189 |
+| Blood (`blood`) | 144 original slots with two DOS-compatible corrections, 13 action and aiming checks, 20 playlists, 63 batches, selection and recorder checks | 256 |
+| Witchaven I and II (`wh1`, `wh2`), TekWar (`tw`) | DOS keyboard replays for idle, wall collision, jump, crouch and opening map movement at three fixed cycle settings | 15 each |
+
+Across the nine native-demo games, **2,434 checks** cover 2,355 DOS-backed playbacks, 16 recorder tests and 63 FBuild controls. The 45 scripted DOS profiles bring the offline total to **2,479**. The scripted profiles use Steam Original Witchaven 1.1a and II 2.0c and TekWar 1.1. They have no FBuild playback yet. Use the offline audit to check their fixtures. Exclude these 45 profiles from the FBuild total.
+
+### From a clean checkout
+
+All demo tests live under `tests/demos/`. Read the loose recordings in [Blood](tests/demos/fixtures/blood/), [Rednukem and PowerSlave](tests/demos/fixtures/cases/), [reported cases](tests/demos/fixtures/reported/) and [sequences](tests/demos/fixtures/sequences/). [Witchaven and TekWar](tests/demos/fixtures/scripted/) use keyboard plans and test rooms. The [DOS expectations](tests/demos/expected/), [scenario generators](tests/demos/scenarios/) and [emulator source](tests/demos/vendor/) are part of the checkout.
+
+Use 64-bit Python 3.12 or newer on Windows or Linux. These commands need no game data. The audit compares the fixtures with their generators and DOS reference metadata. It does not run game logic.
+
+```sh
+python -m unittest discover -s tests/demos
+python tests/demos/run.py audit
+python tests/demos/run.py --list --games rr ra --match 'dive|door|boat'
+```
+
+### FBuild playback
+
+Use the [local setup](tests/demos/README.md#local-setup) for Windows x64. Read licensed game files only from `tests/demos/local/<game-id>/`. Keep that directory and `tests/demos/_work/` out of Git. The runner uses a private desktop, disposable profiles and copies of the game data to protect focus and saves.
+
+```powershell
+python tests/demos/build.py ports
+python tests/demos/run.py --jobs 4
+python tests/demos/run.py --games rr ra --match 'dive|door|boat'
+python tests/demos/run.py --games nam ww2gi vaca nwinter --jobs 4
+python tests/demos/run.py --issues 425 508 678 964 965 986
+python tests/demos/run.py --issues 372 711 1018
+python tests/demos/run.py --sets controls recording
+```
+
+- The [four additional Rednukem suites](tests/demos/README.md#nam-wwii-gi-and-duke-expansions) include 1,016 room tests, 84 stock maps and five longer stock routes. Use `--match '/custom/(campaign|deathmatch|route)-'` to select these cases. The eleven `route-` cases across eight games include a complete run of Nuclear Winter E2L1. The two `spawn-e2l5` runs compare fire animation, ammunition and enemy activation in Redneck Rampage with and without monsters. Keep the two Duke expansions in their own folders and their shared Atomic data in `tests/demos/local/duke/`. Keep installed maps and original retail recordings out of Git.
+- Use `--games duke --sets reported` for the six Duke recordings. `--issues 425 678 986` also includes PowerSlave's installed demo. Keep the two #678 maps in their separate folders. See [reported playback regressions](tests/demos/README.md#reported-playback-regressions) for DOS lengths and the original failure points.
+- Use `--issues` to select all checks tied to a report, including the retail PowerSlave demo. The [issue coverage notes](tests/demos/README.md#additional-local-recording-checks) distinguish original inputs, derived controls and recording tests. Keep #678's maps isolated. The #964 DOS control covers only the complete input prefix and cannot verify the original two kills.
+- Read [what the tests check](tests/demos/README.md#what-the-tests-check) before changing the assertions. Check colored switches in solo, co-op and deathmatch. Check DMO settings and both players’ commands at the 2,520-input refill. A one-player recording also crosses the second refill. Check the actual exit, destination and subsequent spawn separately from reaching the last input. For Blood, compare the queued commands, the player profile at each segment start, and the pre-update weapon, ammunition and targeting data. For PowerSlave, check every packet including zero-step records and multi-step turns.
+- The Rides Again #372 slot-zero demos reproduce a DOS duplication bug. Retain both original DOS results. For FBuild, require the healthy slot-one trace with the same commands and the two starting sprites reversed. A second parked vehicle is a failure.
+- The [FBuild controls](tests/demos/README.md#fbuild-playback-controls) include pause and rewind, native EDM round trips at 59, 60 and 2,537 ticks with and without compression, seeds and snapshots, map transitions, startup, music and vehicle cheats. The long EDM seeks back to the latest snapshot and then to the initial state. Use `--keep` to retain the second pass as well as the first.
+- Build only the `ports` observer for validation. Rebuild it after editing game or engine sources. The instrumented build uses a private copy of the checkout and records its source fingerprint. The recording tests use the private build to check output files. They never send keystrokes to the desktop.
+- The default command and `run.py ports --fast` both run FBuild in fast-forward. Use the same mode for targeted checks, controls and reruns. Never start an emulator or retry at normal speed when validating demos.
+- The three Redneck Rampage E2L5 checks replay DOS display times in fast-forward. Preserve the real renderer and the full state comparison. The frame schedule contains no visibility flags or random values.
+- Read `results.csv` and `summary.json` in `tests/demos/_work/reports/`. Record the revision, local edits, case ID, status and available evidence. Separate length, input scheduling, RNG, other state, aborted playback and setup failures. Compare against the stored DOS reference. Never update expectations from FBuild output.
+- Blood samples before each input. The other eight games sample after each simulation step. A one-tick-short demo counts as a length difference only if the entire shared prefix matches.
+- Use `--keep` for a small selection to inspect an individual result. The inspector uses a previously saved DOS trace when available and always leaves the reference untouched.
+
+```powershell
+python tests/demos/run.py --match '^duke/custom/lean-right$' --keep
+python tests/demos/inspect_demo.py duke/custom/lean-right
+```
+
+### Recorded fast-forward results
+
+Before the demo fixes, the Windows x64 `LTO=0` build recorded 350 matches, 670 length-only differences, 51 other state differences, nine RNG-only differences, 26 aborted playbacks and three recorder assertion failures across 1,109 checks. This historical run covered Duke, Redneck Rampage, Rides Again, PowerSlave and Blood. It includes repeat playbacks in sequences and batches. Compare current runs with the saved DOS data.
+
 ## Repository hygiene
 
 - In this checkout `origin` is `fgsfds/FBuild` and `upstream` is `NBlood/NBlood`. Local `master` tracks `upstream/master`. Inspect `git branch -vv` and `git remote -v` before synchronizing. Explicitly target the fork when a push is requested.

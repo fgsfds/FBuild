@@ -55,6 +55,10 @@ Download the [Windows x64 release](https://github.com/fgsfds/FBuild/releases/lat
 - Windows x64 and Linux builds cover NBlood, Rednukem, PCExhumed and the experimental Witchaven and TekWar ports. Releases include the three Windows x64 ports listed above.
 - The standalone EDuke32, VoidSW and KenBuild programs and bundled editors have been removed. Steam game discovery still works without Steamworks.
 
+## Demo tests
+
+The [local demo suite](tests/demos/README.md) compares fast-forward playback with verified DOS recordings and checks native demo recording. It includes a data-free audit. Live playback uses your own game data.
+
 ## Credits and licenses
 
 See the [original contributors](AUTHORS.md), [Build license](package/common/buildlic.txt) and [GNU GPL v2](package/common/gpl-2.0.txt).
