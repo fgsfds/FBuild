@@ -54,6 +54,7 @@ These notes cover changes since the upstream base `af094bfa6`. Use `git log --on
 - Check both Redneck games after changing shared legacy playback. Cover friendly fire, projectile speeds, pickups and knockback. In Rides Again, check vehicles on land and water, including the random draws for pitch and debris. In the classic 1996 renderer, let the drawn sky strips determine whether Redneck thunder can advance the random stream. Test all three E2L5 routes.
 - Blood's native recorder must reserve an unused filename, preserve existing demos and store each input in 17 bytes. Check #508 and #964 separately from DOS playback. The damaged #964 attachment cannot recover its missing inputs.
 - Use vanilla mode for Blood DOS playback. Preserve the requested aim setting, the order of enemy decisions after losing a target and the vanilla collision behavior in crowded scenes. Keep non-vanilla gameplay unchanged.
+- In PCExhumed, preserve accumulated turns until the next game tick. The #965 recorder check covers turns between updates and verifies the recorded headings.
 
 ## Build and smoke test
 

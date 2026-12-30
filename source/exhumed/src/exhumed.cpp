@@ -1459,8 +1459,9 @@ EDUKE32_STATIC_ASSERT(sizeof(demo_input) == 36);
 
 void WritePlaybackInputs()
 {
-    demo_input output;
-    output.moveframes = B_LITTLE32(moveframes);
+    demo_input output = {};
+    // The recorder writes once per GameMove, even when catching up.
+    output.moveframes = B_LITTLE32(1);
     output.xVel = B_LITTLE32(sPlayerInput[nLocalPlayer].xVel);
     output.yVel = B_LITTLE32(sPlayerInput[nLocalPlayer].yVel);
     output.nAngle  = B_LITTLE16(fix16_to_int(sPlayerInput[nLocalPlayer].nAngle >> 2));
@@ -1471,7 +1472,7 @@ void WritePlaybackInputs()
     output.h = B_LITTLE32(sPlayerInput[nLocalPlayer].h);
     output.i = sPlayerInput[nLocalPlayer].i;
 
-    if (!fwrite(&output, 1, sizeof(output), vcrfpwrite))
+    if (fwrite(&output, sizeof(output), 1, vcrfpwrite) != 1)
     {
         fclose(vcrfpwrite);
         vcrfpwrite = NULL;
@@ -1488,7 +1489,7 @@ uint8_t ReadPlaybackInputs()
         moveframes = B_LITTLE32(input.moveframes);
         sPlayerInput[nLocalPlayer].xVel = B_LITTLE32(input.xVel);
         sPlayerInput[nLocalPlayer].yVel = B_LITTLE32(input.yVel);
-        sPlayerInput[nLocalPlayer].nAngle = fix16_from_int(B_LITTLE16(input.nAngle) << 2);
+        sPlayerInput[nLocalPlayer].nAngle = fix16_from_int(B_LITTLE16(input.nAngle) * 4);
         sPlayerInput[nLocalPlayer].buttons = B_LITTLE16(input.buttons);
         sPlayerInput[nLocalPlayer].nTarget = B_LITTLE16(input.nTarget);
         sPlayerInput[nLocalPlayer].horizon = fix16_from_int(input.horizon);
@@ -2590,29 +2591,25 @@ LOOP3:
                     goto MENU;
                 }
             }
-            else if (bRecord || moveframes)
+            else if (moveframes)
             {
                 GetLocalInput();
 
                 sPlayerInput[nLocalPlayer].xVel = lPlayerXVel;
                 sPlayerInput[nLocalPlayer].yVel = lPlayerYVel;
                 sPlayerInput[nLocalPlayer].buttons = lLocalButtons | lLocalCodes;
-                sPlayerInput[nLocalPlayer].nAngle = nPlayerDAng;
+                // VCR turns are in units of four Build angles. Simulate only
+                // the recorded turn and carry smaller mouse deltas forward.
+                fix16_t const turn = (nPlayerDAng / F16(4)) * F16(4);
+                sPlayerInput[nLocalPlayer].nAngle = turn;
                 sPlayerInput[nLocalPlayer].nTarget = besttarget;
-                sPlayerInput[nLocalPlayer].horizon = nVertPan[nLocalPlayer];
+                sPlayerInput[nLocalPlayer].horizon = fix16_from_int(fix16_to_int(nVertPan[nLocalPlayer]));
 
                 Ra[nLocalPlayer].nTarget = besttarget;
 
                 lLocalCodes = 0;
-                nPlayerDAng = 0; 
+                nPlayerDAng -= turn;
             }
-
-            // loc_11F72:
-            /*
-            if (bRecord && !bInDemo) {
-                WritePlaybackInputs();
-            }
-            */
 
             if (nNetPlayerCount)
             {
@@ -2639,7 +2636,6 @@ LOOP3:
             tclocks += moveframes * 4;
             while (moveframes && levelnew < 0)
             {
-                // TEMP - try this here...
                 if (bRecord && !bInDemo) {
                     WritePlaybackInputs();
                 }
