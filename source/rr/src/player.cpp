@@ -559,6 +559,14 @@ static int Proj_CheckBlood(vec3_t const *const srcVect, hitdata_t const *const h
     return 0;
 }
 
+static int Proj_WallDecalAngle(uwalltype const *hitWall)
+{
+    // DOS stored the unwrapped wall normal for both bullet holes and blood.
+    auto const &end = wall[hitWall->point2];
+    int const angle = getangle(hitWall->x - end.x, hitWall->y - end.y) + 512;
+    return Demo_IsLegacyDuke() ? angle : (angle & 2047);
+}
+
 int A_Shoot(int const spriteNum, int projecTile)
 {
     Bassert(projecTile >= 0);
@@ -676,8 +684,7 @@ growspark_rr:
                     {
                         int const spawnedSprite = A_Spawn(spriteNum, projecTile);
                         sprite[spawnedSprite].xvel = -12;
-                        sprite[spawnedSprite].ang
-                        = (getangle(hitwal->x - wall[hitwal->point2].x, hitwal->y - wall[hitwal->point2].y) + 512) & 2047;
+                        sprite[spawnedSprite].ang = Proj_WallDecalAngle(hitwal);
                         sprite[spawnedSprite].xyz = hitData.xyz;
                         sprite[spawnedSprite].cstat |= (krand2() & 4);
                         if (REALITY)
@@ -738,7 +745,9 @@ growspark_rr:
                         }
                     }
                 }
-                else if(playerNum >= 0 && hitData.z > 0 && sector[hitData.sect].lotag == 1)
+                // DOS checks the kick direction, independent of the water surface height.
+                else if (playerNum >= 0 && sector[hitData.sect].lotag == ST_1_ABOVE_WATER
+                         && (Demo_IsLegacyDuke() ? Zvel : hitData.z) > 0)
                 {
                     int splashSprite = A_Spawn(pPlayer->i, WATERSPLASH2);
                     sprite[splashSprite].x = hitData.x;
@@ -927,8 +936,7 @@ growspark_rr:
                         decalSprite = A_Spawn(spawnedSprite, BULLETHOLE);
 
                         sprite[decalSprite].xvel = REALITY ? 0 : -1;
-                        sprite[decalSprite].ang
-                        = (getangle(hitWall->x - wall[hitWall->point2].x, hitWall->y - wall[hitWall->point2].y) + 512) & 2047;
+                        sprite[decalSprite].ang = Proj_WallDecalAngle(hitWall);
                         if (REALITY)
                         {
                             sprite[decalSprite].ang = (sprite[decalSprite].ang + 1024) & 2047;
@@ -1320,9 +1328,15 @@ growspark_rr:
                         startPos.z += 24<<8;
                 }
 
-                Zvel = tabledivide32_noinline((g_player[otherSprite].ps->opos.z - startPos.z) * vel,
-                    REALITY ? safeFindDistance2D(sprite[g_player[otherSprite].ps->i].x - pSprite->x, sprite[g_player[otherSprite].ps->i].y - pSprite->y)
-                            : safeldist(g_player[otherSprite].ps->i, pSprite));
+                int const target = g_player[otherSprite].ps->i;
+                int distance = REALITY ? safeFindDistance2D(sprite[target].x - pSprite->x, sprite[target].y - pSprite->y)
+                                       : safeldist(target, pSprite);
+
+                // DOS shoot() used a signed short for enemy RPG and freeze blast ranges.
+                if (Demo_IsLegacyDuke())
+                    distance = (int16_t)distance;
+
+                Zvel = tabledivide32_noinline((g_player[otherSprite].ps->opos.z - startPos.z) * vel, distance ? distance : 1);
 
                 if (A_CheckEnemySprite(pSprite) && (AC_MOVFLAGS(pSprite, &actor[spriteNum]) & face_player_smart))
                     shootAng = pSprite->ang + (krand2() & 31) - 16;
@@ -8316,14 +8330,20 @@ check_enemy_sprite:
         return;
     }
 
-    pPlayer->rotscrnang -= (pPlayer->rotscrnang >> 1);
+    bool const legacyDuke = Demo_IsLegacyDuke();
+    if (legacyDuke)
+        pPlayer->rotscrnang -= pPlayer->rotscrnang / 2 + ksgn(pPlayer->rotscrnang);
+    else
+    {
+        pPlayer->rotscrnang -= (pPlayer->rotscrnang >> 1);
 
-    if (pPlayer->rotscrnang && !(pPlayer->rotscrnang >> 1))
-        pPlayer->rotscrnang -= ksgn(pPlayer->rotscrnang);
+        if (pPlayer->rotscrnang && !(pPlayer->rotscrnang >> 1))
+            pPlayer->rotscrnang -= ksgn(pPlayer->rotscrnang);
+    }
 
+    // DOS leaves the last 1-3 units of right lean in the recorded view.
     pPlayer->look_ang -= (pPlayer->look_ang >> 2);
-
-    if (pPlayer->look_ang && !(pPlayer->look_ang >> 2))
+    if (!legacyDuke && pPlayer->look_ang && !(pPlayer->look_ang >> 2))
         pPlayer->look_ang -= ksgn(pPlayer->look_ang);
 
     if (TEST_SYNC_KEY(playerBits, SK_LOOK_LEFT) && (!RRRA || !pPlayer->on_motorcycle))

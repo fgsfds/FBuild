@@ -46,6 +46,12 @@ These notes cover changes since the upstream base `af094bfa6`. Use `git log --on
 - Rednukem hides multiplayer-only episodes in single player and restores the loaded map's best time. Check Billy Ray's fullbright firing frames and texture preload progress. Rides Again fixes cover difficulty names in saves and vehicle duplication when mounting sprite index zero.
 - Witchaven's final boss must drop the exit pentagram on difficulty four. Shared display timing falls back to 60 Hz when SDL reports an unknown refresh rate.
 
+### Demo compatibility
+
+- Duke Atomic playback processes the last complete input, including after rewind. Keep projectiles, blast damage, lean, underwater kicks and respawn positions in sync. Run all six reported recordings for #678 and #986.
+- Multiplayer switches disabled by a DOS demo have zero flags in solo and cooperative play. Check Duke E4L8 and all three switch modes. Deathmatch keeps the switches active.
+- Rednukem writes version 1.8 only for EDM recordings with periodic snapshots. A snapshot needs one change bit for every saved field. Keep reading 1.7 recordings from their initial state and inputs. Savegames and input-only recordings stay at 1.7. Check the first snapshot, both rewind paths and the final wall update in both force-field cases. Reserve the all-ones index for the end marker at both index widths.
+
 ## Build and smoke test
 
 Use [GNUmakefile](GNUmakefile), [Common.mak](Common.mak) and the [CI matrix](.github/workflows/build.yml) as the source of truth. Run from the repo root. For Windows x64 use MSYS2 MINGW64 with GNU make and the x86_64 GCC toolchain.

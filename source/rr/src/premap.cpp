@@ -795,9 +795,6 @@ void P_ResetPlayer(int playerNum)
 {
     DukePlayer_t *const pPlayer = g_player[playerNum].ps;
     spritetype *const   pSprite = &sprite[pPlayer->i];
-    vec3_t              tmpvect = pPlayer->pos;
-
-    tmpvect.z += PHEIGHT;
 
     P_RandomSpawnPoint(playerNum);
 
@@ -807,7 +804,9 @@ void P_ResetPlayer(int playerNum)
     *(vec3_t *)pSprite     = pPlayer->pos;
 
     updatesector(pPlayer->pos.x, pPlayer->pos.y, &pPlayer->cursectnum);
-    setsprite(pPlayer->i, &tmpvect);
+    vec3_t spawnPos = pPlayer->pos;
+    spawnPos.z += PHEIGHT;
+    setsprite(pPlayer->i, &spawnPos);
 
     pSprite->cstat    = 257;
     pSprite->shade    = -12;
@@ -2170,7 +2169,18 @@ static void resetpspritevars(char gameMode)
 
                 s->yvel = j;
 
-                if (!g_player[j].pcolor && (g_netServer || ud.multimode > 1) && !(g_gametypeFlags[ud.coop] & GAMETYPE_TDM))
+                if (Demo_IsLegacyDuke())
+                {
+                    // Use the map palette or the DOS spawn order, independent of the local player's color.
+                    if (s->pal == 0)
+                    {
+                        s->pal = g_whichPalForPlayer++;
+                        if (g_whichPalForPlayer >= 17)
+                            g_whichPalForPlayer = 9;
+                    }
+                    g_player[j].ps->palookup = s->pal;
+                }
+                else if (!g_player[j].pcolor && (g_netServer || ud.multimode > 1) && !(g_gametypeFlags[ud.coop] & GAMETYPE_TDM))
                 {
                     if (s->pal == 0)
                     {

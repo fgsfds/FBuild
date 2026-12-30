@@ -23,6 +23,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #define actors_c_
 
 #include "duke3d.h"
+#include "demo.h"
 
 #if KRANDDEBUG
 # define ACTOR_STATIC
@@ -106,6 +107,8 @@ void A_RadiusDamage(int spriteNum, int blastRadius, int dmg1, int dmg2, int dmg3
 {
     uspritetype const *const pSprite = (uspritetype *)&sprite[spriteNum];
 
+    bool const legacyDuke = Demo_IsLegacyDuke();
+    int16_t damageSector = -1;
     int32_t sectorCount = 0;
     int32_t numSectors = 1;
     int16_t sectorList[64] = { pSprite->sectnum };
@@ -157,14 +160,22 @@ void A_RadiusDamage(int spriteNum, int blastRadius, int dmg1, int dmg2, int dmg3
                 }
             }
 
-            int16_t damageSector = (nextSector >= 0) ? wall[wall[w].nextwall].nextsector : sectorofwall(w);
+            // DOS reuses the last visibility sector. Starting from each wall instead
+            // can put the blast behind a mirror in overlapping sectors.
+            if (!legacyDuke)
+                damageSector = (nextSector >= 0) ? wall[wall[w].nextwall].nextsector : sectorofwall(w);
+
             vec3_t const vect    = { (((pWall->x + wall[pWall->point2].x) >> 1) + pSprite->x) >> 1,
                                      (((pWall->y + wall[pWall->point2].y) >> 1) + pSprite->y) >> 1, pSprite->z };
 
             updatesector(vect.x, vect.y, &damageSector);
 
             if (damageSector >= 0 && cansee(vect.x, vect.y, pSprite->z, damageSector, pSprite->x, pSprite->y, pSprite->z, pSprite->sectnum))
-                A_DamageWall(spriteNum, w, &vect, pSprite->picnum);
+            {
+                // DOS checks visibility halfway to the wall, then breaks glass at the wall's first vertex.
+                vec3_t const wallPos = { pWall->x, pWall->y, pSprite->z };
+                A_DamageWall(spriteNum, w, legacyDuke ? &wallPos : &vect, pSprite->picnum);
+            }
         }
     }
     while (sectorCount < numSectors);
@@ -444,6 +455,9 @@ int32_t A_MoveSprite(int32_t spriteNum, vec3_t const * const change, uint32_t cl
             pSprite->ang += 768;
     }
 
+    // DOS keeps the sprite in its old sector when clipmove returns -1, but
+    // still uses the raw result in the hit code if vertical movement fails.
+    int const hitSector = (newSectnum < 0 && !Demo_IsLegacyDuke()) ? pSprite->sectnum : newSectnum;
     if (newSectnum == -1)
     {
         newSectnum = pSprite->sectnum;
@@ -486,7 +500,7 @@ int32_t A_MoveSprite(int32_t spriteNum, vec3_t const * const change, uint32_t cl
 #endif
     }
     else if (returnValue == 0)
-        returnValue = 16384+newSectnum;
+        returnValue = 16384 + hitSector;
 
     return returnValue;
 }
@@ -569,8 +583,19 @@ void A_SpawnMultiple(int spriteNum, int tileNum, int spawnCnt)
     }
 }
 
-void A_DoGuts(int spriteNum, int tileNum, int spawnCnt)
+// A_InsertSprite inherits the owner's height limits. DOS used the player's
+// sprite for debris, which affects conveyor movement and sprite reuse.
+static int A_GutsOwner(int spriteNum, int playerNum)
 {
+    if (!Demo_IsLegacyDuke())
+        return spriteNum;
+
+    return g_player[playerNum < 0 ? myconnectindex : playerNum].ps->i;
+}
+
+void A_DoGuts(int spriteNum, int tileNum, int spawnCnt, int playerNum)
+{
+    int const owner = A_GutsOwner(spriteNum, playerNum);
     uspritetype const *const pSprite = (uspritetype *)&sprite[spriteNum];
     vec2_t                   repeat  = { 32, 32 };
 
@@ -609,7 +634,7 @@ void A_DoGuts(int spriteNum, int tileNum, int spawnCnt)
         }
         int const i = A_InsertSprite(pSprite->sectnum, pSprite->x + (r5 & 255) - 128,
                                      pSprite->y + (r4 & 255) - 128, gutZ - (r3 & 8191), tileNum, -32, repeat.x,
-                                     repeat.y, ang, 48 + (r2 & 31), -512 - (r1 & 2047), spriteNum, 5);
+                                     repeat.y, ang, 48 + (r2 & 31), -512 - (r1 & 2047), owner, 5);
 
         if (!RR && PN(i) == JIBS2)
         {
@@ -623,6 +648,7 @@ void A_DoGuts(int spriteNum, int tileNum, int spawnCnt)
 
 void A_DoGutsDir(int spriteNum, int tileNum, int spawnCnt)
 {
+    int const owner = A_GutsOwner(spriteNum, myconnectindex);
     uspritetype const * const s = (uspritetype *)&sprite[spriteNum];
     vec2_t repeat = { 32, 32 };
 
@@ -645,7 +671,7 @@ void A_DoGutsDir(int spriteNum, int tileNum, int spawnCnt)
         if (REALITY)
             swap(&r1, &r2);
         A_InsertSprite(s->sectnum, s->x, s->y, gutZ, tileNum, -32, repeat.x, repeat.y, ang,
-                                     256 + (r2 & 127), -512 - (r1 & 2047), spriteNum, 5);
+                                     256 + (r2 & 127), -512 - (r1 & 2047), owner, 5);
     }
 }
 

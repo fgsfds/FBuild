@@ -907,6 +907,8 @@ static void docmpsd(const void *ptr, void *dump, uint32_t size, uint32_t cnt, ui
         case 1: CPSINGLEVAL(8); return;
         }
 
+// Both CPDATA loops reserve the all-ones index for the end of the array.
+// Exactly 256 or 65536 elements therefore need the next wider index.
 #define CPELTS(Idxbits, Datbits)             \
     do                                       \
     {                                        \
@@ -933,9 +935,9 @@ static void docmpsd(const void *ptr, void *dump, uint32_t size, uint32_t cnt, ui
         auto p     = (UINT(Datbits) const *)ptr;                         \
         auto op    = (UINT(Datbits) *)dump;                              \
         int  nelts = tabledivide32_noinline(size * cnt, BYTES(Datbits)); \
-        if (nelts > 65536)                                               \
+        if (nelts >= 65536)                                              \
             CPELTS(32, Datbits);                                         \
-        else if (nelts > 256)                                            \
+        else if (nelts >= 256)                                           \
             CPELTS(16, Datbits);                                         \
         else                                                             \
             CPELTS(8, Datbits);                                          \
@@ -957,12 +959,18 @@ static void docmpsd(const void *ptr, void *dump, uint32_t size, uint32_t cnt, ui
 #undef CPDATA
 }
 
-// get the number of elements to be monitored for changes
+// Each field stored in the snapshot occupies one bit in the change bitmap.
+// Counting the skipped entries instead lets the bitmap overwrite the delta.
+static inline bool ds_inSnapshot(const dataspec_t *spec)
+{
+    return !(spec->flags & (DS_STRING|DS_CMP|DS_NOCHK|DS_SAVEFN|DS_LOADFN));
+}
+
 static int32_t getnumvar(const dataspec_t *spec)
 {
     int n = 0;
     for (; spec->flags != DS_END; spec++)
-        if (spec->flags & (DS_STRING|DS_CMP|DS_NOCHK|DS_SAVEFN|DS_LOADFN))
+        if (ds_inSnapshot(spec))
             ++n;
     return n;
 }
@@ -1039,7 +1047,7 @@ static int32_t applydiff(const dataspec_t *spec, uint8_t **dumpvar, uint8_t **di
     int eltnum = -1;
     for (spec++; spec->flags != DS_END; spec++)
     {
-        if ((spec->flags & (DS_NOCHK|DS_STRING|DS_CMP|DS_LOADFN|DS_SAVEFN)))
+        if (!ds_inSnapshot(spec))
             continue;
 
         int const cnt = ds_getcnt(spec);
@@ -1088,9 +1096,9 @@ readidx_##Idxbits##_##Datbits:                               \
     do                                                                             \
     {                                                                              \
         int const elts = tabledivide32_noinline(spec->size * cnt, BYTES(Datbits)); \
-        if (elts > 65536)                                                          \
+        if (elts >= 65536)                                                         \
             CPELTS(32, Datbits);                                                   \
-        else if (elts > 256)                                                       \
+        else if (elts >= 256)                                                      \
             CPELTS(16, Datbits);                                                   \
         else                                                                       \
             CPELTS(8, Datbits);                                                    \
@@ -1129,8 +1137,7 @@ static uint32_t calcsz(const dataspec_t *spec)
 
     for (; spec->flags != DS_END; spec++)
     {
-        // DS_STRINGs are used as sync checks in the diffs but not in the dump
-        if ((spec->flags & (DS_CMP|DS_NOCHK|DS_SAVEFN|DS_LOADFN|DS_STRING)))
+        if (!ds_inSnapshot(spec))
             continue;
 
         int const cnt = ds_getcnt(spec);
@@ -1508,7 +1515,7 @@ int32_t sv_saveandmakesnapshot(FILE *fil, char const *name, int8_t spot, int8_t 
     // create header
     Bmemcpy(h.headerstr, "E32SAVEGAME", 11);
     h.majorver = SV_MAJOR_VER;
-    h.minorver = SV_MINOR_VER;
+    h.minorver = spot < 0 && recdiffsp ? SV_EDM_DIFF_MINOR_VER : SV_MINOR_VER;
     h.ptrsize  = sizeof(intptr_t);
 
     if (isAutoSave)
@@ -1629,15 +1636,19 @@ int32_t sv_loadheader(int32_t fil, int32_t spot, savehead_t *h)
         return -2;
     }
 
-    if (h->majorver != SV_MAJOR_VER || h->minorver != SV_MINOR_VER || h->bytever != BYTEVERSION || h->userbytever != ud.userbytever || (apScript != NULL && h->scriptcrc != g_scriptcrc))
+    // Old demos still have a usable initial state and input stream. Savegames
+    // and demos without periodic snapshots keep their existing format.
+    int const minor = havedemo && h->recdiffsp ? SV_EDM_DIFF_MINOR_VER : SV_MINOR_VER;
+    bool const compatible = h->majorver == SV_MAJOR_VER && (h->minorver == minor || h->minorver == SV_MINOR_VER);
+    if (!compatible || h->bytever != BYTEVERSION || h->userbytever != ud.userbytever || (apScript != NULL && h->scriptcrc != g_scriptcrc))
     {
 #ifndef DEBUGGINGAIDS
         if (havedemo)
 #endif
-            OSD_Printf("Incompatible file version. Expected %d.%d.%d.%d.%0x, found %d.%d.%d.%d.%0x\n", SV_MAJOR_VER, SV_MINOR_VER, BYTEVERSION,
+            OSD_Printf("Incompatible file version. Expected %d.%d.%d.%d.%0x, found %d.%d.%d.%d.%0x\n", SV_MAJOR_VER, minor, BYTEVERSION,
                        ud.userbytever, g_scriptcrc, h->majorver, h->minorver, h->bytever, h->userbytever, h->scriptcrc);
 
-        if (h->majorver == SV_MAJOR_VER && h->minorver == SV_MINOR_VER)
+        if (compatible)
         {
             return 1;
         }
@@ -1776,11 +1787,11 @@ uint32_t sv_writediff(FILE *fil)
     return diffsiz;
 }
 
-int32_t sv_readdiff(int32_t fil)
+int32_t sv_readdiff(int32_t fil, bool apply)
 {
     int32_t diffsiz;
 
-    if (kread(fil, &diffsiz, sizeof(uint32_t)) != sizeof(uint32_t))
+    if (kread(fil, &diffsiz, sizeof(uint32_t)) != sizeof(uint32_t) || diffsiz <= 0 || (uint32_t)diffsiz > svdiffsiz)
         return -1;
 
     if (savegame_diffcompress)
@@ -1793,6 +1804,9 @@ int32_t sv_readdiff(int32_t fil)
         if (kread(fil, svdiff, diffsiz) != diffsiz)
             return -2;
     }
+
+    if (!apply)
+        return 0;
 
     uint8_t *p = svsnapshot;
     uint8_t *d = svdiff;
