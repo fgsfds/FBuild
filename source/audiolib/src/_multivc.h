@@ -281,7 +281,7 @@ extern const char *loopEndTags[loopEndTagCount];
 #define loopLengthTagCount 2
 extern const char *loopLengthTags[loopLengthTagCount];
 
-#if defined __POWERPC__ || defined GEKKO
+#if defined __POWERPC__
 # define BIGENDIAN
 #endif
 

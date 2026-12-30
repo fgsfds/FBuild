@@ -102,7 +102,7 @@ Website: www.ilikebigbits.com
 #include <sal.h>	// Needed for _In_z_ etc annotations
 #endif
 
-#if defined(__linux__) || defined(__APPLE__)
+#if defined(__linux__)
 #define LOGURU_SYSLOG 1
 #else
 #define LOGURU_SYSLOG 0

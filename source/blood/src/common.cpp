@@ -35,8 +35,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #ifdef _WIN32
 # include "windows_inc.h"
 # include "winbits.h"
-#elif defined __APPLE__
-# include "osxbits.h"
 #endif
 
 #include "common.h"
@@ -117,12 +115,6 @@ void G_ExtPreInit(int32_t argc,char const * const * argv)
 void G_ExtInit(void)
 {
     char cwd[BMAX_PATH];
-
-#ifdef EDUKE32_OSX
-    char *appdir = Bgetappdir();
-    addsearchpath(appdir);
-    Xfree(appdir);
-#endif
 
     if (getcwd(cwd,BMAX_PATH) && Bstrcmp(cwd,"/") != 0)
         addsearchpath(cwd);
@@ -240,8 +232,7 @@ void G_LoadGroups(int32_t autoload)
     pathsearchmode = bakpathsearchmode;
 }
 
-#ifndef EDUKE32_TOUCH_DEVICES
-#if defined __linux__ || defined EDUKE32_BSD
+#if defined __linux__
 static void Blood_Add_GOG_OUWB_Linux(const char * path)
 {
     char buf[BMAX_PATH];
@@ -251,7 +242,7 @@ static void Blood_Add_GOG_OUWB_Linux(const char * path)
 }
 #endif
 
-#if defined EDUKE32_OSX || defined __linux__ || defined EDUKE32_BSD || defined _WIN32
+#if defined __linux__ || defined _WIN32
 static int32_t Blood_Add_FS_DOS(char * const buf, size_t const size, size_t const charsWritten)
 {
     Bsnprintf(buf + charsWritten, size - charsWritten, "/DOS/C/BLOOD");
@@ -268,7 +259,7 @@ static int32_t Blood_Add_FS(char * const buf, size_t const size, size_t const ch
 }
 #endif
 
-#if defined EDUKE32_OSX || defined __linux__ || defined EDUKE32_BSD || defined _WIN32
+#if defined __linux__ || defined _WIN32
 static bool Blood_AddSteamData(const char *library)
 {
     // Prefer the bundled DOS releases, which contain the original INI and cutscenes.
@@ -289,19 +280,17 @@ static bool Blood_AddSteamData(const char *library)
     return false;
 }
 
-#if defined EDUKE32_OSX || defined __linux__ || defined EDUKE32_BSD
+#if defined __linux__
 static void Blood_AddSteamPaths(const char *library)
 {
     Blood_AddSteamData(library);
 }
 #endif
 #endif
-#endif
 
 void G_AddSearchPaths(void)
 {
-#ifndef EDUKE32_TOUCH_DEVICES
-#if defined __linux__ || defined EDUKE32_BSD
+#if defined __linux__
     char buf[BMAX_PATH];
     char *homepath = Bgethomedir();
     const char *xdg_docs_path = getenv("XDG_DOCUMENTS_DIR");
@@ -334,32 +323,6 @@ void G_AddSearchPaths(void)
     addsearchpath("/usr/share/games/" APPBASENAME);
     addsearchpath("/usr/local/share/games/" APPBASENAME);
     addsearchpath("/app/extensions/extra");
-#elif defined EDUKE32_OSX
-    char buf[BMAX_PATH];
-    int32_t i;
-    char *applications[] = { osx_getapplicationsdir(0), osx_getapplicationsdir(1) };
-    char *support[] = { osx_getsupportdir(0), osx_getsupportdir(1) };
-
-    for (i = 0; i < 2; i++)
-    {
-        Bsnprintf(buf, sizeof(buf), "%s/Steam", support[i]);
-        Blood_AddSteamPaths(buf);
-
-        Bsnprintf(buf, sizeof(buf), "%s/Steam/steamapps/libraryfolders.vdf", support[i]);
-        Paths_ParseSteamLibraryVDF(buf, Blood_AddSteamPaths);
-    }
-
-    for (i = 0; i < 2; i++)
-    {
-        Bsnprintf(buf, sizeof(buf), "%s/" APPNAME, support[i]);
-        addsearchpath(buf);
-    }
-
-    for (i = 0; i < 2; i++)
-    {
-        Xfree(applications[i]);
-        Xfree(support[i]);
-    }
 #elif defined (_WIN32)
     char buf[BMAX_PATH] = {0};
     DWORD bufsize;
@@ -390,7 +353,6 @@ void G_AddSearchPaths(void)
         if (addsearchpath(buf) == 0)
             return;
     }
-#endif
 #endif
 }
 

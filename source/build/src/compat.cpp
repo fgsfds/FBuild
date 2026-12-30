@@ -8,25 +8,17 @@
 #ifdef _WIN32
 # define NEED_SHLOBJ_H
 # include "windows_inc.h"
-#elif __APPLE__
-# include "osxbits.h"
 #endif
 
-#ifndef USE_PHYSFS
 #if defined(_MSC_VER)
 # include <io.h>
 #else
 # include <dirent.h>
 #endif
-#endif
 
-#if defined __linux || defined EDUKE32_BSD
+#if defined __linux
 #include <libgen.h>  // for dirname()
 #include <pwd.h>     // for getpwuid()
-#endif
-#if defined EDUKE32_BSD
-# include <limits.h> // for PATH_MAX
-# include <sys/sysctl.h> // for sysctl() to get path to executable
 #endif
 
 #include "baselayer.h"
@@ -115,16 +107,6 @@ char *Bgethomedir(void)
     if (loaded)
         FreeLibrary(hShell32);
     return NULL;
-#elif defined EDUKE32_OSX
-    return osx_gethomedir();
-#elif defined(GEKKO)
-    // return current drive's name
-    char *drv, cwd[BMAX_PATH] = {0};
-    buildvfs_getcwd(cwd, BMAX_PATH);
-    drv = strchr(cwd, ':');
-    if (drv)
-        drv[1] = '\0';
-    return Xstrdup(cwd);
 #else
     char const *e;
     if ((e = getenv("HOME")) == NULL || e[0] == '\0')
@@ -151,23 +133,7 @@ char *Bgetappdir(void)
         dir = Xstrdup(appdir);
     }
 
-#elif defined EDUKE32_OSX
-    dir = osx_getappdir();
-#elif defined __FreeBSD__
-    // the sysctl should also work when /proc/ is not mounted (which seems to
-    // be common on FreeBSD), so use it..
-    char   buf[PATH_MAX] = {0};
-    int    name[4] = { CTL_KERN, KERN_PROC, KERN_PROC_PATHNAME, -1 };
-    size_t len     = sizeof(buf) - 1;
-    int    ret     = sysctl(name, ARRAY_SIZE(name), buf, &len, NULL, 0);
-
-    if (ret == 0 && buf[0] != '\0')
-    {
-        // again, remove executable name with dirname()
-        // on FreeBSD dirname() seems to use some internal buffer
-        dir = Xstrdup(dirname(buf));
-    }
-#elif defined __linux || defined EDUKE32_BSD
+#elif defined __linux
     char buf[PATH_MAX] = {0};
     char buf2[PATH_MAX] = {0};
 #  ifdef __linux
@@ -240,7 +206,6 @@ int32_t Bcorrectfilename(char *filename, int32_t removefn)
     return 0;
 }
 
-#ifndef USE_PHYSFS
 int32_t Bcanonicalisefilename(char *filename, int32_t removefn)
 {
     char cwd[BMAX_PATH];
@@ -304,7 +269,6 @@ int32_t Bcanonicalisefilename(char *filename, int32_t removefn)
     UNREFERENCED_PARAMETER(removefn);  // change the call below to use removefn instead of 1?
     return Bcorrectfilename(fnp, 1);
 }
-#endif
 
 char *Bgetsystemdrives(void)
 {
@@ -344,7 +308,6 @@ char *Bgetsystemdrives(void)
 }
 
 
-#ifndef USE_PHYSFS
 typedef struct
 {
 #ifdef _MSC_VER
@@ -438,15 +401,6 @@ struct Bdirent *Breaddir(BDIR *dir)
     char *fn = (char *)Xmalloc(Bstrlen(dirr->name) + 1 + dirr->info.namlen + 1);
     Bsprintf(fn, "%s/%s", dirr->name, dirr->info.name);
 
-#ifdef USE_PHYSFS
-    PHYSFS_Stat st;
-    if (PHYSFS_stat(fn, &st))
-    {
-        // dirr->info.mode = TODO;
-        dirr->info.size = st.filesize;
-        dirr->info.mtime = st.modtime;
-    }
-#else
     struct Bstat st;
     if (!Bstat(fn, &st))
     {
@@ -454,7 +408,6 @@ struct Bdirent *Breaddir(BDIR *dir)
         dirr->info.size = st.st_size;
         dirr->info.mtime = st.st_mtime;
     }
-#endif
 
     Xfree(fn);
 
@@ -474,7 +427,6 @@ int32_t Bclosedir(BDIR *dir)
 
     return 0;
 }
-#endif
 
 
 char *Bstrtoken(char *s, const char *delim, char **ptrptr, int chop)
@@ -651,7 +603,7 @@ size_t Bgetsysmemsize(void)
     else
         LOG_F(ERROR, "Unable to load KERNEL32.DLL.");
 
-#elif (defined(_SC_PAGE_SIZE) || defined(_SC_PAGESIZE)) && defined(_SC_PHYS_PAGES) && !defined(GEKKO)
+#elif (defined(_SC_PAGE_SIZE) || defined(_SC_PAGESIZE)) && defined(_SC_PHYS_PAGES)
 #ifdef _SC_PAGE_SIZE
     int64_t const scpagesiz = sysconf(_SC_PAGE_SIZE);
 #else
@@ -669,17 +621,3 @@ size_t Bgetsysmemsize(void)
 
     return siz;
 }
-
-#ifdef GEKKO
-int access(const char *pathname, int mode)
-{
-    struct stat st;
-    if (stat(pathname, &st)==-1)
-        return -1;
-
-    // TODO: Check mode against st_mode
-    UNREFERENCED_PARAMETER(mode);
-
-    return 0;
-}
-#endif

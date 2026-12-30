@@ -1092,7 +1092,6 @@ int32_t C_AllocQuote(int32_t qnum)
     return 0;
 }
 
-#ifndef EDUKE32_TOUCH_DEVICES
 static void C_ReplaceQuoteSubstring(const size_t q, char const * const query, char const * const replacement)
 {
     size_t querylength = Bstrlen(query);
@@ -1108,20 +1107,15 @@ static void C_ReplaceQuoteSubstring(const size_t q, char const * const query, ch
             i = MAXQUOTELEN - querylength - 2;
         }
 }
-#endif
 
 void C_InitQuotes(void)
 {
     for (bssize_t i = 0; i < 128; i++) C_AllocQuote(i);
 
-#ifdef EDUKE32_TOUCH_DEVICES
-    apStrings[QUOTE_DEAD] = 0;
-#else
     char const * const OpenGameFunc = gamefunctions[gamefunc_Open];
     C_ReplaceQuoteSubstring(QUOTE_DEAD, "SPACE", OpenGameFunc);
     C_ReplaceQuoteSubstring(QUOTE_DEAD, "OPEN", OpenGameFunc);
     C_ReplaceQuoteSubstring(QUOTE_DEAD, "USE", OpenGameFunc);
-#endif
 
     // most of these are based on Blood, obviously
     const char *PlayerObituaries[] =

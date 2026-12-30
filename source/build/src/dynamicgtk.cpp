@@ -20,11 +20,7 @@ int32_t dynamicgtk_init(void)
 
     if (handle) return 1;
 
-#if defined __OpenBSD__
-    gtk_shared_object = "libgtk-x11-2.0.so";
-#else
     gtk_shared_object = "libgtk-x11-2.0.so.0";
-#endif
 
     handle = dlopen(gtk_shared_object, RTLD_NOW|RTLD_GLOBAL);
     if (!handle) return -1;

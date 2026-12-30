@@ -14,8 +14,6 @@
 #ifdef _WIN32
 # include "windows_inc.h"
 # include "winbits.h"
-#elif defined __APPLE__
-# include "osxbits.h"
 #endif
 
 #include "common.h"
@@ -252,12 +250,6 @@ struct strllist *CommandPaths, *CommandGrps;
 void G_ExtInit(void)
 {
     char cwd[BMAX_PATH];
-
-#ifdef EDUKE32_OSX
-    char *appdir = Bgetappdir();
-    addsearchpath(appdir);
-    Xfree(appdir);
-#endif
 
     if (getcwd(cwd,BMAX_PATH) && Bstrcmp(cwd,"/") != 0)
         addsearchpath(cwd);
@@ -511,9 +503,8 @@ static void G_LoadAddon(void)
 }
 
 #ifndef EDUKE32_STANDALONE
-#ifndef EDUKE32_TOUCH_DEVICES
 
-#if defined __linux__ || defined EDUKE32_BSD
+#if defined __linux__
 static void Duke_Add_GOG_Atomic_Linux(const char * path)
 {
     char buf[BMAX_PATH];
@@ -532,17 +523,15 @@ static void Fury_Add_GOG_Linux(const char * path)
 #endif
 #endif
 
-#if defined EDUKE32_OSX || defined __linux__ || defined EDUKE32_BSD || defined _WIN32
+#if defined __linux__ || defined _WIN32
 static void Duke_AddSteamPaths(const char *library)
 {
     SteamInstall worldTour(434050, library, "Duke Nukem 3D Twentieth Anniversary World Tour", "DUKE3D.GRP");
     if (worldTour.add("", SEARCHPATH_REMOVE))
     {
-#ifndef USE_PHYSFS
         // Save the newly added path before another edition shadows DUKE3D.GRP.
         if ((unsigned)Bsnprintf(s_worldTourGrp, sizeof(s_worldTourGrp), "%sDUKE3D.GRP", listsearchpath(1)) >= sizeof(s_worldTourGrp))
             s_worldTourGrp[0] = 0;
-#endif
     }
 
     SteamInstall megaton(225140, library, "Duke Nukem 3D", "gameroot/duke3d.grp");
@@ -553,13 +542,8 @@ static void Duke_AddSteamPaths(const char *library)
 
     SteamInstall anthology(359850, library, "Duke Nukem 3D", "Duke Nukem 3D/DUKE3D.GRP");
     SteamInstall nam(329650, library, "Nam", "NAM/NAM.GRP");
-#if defined EDUKE32_OSX
-    anthology.add("/Duke Nukem 3D.app/drive_c/Program Files/Duke Nukem 3D", SEARCHPATH_REMOVE);
-    nam.add("/Nam.app/Contents/Resources/Nam.boxer/C.harddisk/NAM", SEARCHPATH_NAM);
-#else
     anthology.add("/Duke Nukem 3D", SEARCHPATH_REMOVE);
     nam.add("/NAM", SEARCHPATH_NAM);
-#endif
     SteamInstall(376750, library, "World War II GI", "WW2GI/WW2GI.GRP").add("/WW2GI", SEARCHPATH_WW2GI);
 
     SteamInstall rr(565550, library, "Redneck Rampage", "Redneck/REDNECK.GRP");
@@ -573,13 +557,11 @@ static void Duke_AddSteamPaths(const char *library)
 }
 #endif
 #endif
-#endif
 
 void G_AddSearchPaths(void)
 {
 #ifndef EDUKE32_STANDALONE
-#ifndef EDUKE32_TOUCH_DEVICES
-#if defined __linux__ || defined EDUKE32_BSD
+#if defined __linux__
     char buf[BMAX_PATH];
     char *homepath = Bgethomedir();
     const char *xdg_docs_path = getenv("XDG_DOCUMENTS_DIR");
@@ -616,82 +598,6 @@ void G_AddSearchPaths(void)
     addsearchpath("/usr/share/games/" APPBASENAME);
     addsearchpath("/usr/local/share/games/" APPBASENAME);
     addsearchpath("/app/extensions/extra");
-#elif defined EDUKE32_OSX
-    char buf[BMAX_PATH];
-    int32_t i;
-    char *applications[] = { osx_getapplicationsdir(0), osx_getapplicationsdir(1) };
-    char *support[] = { osx_getsupportdir(0), osx_getsupportdir(1) };
-    char *documents[] = { osx_getdocumentsdir(0), osx_getdocumentsdir(1) };
-
-    for (i = 0; i < 2; i++)
-    {
-        Bsnprintf(buf, sizeof(buf), "%s/Steam", support[i]);
-        Duke_AddSteamPaths(buf);
-
-        Bsnprintf(buf, sizeof(buf), "%s/Steam/steamapps/libraryfolders.vdf", support[i]);
-        Paths_ParseSteamLibraryVDF(buf, Duke_AddSteamPaths);
-
-        // Duke Nukem 3D: Atomic Edition - GOG.com
-        Bsnprintf(buf, sizeof(buf), "%s/Duke Nukem 3D.app/Contents/Resources/Duke Nukem 3D.boxer/C.harddisk", applications[i]);
-        addsearchpath_user(buf, SEARCHPATH_REMOVE);
-        Bsnprintf(buf, sizeof(buf), "%s/Duke Nukem 3D.app/Contents/Resources/game/Duke Nukem 3D.app/Contents/Resources/Duke Nukem 3D.boxer/C.harddisk", applications[i]);
-        addsearchpath_user(buf, SEARCHPATH_REMOVE);
-
-        // Duke Nukem 3D: Atomic Edition - ZOOM Platform
-        Bsnprintf(buf, sizeof(buf), "%s/Duke Nukem 3D - Atomic Edition.app/Contents/MacOS/Duke3D - Atomic Edition", applications[i]);
-        addsearchpath_user(buf, SEARCHPATH_REMOVE);
-
-        // Redneck Rampage Collection - GOG.com
-        Bsnprintf(buf, sizeof(buf), "%s/Redneck Rampage.app/Contents/Resources/Redneck Rampage.boxer/C Redneck Rampage.harddisk", applications[i]);
-        addsearchpath_user(buf, SEARCHPATH_RR);
-        Bsnprintf(buf, sizeof(buf), "%s/Redneck Rampage.app/Contents/Resources/Redneck Rampage.boxer/D Redneck.cdmedia", applications[i]);
-        addsearchpath_user(buf, SEARCHPATH_RR);
-        Bsnprintf(buf, sizeof(buf), "%s/Redneck Rampage Collection/Redneck Rampage.app/Contents/Resources/Redneck Rampage.boxer/C Redneck Rampage.harddisk", applications[i]);
-        addsearchpath_user(buf, SEARCHPATH_RR);
-        Bsnprintf(buf, sizeof(buf), "%s/Redneck Rampage Collection/Redneck Rampage.app/Contents/Resources/Redneck Rampage.boxer/D Redneck.cdmedia", applications[i]);
-        addsearchpath_user(buf, SEARCHPATH_RR);
-        Bsnprintf(buf, sizeof(buf), "%s/Redneck Rampage Collection.app/Contents/Resources/game/Redneck Rampage.app/Contents/Resources/Redneck Rampage.boxer/C Redneck Rampage.harddisk", applications[i]);
-        addsearchpath_user(buf, SEARCHPATH_RR);
-        Bsnprintf(buf, sizeof(buf), "%s/Redneck Rampage Collection.app/Contents/Resources/game/Redneck Rampage.app/Contents/Resources/Redneck Rampage.boxer/D Redneck.cdmedia", applications[i]);
-        addsearchpath_user(buf, SEARCHPATH_RR);
-        Bsnprintf(buf, sizeof(buf), "%s/Redneck Rides Again.app/Contents/Resources/Redneck Rides Again.boxer/C Redneck Rides Again.harddisk", applications[i]);
-        addsearchpath_user(buf, SEARCHPATH_RRRA);
-        Bsnprintf(buf, sizeof(buf), "%s/Redneck Rides Again.app/Contents/Resources/Redneck Rides Again.boxer/D RRRAGAIN.cdmedia", applications[i]);
-        addsearchpath_user(buf, SEARCHPATH_RRRA);
-        Bsnprintf(buf, sizeof(buf), "%s/Redneck Rampage Collection/Redneck Rides Again.app/Contents/Resources/Redneck Rides Again.boxer/C Redneck Rides Again.harddisk", applications[i]);
-        addsearchpath_user(buf, SEARCHPATH_RRRA);
-        Bsnprintf(buf, sizeof(buf), "%s/Redneck Rampage Collection/Redneck Rides Again.app/Contents/Resources/Redneck Rides Again.boxer/D RRRAGAIN.cdmedia", applications[i]);
-        addsearchpath_user(buf, SEARCHPATH_RRRA);
-        Bsnprintf(buf, sizeof(buf), "%s/Redneck Rampage Collection.app/Contents/Resources/game/Redneck Rides Again.app/Contents/Resources/Redneck Rides Again.boxer/C Redneck Rides Again.harddisk", applications[i]);
-        addsearchpath_user(buf, SEARCHPATH_RRRA);
-        Bsnprintf(buf, sizeof(buf), "%s/Redneck Rampage Collection.app/Contents/Resources/game/Redneck Rides Again.app/Contents/Resources/Redneck Rides Again.boxer/D RRRAGAIN.cdmedia", applications[i]);
-        addsearchpath_user(buf, SEARCHPATH_RRRA);
-
-        // NAM - GOG.com
-        Bsnprintf(buf, sizeof(buf), "%s/NAM.app/Contents/Resources/game", applications[i]);
-        addsearchpath_user(buf, SEARCHPATH_NAM);
-        Bsnprintf(buf, sizeof(buf), "%s/NAM.app/Contents/Resources/game/NAM.app/Contents/Resources/game", applications[i]);
-        addsearchpath_user(buf, SEARCHPATH_NAM);
-        Bsnprintf(buf, sizeof(buf), "%s/NAM.app/Contents/Resources/game", documents[i]);
-        addsearchpath_user(buf, SEARCHPATH_NAM);
-    }
-
-    for (i = 0; i < 2; i++)
-    {
-        Bsnprintf(buf, sizeof(buf), "%s/JFDuke3D", support[i]);
-        addsearchpath(buf);
-        Bsnprintf(buf, sizeof(buf), "%s/EDuke32", support[i]);
-        addsearchpath(buf);
-        Bsnprintf(buf, sizeof(buf), "%s/" APPNAME, support[i]);
-        addsearchpath(buf);
-    }
-
-    for (i = 0; i < 2; i++)
-    {
-        Xfree(applications[i]);
-        Xfree(support[i]);
-        Xfree(documents[i]);
-    }
 #elif defined (_WIN32)
     char buf[BMAX_PATH] = {0};
     DWORD bufsize;
@@ -789,7 +695,6 @@ void G_AddSearchPaths(void)
         Bstrncpy(suffix, "/WW2GI", remaining);
         addsearchpath_user(buf, SEARCHPATH_WW2GI);
     }
-#endif
 #endif
 #endif
 }

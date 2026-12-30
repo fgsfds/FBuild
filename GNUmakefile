@@ -2,18 +2,6 @@
 # FBuild Makefile for GNU Make
 #
 
-### Global Profiles
-ifeq ($(FURY),1)
-    APPBASENAME := fury
-    APPNAME := Ion Fury
-    NETCODE := 0
-    POLYMER := 0
-    RETAIL_MENU := 1
-    STANDALONE := 1
-    USE_LIBVPX := 0
-    SDL_STATIC := 1
-endif
-
 ### Platform and Toolchain Configuration
 include Common.mak
 
@@ -63,36 +51,6 @@ libxmplite_excl :=
 libxmplite_objs := $(call getfiltered,libxmplite,*.c)
 
 libxmplite_cflags := -DHAVE_ROUND -DLIBXMP_CORE_PLAYER -DLIBXMP_NO_PROWIZARD -DLIBXMP_NO_DEPACKERS -DBUILDING_STATIC -I$(libxmplite_inc)/libxmp-lite -Wno-unused-parameter -Wno-unused-variable -Wno-sign-compare -Wno-cast-qual
-
-
-#### PhysicsFS
-
-physfs := physfs
-
-physfs_root := $(source)/$(physfs)
-physfs_src := $(physfs_root)/src
-physfs_inc := $(physfs_root)/include
-physfs_obj := $(obj)/$(physfs)
-
-physfs_excl :=
-
-ifeq ($(PLATFORM),WINDOWS)
-    physfs_excl += physfs_platform_unix.c
-else
-    physfs_excl += physfs_platform_windows.c
-endif
-
-ifneq (0,$(USE_PHYSFS))
-    physfs_objs := $(call getfiltered,physfs,*.c)
-else
-    physfs_objs :=
-endif
-
-ifeq ($(PLATFORM),APPLE)
-    physfs_objs += physfs_platform_apple.m
-endif
-
-physfs_cflags :=
 
 
 #### glad
@@ -168,44 +126,6 @@ imgui_objs := $(call getfiltered,imgui,*.cpp)
 imgui_cflags := -I$(imgui_inc) -Wno-cast-qual -Wno-cast-function-type -Wno-null-dereference -Wno-stringop-overflow
 
 
-#### Voidwrap
-
-voidwrap := voidwrap
-
-voidwrap_root := $(source)/$(voidwrap)
-voidwrap_src := $(voidwrap_root)/src
-voidwrap_inc := $(voidwrap_root)/include
-voidwrap_obj := $(obj)/$(voidwrap)
-
-voidwrap_excl :=
-
-ifneq ($(PLATFORM),WINDOWS)
-    voidwrap_excl += dllmain.cpp
-endif
-
-voidwrap_objs := $(call getfiltered,voidwrap,*.cpp)
-
-ifeq ($(IMPLICIT_ARCH),x86_64)
-    ifeq ($(PLATFORM),WINDOWS)
-        voidwrap_lib := voidwrap_steam_x64.dll
-        steamworks_lib := win64/steam_api64.dll
-    else
-        voidwrap_lib := libvoidwrap_steam.so
-        steamworks_lib := linux64/libsteam_api.so
-    endif
-else
-    ifeq ($(PLATFORM),WINDOWS)
-        voidwrap_lib := voidwrap_steam_x86.dll
-        steamworks_lib := steam_api.dll
-    else
-        voidwrap_lib := libvoidwrap_steam.so
-        steamworks_lib := linux32/libsteam_api.so
-    endif
-endif
-
-voidwrap_cflags := -I$(voidwrap_root)/sdk/public/steam -fPIC -fvisibility=hidden -Wno-invalid-offsetof
-
-
 #### libsmackerdec
 
 libsmackerdec := libsmackerdec
@@ -243,16 +163,6 @@ hmpplay_cflags :=
 
 ##### Component Definitions
 
-#### EBacktrace
-
-ifndef ebacktrace_dll
-    ebacktrace_dll := ebacktrace1.dll
-    ifeq ($(findstring x86_64,$(COMPILERTARGET)),x86_64)
-        ebacktrace_dll := ebacktrace1-64.dll
-    endif
-endif
-
-
 #### BUILD Engine
 
 engine := build
@@ -270,39 +180,14 @@ ifneq (1,$(SDL_TARGET))
     engine_deps += imgui
 endif
 
-ifneq (0,$(USE_PHYSFS))
-    engine_deps += physfs
-endif
-
 ifneq (0,$(USE_MIMALLOC))
     engine_deps += mimalloc
 endif
-
-engine_editor_objs := \
-    build.cpp \
-    config.cpp \
-
-engine_tools_objs := \
-    colmatch.cpp \
-    compat.cpp \
-    crc32.cpp \
-    klzw.cpp \
-    kplib.cpp \
-    loguru.cpp \
-    lz4.cpp \
-    pragmas.cpp \
-    smmalloc.cpp \
-    smmalloc_generic.cpp \
-    smmalloc_tls.cpp \
-    vfs.cpp \
 
 engine_excl := \
     a-c.cpp \
     sdlayer12.cpp \
     sdlkeytrans.cpp \
-    startgtk.editor.cpp \
-    startwin.editor.cpp \
-    $(engine_editor_objs) \
 
 ifeq (1,$(USE_OPENGL))
     engine_deps += glad
@@ -318,18 +203,8 @@ else
 
 endif
 
-ifeq ($(PLATFORM),WINDOWS)
-    ifeq ($(STARTUP_WINDOW),1)
-        engine_editor_objs += startwin.editor.cpp
-    endif
-else
+ifneq ($(PLATFORM),WINDOWS)
     engine_excl += winbits.cpp
-endif
-
-ifeq ($(PLATFORM),WII)
-    LINKERFLAGS += -Wl,-wrap,c_default_exceptionhandler
-else
-    engine_excl += wiibits.cpp
 endif
 
 ifneq ($(RENDERTYPE),SDL)
@@ -339,11 +214,7 @@ ifneq ($(RENDERTYPE),WIN)
     engine_excl += winlayer.cpp rawinput.cpp
 endif
 
-ifeq (1,$(HAVE_GTK2))
-    ifeq ($(STARTUP_WINDOW),1)
-        engine_editor_objs += startgtk.editor.cpp
-    endif
-else
+ifneq (1,$(HAVE_GTK2))
     engine_excl += gtkbits.cpp dynamicgtk.cpp
 endif
 
@@ -362,20 +233,6 @@ ifeq (0,$(NOASM))
 else
   engine_objs += a-c.cpp
 endif
-
-ifeq ($(PLATFORM),DARWIN)
-    engine_objs += osxbits.mm
-    engine_tools_objs += osxbits.mm
-    ifeq ($(STARTUP_WINDOW),1)
-        engine_editor_objs += startosx.editor.mm
-    endif
-    ifeq ($(SDL_TARGET),1)
-        ifneq ($(SDL_FRAMEWORK),0)
-            engine_objs += SDLMain.mm
-        endif
-    endif
-endif
-
 
 #### mact
 
@@ -402,13 +259,12 @@ audiolib_obj := $(obj)/$(audiolib)
 
 audiolib_deps :=
 
-audiolib_excl := \
-    music_external.cpp \
+audiolib_excl :=
 
 ifneq ($(PLATFORM),WINDOWS)
     audiolib_excl += driver_directsound.cpp driver_winmm.cpp
 endif
-ifneq ($(SUBPLATFORM),LINUX)
+ifneq ($(PLATFORM),LINUX)
     audiolib_excl += driver_alsa.cpp
 endif
 ifneq ($(RENDERTYPE),SDL)
@@ -425,51 +281,6 @@ ifneq (0,$(HAVE_XMP))
 endif
 
 
-#### Tools
-
-tools := tools
-
-tools_objs := \
-    compat_tools.cpp \
-
-tools_root := $(source)/$(tools)
-tools_src := $(tools_root)/src
-tools_obj := $(obj)/$(tools)
-
-tools_cflags := $(engine_cflags) -I$(engine_src)
-
-tools_deps := engine_tools
-
-ifneq (0,$(USE_MIMALLOC))
-    tools_deps += mimalloc
-endif
-
-tools_targets := \
-    arttool \
-    bsuite \
-    cacheinfo \
-    generateicon \
-    givedepth \
-    ivfrate \
-    kextract \
-    kgroup \
-    kmd2tool \
-    map2stl \
-    md2tool \
-    mkpalette \
-    transpal \
-    unpackssi \
-    wad2art \
-    wad2map \
-
-ifeq ($(PLATFORM),WINDOWS)
-    tools_targets += enumdisplay getdxdidf
-endif
-ifeq ($(RENDERTYPE),SDL)
-    tools_targets += makesdlkeytrans
-endif
-
-
 #### TekWar
 
 tekwar := tekwar
@@ -482,10 +293,7 @@ tekwar_obj := $(obj)/$(tekwar)
 tekwar_cflags := -I$(tekwar_src)
 
 tekwar_game := etekwar
-tekwar_editor := etekwar-editor
 
-tekwar_game_proper := ETekWar
-tekwar_editor_proper := ETekWar Editor
 
 tekwar_game_deps := audiolib mact libsmackerdec hmpplay
 
@@ -511,48 +319,26 @@ tekwar_game_objs := \
     tektxt.cpp \
     tekver.cpp \
 
-tekwar_editor_objs := \
-    bstub.cpp \
-
 tekwar_game_rsrc_objs :=
-tekwar_editor_rsrc_objs :=
 tekwar_game_gen_objs :=
-tekwar_editor_rsrc_objs :=
 
 ifeq (11,$(HAVE_GTK2)$(STARTUP_WINDOW))
     tekwar_game_objs += startgtk.game.cpp
     tekwar_game_gen_objs += game_banner.c
-    tekwar_editor_gen_objs += build_banner.c
 endif
 ifeq ($(RENDERTYPE),SDL)
     tekwar_game_rsrc_objs += game_icon.c
-    tekwar_editor_rsrc_objs += game_icon.c
 endif
 ifeq ($(PLATFORM),WINDOWS)
     tekwar_game_objs += startwin.game.cpp
     tekwar_game_rsrc_objs += gameres.rc
-    tekwar_editor_rsrc_objs += buildres.rc
 endif
 
 
 #### Platform libraries
 
-ifeq ($(SUBPLATFORM),LINUX)
+ifeq ($(PLATFORM),LINUX)
     LIBS += -lFLAC -lasound
-endif
-
-ifeq ($(PLATFORM),BSD)
-    LIBS += -lFLAC -lexecinfo
-endif
-
-ifeq ($(PLATFORM),DARWIN)
-    LIBS += -lFLAC \
-            -Wl,-framework,Cocoa -Wl,-framework,Carbon \
-            -Wl,-framework,CoreMIDI -Wl,-framework,AudioUnit \
-            -Wl,-framework,AudioToolbox -Wl,-framework,IOKit
-    ifneq (00,$(DARWIN9)$(DARWIN10))
-        LIBS += -Wl,-framework,QuickTime
-    endif
 endif
 
 ifeq ($(PLATFORM),WINDOWS)
@@ -587,7 +373,6 @@ ifneq (,$(APPBASENAME))
     blood_game := $(APPBASENAME)
 endif
 
-blood_game_proper := NBlood
 
 blood_game_objs := \
 	blood.cpp \
@@ -679,14 +464,8 @@ blood_game_gen_objs :=
 blood_game_miscdeps :=
 blood_game_orderonlydeps :=
 
-ifeq ($(PLATFORM),DARWIN)
-    ifeq ($(STARTUP_WINDOW),1)
-        blood_game_objs += startosx.game.mm
-    endif
-endif
 
 ifeq ($(PLATFORM),WINDOWS)
-    blood_game_objs += winbits.cpp
     blood_game_rsrc_objs += gameres.rc
     ifeq ($(STARTUP_WINDOW),1)
         blood_game_objs += startwin.game.cpp
@@ -707,10 +486,8 @@ endif
 rr := rr
 
 rr_game_ldflags :=
-rr_editor_ldflags :=
 
 rr_game_stripflags :=
-rr_editor_stripflags :=
 
 rr_root := $(source)/$(rr)
 rr_src := $(rr_root)/src
@@ -719,30 +496,19 @@ rr_obj := $(obj)/$(rr)
 
 rr_cflags := -I$(rr_src)
 
-common_editor_deps := rr_common_editor engine_editor
 
 rr_game_deps := audiolib mact
-rr_editor_deps := audiolib
 
 ifneq (0,$(NETCODE))
     rr_game_deps += enet
 endif
 
 rr_game := rednukem
-rr_editor := rrmapster32
 
 ifneq (,$(APPBASENAME))
     rr_game := $(APPBASENAME)
 endif
 
-rr_game_proper := Rednukem
-rr_editor_proper := RRMapster32
-
-rr_common_editor_objs := \
-    m32common.cpp \
-    m32def.cpp \
-    m32exec.cpp \
-    m32vars.cpp \
 
 rr_game_objs := \
     game.cpp \
@@ -778,32 +544,15 @@ rr_game_objs := \
     filestream.cpp \
     playmve.cpp \
 
-rr_editor_objs := \
-    astub.cpp \
-    common.cpp \
-    grpscan.cpp \
-    sounds_mapster32.cpp \
-
 rr_game_rsrc_objs :=
-rr_editor_rsrc_objs :=
 rr_game_gen_objs :=
-rr_editor_gen_objs :=
 
 rr_game_miscdeps :=
-rr_editor_miscdeps :=
 rr_game_orderonlydeps :=
-rr_editor_orderonlydeps :=
 
-ifeq ($(PLATFORM),DARWIN)
-    ifeq ($(STARTUP_WINDOW),1)
-        rr_game_objs += GrpFile.game.mm GameListSource.game.mm startosx.game.mm
-    endif
-endif
 
 ifeq ($(PLATFORM),WINDOWS)
-    rr_game_objs += winbits.cpp
     rr_game_rsrc_objs += gameres.rc
-    rr_editor_rsrc_objs += buildres.rc
     ifeq ($(STARTUP_WINDOW),1)
         rr_game_objs += startwin.game.cpp
     endif
@@ -812,11 +561,9 @@ endif
 ifeq (11,$(HAVE_GTK2)$(STARTUP_WINDOW))
     rr_game_objs += startgtk.game.cpp
     rr_game_gen_objs += game_banner.c
-    rr_editor_gen_objs += build_banner.c
 endif
 ifeq ($(RENDERTYPE),SDL)
     rr_game_rsrc_objs += game_icon.c
-    rr_editor_rsrc_objs += build_icon.c
 endif
 
 n64 := n64
@@ -849,13 +596,9 @@ exhumed_obj := $(obj)/$(exhumed)
 exhumed_cflags := -I$(exhumed_src)
 
 exhumed_game_deps := audiolib mact
-exhumed_editor_deps := audiolib
 
 exhumed_game := pcexhumed
-exhumed_editor := pcexhumed_editor
 
-exhumed_game_proper := PCExhumed
-exhumed_editor_proper := PCExhumed Editor
 
 exhumed_game_objs := \
     aistuff.cpp \
@@ -918,31 +661,20 @@ exhumed_game_objs := \
     view.cpp \
     wasp.cpp \
 
-exhumed_editor_objs :=
 
 exhumed_game_rsrc_objs :=
-exhumed_editor_rsrc_objs :=
 exhumed_game_gen_objs :=
-exhumed_editor_gen_objs :=
 
 ifeq (11,$(HAVE_GTK2)$(STARTUP_WINDOW))
     exhumed_game_objs += startgtk.game.cpp
     exhumed_game_gen_objs += game_banner.c
-    exhumed_editor_gen_objs += build_banner.c
 endif
 ifeq ($(RENDERTYPE),SDL)
     exhumed_game_rsrc_objs += game_icon.c
-    exhumed_editor_rsrc_objs += game_icon.c
 endif
 ifeq ($(PLATFORM),WINDOWS)
     exhumed_game_objs += startwin.game.cpp
     exhumed_game_rsrc_objs += gameres.rc
-    exhumed_editor_rsrc_objs += buildres.rc
-endif
-ifeq ($(PLATFORM),DARWIN)
-    ifeq ($(STARTUP_WINDOW),1)
-        exhumed_game_objs += GrpFile.game.mm GameListSource.game.mm startosx.game.mm
-    endif
 endif
 
 
@@ -958,13 +690,9 @@ witchaven_obj := $(obj)/$(witchaven)
 witchaven_cflags := -I$(witchaven_src)
 
 witchaven_game_deps := audiolib mact hmpplay
-witchaven_editor_deps := audiolib
 
 witchaven_game := ewitchaven
-witchaven_editor := ewitchaven_editor
 
-witchaven_game_proper := EWitchaven
-witchaven_editor_proper := EWitchaven Editor
 
 witchaven_game_objs := \
     animation.cpp \
@@ -984,26 +712,20 @@ witchaven_game_objs := \
     view.cpp \
     witchaven.cpp \
 
-witchaven_editor_objs :=
 
 witchaven_game_rsrc_objs :=
-witchaven_editor_rsrc_objs :=
 witchaven_game_gen_objs :=
-witchaven_editor_gen_objs :=
 
 ifeq (11,$(HAVE_GTK2)$(STARTUP_WINDOW))
     witchaven_game_objs += startgtk.game.cpp
     witchaven_game_gen_objs += game_banner.c
-    witchaven_editor_gen_objs += build_banner.c
 endif
 ifeq ($(RENDERTYPE),SDL)
     witchaven_game_rsrc_objs += game_icon.c
-    witchaven_editor_rsrc_objs += game_icon.c
 endif
 ifeq ($(PLATFORM),WINDOWS)
     witchaven_game_objs += startwin.game.cpp
     witchaven_game_rsrc_objs += gameres.rc
-    witchaven_editor_rsrc_objs += buildres.rc
 endif
 
 
@@ -1015,21 +737,12 @@ COMPILERFLAGS += \
     -I$(mact_inc) \
     -I$(audiolib_inc) \
     -I$(glad_inc) \
-    -I$(voidwrap_inc) \
     -I$(imgui_inc) \
     -I$(libsmackerdec_inc) \
     -I$(hmpplay_inc) \
 
 ifneq (0,$(USE_MIMALLOC))
     COMPILERFLAGS += -I$(mimalloc_inc)
-endif
-
-ifneq (0,$(USE_PHYSFS))
-    COMPILERFLAGS += -I$(physfs_inc) -DUSE_PHYSFS
-endif
-
-ifneq (0,$(MICROPROFILE))
-  COMPILERFLAGS += -DMICROPROFILE_ENABLED=1
 endif
 
 ##### Recipes
@@ -1039,7 +752,7 @@ games := \
     rr \
     exhumed \
     witchaven \
-	tekwar \
+    tekwar \
 
 libraries := \
     audiolib \
@@ -1048,7 +761,6 @@ libraries := \
     imgui \
     libxmplite \
     mact \
-    voidwrap \
     libsmackerdec \
     hmpplay \
     n64 \
@@ -1057,31 +769,17 @@ ifneq (0,$(USE_MIMALLOC))
     libraries += mimalloc
 endif
 
-ifneq (0,$(USE_PHYSFS))
-    libraries += physfs
-endif
-
-components := \
-    $(games) \
-    $(libraries) \
-    tools \
-
-roles := \
-    game \
-#    editor \
-
+components := $(games) $(libraries)
 
 ifeq ($(PRETTY_OUTPUT),1)
 .SILENT:
 endif
 .PHONY: \
-    $(addprefix clean,$(games) utils tools) \
+    $(addprefix clean,$(games)) \
     $(engine_obj)/rev.$o \
     all \
     clang-tools \
     clean \
-    printtools \
-    printutils \
     rev \
     start \
     veryclean \
@@ -1100,24 +798,8 @@ all: \
 start:
 	$(BUILD_STARTED)
 
-tools: $(addsuffix $(EXESUFFIX),$(tools_targets)) | start
+$(games): $$($$@_game)$(EXESUFFIX) | start
 	@$(call LL,$^)
-
-$(games): $$(foreach i,$(roles),$$($$@_$$i)$(EXESUFFIX)) | start
-	@$(call LL,$^)
-
-ebacktrace: $(ebacktrace_dll) | start
-	@$(call LL,$^)
-
-voidwrap: $(voidwrap_lib) | start
-	@$(call LL,$^)
-
-ifeq ($(PLATFORM),WII)
-ifneq ($(ELF2DOL),)
-%$(DOLSUFFIX): %$(EXESUFFIX)
-endif
-endif
-
 
 define BUILDRULE
 
@@ -1125,55 +807,14 @@ $$($1_$2)$$(EXESUFFIX): $$(foreach i,$(call getdeps,$1,$2),$$(call expandobjs,$$
 	$$(LINK_STATUS)
 	$$(call MKDIR,"$$(obj)/$$($1_$2)_dump")
 	$$(RECIPE_IF) $$(LINKER) $$(call LF,$$(obj)/$$($1_$2)_dump) -o $$@ $$^ $$(GUI_LIBS) $$($1_$2_ldflags) $$(LIBDIRS) $$(LIBS) $$(RECIPE_RESULT_LINK)
-ifeq ($$(PLATFORM),WII)
-ifneq ($$(ELF2DOL),)
-	$$(ELF2DOL) $$@ $$($1_$2)$$(DOLSUFFIX)
-endif
-endif
 ifneq ($$(STRIP),)
 	$$(STRIP) $$@ $$($1_$2_stripflags)
-endif
-ifeq ($$(PLATFORM),DARWIN)
-	cp -RPf "platform/Apple/bundles/$$($1_$2_proper).app" "./"
-	$(call MKDIR,"$$($1_$2_proper).app/Contents/MacOS")
-	cp -f "$$($1_$2)$$(EXESUFFIX)" "$$($1_$2_proper).app/Contents/MacOS/"
 endif
 	$$(call RMDIR,"$$(obj)/$$($1_$2)_dump")
 
 endef
 
-$(foreach i,$(games),$(foreach j,$(roles),$(eval $(call BUILDRULE,$i,$j))))
-
-
-#### Rules
-
-$(ebacktrace_dll): platform/Windows/src/backtrace.c
-	$(COMPILE_STATUS)
-	$(RECIPE_IF) $(CC) $(CONLYFLAGS) -O2 -ggdb -shared -Wall -Wextra -static-libgcc -I$(engine_inc) -o $@ $^ -lbfd -liberty -limagehlp $(RECIPE_RESULT_COMPILE)
-
-libklzw$(DLLSUFFIX): $(engine_src)/klzw.cpp
-	$(COMPILE_STATUS)
-	$(RECIPE_IF) $(COMPILER_C) -shared -fPIC $< -o $@ $(RECIPE_RESULT_COMPILE)
-
-# to debug the tools link phase, make a copy of this rule explicitly replacing % with the name of a tool, such as kextract
-%$(EXESUFFIX): $(tools_obj)/%.$o $(foreach i,tools $(tools_deps),$(call expandobjs,$i))
-	$(LINK_STATUS)
-	$(call MKDIR,"$(tools_obj)/$*")
-	$(RECIPE_IF) $(LINKER) $(call LF,$(tools_obj)/$*) -o $@ $^ $(LIBDIRS) $(LIBS) $(RECIPE_RESULT_LINK)
-ifneq ($(STRIP),)
-	$(STRIP) $@
-endif
-	$(call RMDIR,"$(tools_obj)/$*")
-
-
-### Voidwrap
-
-$(voidwrap_lib): $(foreach i,$(voidwrap),$(call expandobjs,$i))
-	$(LINK_STATUS)
-	$(RECIPE_IF) $(LINKER) $(call LF,$(voidwrap_obj)) -shared -Wl,-soname,$@ -o $@ $^ $(LIBDIRS) $(voidwrap_root)/sdk/redistributable_bin/$(steamworks_lib) $(RECIPE_RESULT_LINK)
-ifneq ($(STRIP),)
-	$(STRIP) $@
-endif
+$(foreach i,$(games),$(eval $(call BUILDRULE,$i,game)))
 
 
 ### Main Rules
@@ -1186,10 +827,6 @@ $$($1_obj)/%.$$o: $$($1_src)/%.nasm | $$($1_obj)
 	$$(COMPILE_STATUS)
 	$$(RECIPE_IF) $$(AS) $$(ASFLAGS) $$< -o $$@ $$(RECIPE_RESULT_COMPILE)
 
-$$($1_obj)/%.$$o: $$($1_src)/%.yasm | $$($1_obj)
-	$$(COMPILE_STATUS)
-	$$(RECIPE_IF) $$(AS) $$(ASFLAGS) $$< -o $$@ $$(RECIPE_RESULT_COMPILE)
-
 $$($1_obj)/%.$$o: $$($1_src)/%.c | $$($1_obj)
 	$$(COMPILE_STATUS)
 	$$(call MKDIR,$$(dir $$@))
@@ -1199,16 +836,6 @@ $$($1_obj)/%.$$o: $$($1_src)/%.cpp | $$($1_obj)
 	$$(COMPILE_STATUS)
 	$$(call MKDIR,$$(dir $$@))
 	$$(RECIPE_IF) $$(COMPILER_CXX) $$($1_cflags) -c $$< -o $$@ $$(RECIPE_RESULT_COMPILE)
-
-$$($1_obj)/%.$$o: $$($1_src)/%.m | $$($1_obj)
-	$$(COMPILE_STATUS)
-	$$(call MKDIR,$$(dir $$@))
-	$$(RECIPE_IF) $$(COMPILER_OBJC) $$($1_cflags) -c $$< -o $$@ $$(RECIPE_RESULT_COMPILE)
-
-$$($1_obj)/%.$$o: $$($1_src)/%.mm | $$($1_obj)
-	$$(COMPILE_STATUS)
-	$$(call MKDIR,$$(dir $$@))
-	$$(RECIPE_IF) $$(COMPILER_OBJCXX) $$($1_cflags) -c $$< -o $$@ $$(RECIPE_RESULT_COMPILE)
 
 $$($1_obj)/%.$$o: $$($1_obj)/%.c | $$($1_obj)
 	$$(COMPILE_STATUS)
@@ -1272,30 +899,12 @@ clang-tools: $(filter %.c %.cpp,$(foreach i,$(call getdeps,$(CLANG_GAME),game),$
 	echo $^ -- -x c++ $(CXXONLYFLAGS) $(COMPILERFLAGS) $(CWARNS) $(foreach i,$(CLANG_GAME) $(libraries),$($i_cflags))
 
 $(addprefix clean,$(games)):
-	-$(call RM,$(foreach i,$(roles),$($(subst clean,,$@)_$i)$(EXESUFFIX)))
-	-$(call RMDIR,$($(subst clean,,$@)_obj))
-ifeq ($(PLATFORM),DARWIN)
-	-$(call RMDIR,$(foreach i,$(roles),"$($(subst clean,,$@)_$i_proper).app"))
-endif
-
-cleantools:
-	-$(call RM,$(addsuffix $(EXESUFFIX),$($(subst clean,,$@)_targets)))
+	-$(call RM,$($(subst clean,,$@)_game)$(EXESUFFIX))
 	-$(call RMDIR,$($(subst clean,,$@)_obj))
 
-clean: $(addprefix clean,$(games)) cleantools
+clean: $(addprefix clean,$(games))
 	-$(call RMDIR,$(obj))
-	-$(call RM,$(ebacktrace_dll))
-	-$(call RM,$(voidwrap_lib))
-
-printtools:
-	echo "$(addsuffix $(EXESUFFIX),$(tools_targets))"
 
 rev: $(engine_obj)/rev.$o
 
-
-### Compatibility
-
-cleanutils: cleantools
-printutils: printtools
-utils: tools
 veryclean: clean

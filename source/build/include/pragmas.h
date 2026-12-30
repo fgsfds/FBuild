@@ -158,11 +158,7 @@ extern decltype(divideu64_branchfree)* divideu64_branchfree_noinline;
 extern decltype(tabledivide32_branchfree) *tabledivide32_branchfree_noinline;
 extern decltype(tabledivide64_branchfree) *tabledivide64_branchfree_noinline;
 
-#ifdef GEKKO
-static inline int32_t divscale(int32_t eax, int32_t ebx, int32_t ecx) { return dw(tabledivide64(ldexp(eax, ecx), ebx)); }
-#else
 static inline int32_t divscale(int32_t eax, int32_t ebx, int32_t ecx) { return dw(tabledivide64(qw(eax) << by(ecx), ebx)); }
-#endif
 
 static inline int64_t divscale64(int64_t eax, int64_t ebx, int64_t ecx) { return tabledivide64(eax << ecx, ebx); }
 
@@ -186,12 +182,7 @@ static inline int32_t roundscale(int32_t eax, int32_t edx, int32_t ecx)
     return scaleadd(eax, edx, ecx / 2, ecx);
 }
 
-#if defined(__GNUC__) && defined(GEKKO)
-
-// GCC Inline Assembler version (PowerPC)
-#include "pragmas_ppc.h"
-
-#elif defined(__GNUC__) && defined(__i386__) && !defined(NOASM)
+#if   defined(__GNUC__) && defined(__i386__) && !defined(NOASM)
 
 // GCC Inline Assembler version (x86)
 #include "pragmas_x86_gcc.h"

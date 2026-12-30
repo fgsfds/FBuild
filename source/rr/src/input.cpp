@@ -36,9 +36,6 @@ int32_t I_CheckAllInput(void)
         KB_KeyWaiting()
         || MOUSE_GetButtons()
         || JOYSTICK_GetButtons()
-#if defined EDUKE32_IOS
-        || g_mouseClickState == MOUSE_PRESSED
-#endif
         ;
 }
 void I_ClearAllInput(void)
@@ -79,14 +76,8 @@ void I_AdvanceTriggerClear(void)
 int32_t I_GeneralTrigger(void)
 {
     return I_AdvanceTrigger() || I_ReturnTrigger() || I_EscapeTrigger()
-#if !defined GEKKO
         || BUTTON(gamefunc_Open)
-# if !defined EDUKE32_TOUCH_DEVICES
         || MOUSEINACTIVECONDITIONAL(BUTTON(gamefunc_Fire))
-# else
-        || BUTTON(gamefunc_Fire)
-# endif
-#endif
         ;
 
 }
@@ -96,10 +87,8 @@ void I_GeneralTriggerClear(void)
     I_AdvanceTriggerClear();
 //    I_ReturnTriggerClear();
 
-#if !defined GEKKO
     CONTROL_ClearButton(gamefunc_Open);
     CONTROL_ClearButton(gamefunc_Fire);
-#endif
 }
 
 

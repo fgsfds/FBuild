@@ -40,10 +40,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "tile.h"
 #include "view.h"
 
-#ifdef __ANDROID__
-# include "android.h"
-#endif
-
 #if defined RENDERTYPESDL && defined SDL_TARGET && SDL_TARGET > 1
 # include "sdl_inc.h"
 #endif
@@ -71,8 +67,6 @@ int32_t scripthandle;
 int32_t setupread;
 int32_t MusicRestartsOnLoadToggle;
 int32_t configversion;
-int32_t CheckForUpdates;
-int32_t LastUpdateCheck;
 int32_t useprecache;
 char CommbatMacro[MAXRIDECULE][MAXRIDECULELENGTH];
 char szPlayerName[MAXPLAYERNAME];
@@ -250,19 +244,6 @@ void CONFIG_SetDefaults(void)
 {
     scripthandle = -1;
 
-#ifdef __ANDROID__
-    droidinput.forward_sens = 5.f;
-    droidinput.gameControlsAlpha = 0.5;
-    droidinput.hideStick = 0;
-    droidinput.pitch_sens = 5.f;
-    droidinput.quickSelectWeapon = 1;
-    droidinput.strafe_sens = 5.f;
-    droidinput.toggleCrouch = 1;
-    droidinput.yaw_sens = 5.f;
-
-    gSetup.xdim = droidinfo.screen_width;
-    gSetup.ydim = droidinfo.screen_height;
-#else
 # if defined RENDERTYPESDL && SDL_MAJOR_VERSION > 1
     uint32_t inited = SDL_WasInit(SDL_INIT_VIDEO);
     if (inited == 0)
@@ -282,7 +263,6 @@ void CONFIG_SetDefaults(void)
         gSetup.xdim = 1024;
         gSetup.ydim = 768;
     }
-#endif
 
 #ifdef USE_OPENGL
     gSetup.bpp = 32;
@@ -292,17 +272,11 @@ void CONFIG_SetDefaults(void)
 
 #if defined(_WIN32)
     MixRate = 44100;
-#elif defined __ANDROID__
-    MixRate = droidinfo.audio_sample_rate;
 #else
     MixRate = 48000;
 #endif
 
-#if defined GEKKO || defined __OPENDINGUX__
-    NumVoices = 32;
-#else
     NumVoices = 64;
-#endif
 
     gSetup.usejoystick = 1;
     gSetup.joystickrumble = 0;
@@ -314,7 +288,6 @@ void CONFIG_SetDefaults(void)
 
     //ud.config.AmbienceToggle  = 1;
     //ud.config.AutoAim         = 1;
-    CheckForUpdates = 1;
     FXVolume        = 255;
     MouseBias       = 0;
     MouseDeadZone   = 0;
@@ -454,35 +427,6 @@ void CONFIG_SetDefaults(void)
     }
 #endif
 
-#if defined(GEKKO)
-    for (int i=0; i<MAXJOYBUTTONSANDHATS; i++)
-    {
-        JoystickFunctions[i][0] = CONFIG_FunctionNameToNum(joystickdefaults[i]);
-        JoystickFunctions[i][1] = CONFIG_FunctionNameToNum(joystickclickeddefaults[i]);
-        CONTROL_MapButton(JoystickFunctions[i][0], i, 0, controldevice_joystick);
-        CONTROL_MapButton(JoystickFunctions[i][1], i, 1, controldevice_joystick);
-    }
-
-    for (int i=0; i<MAXJOYAXES; i++)
-    {
-        JoystickAnalogueScale[i] = DEFAULTJOYSTICKANALOGUESCALE;
-        JoystickAnalogueDead[i] = DEFAULTJOYSTICKANALOGUEDEAD;
-        JoystickAnalogueSaturate[i] = DEFAULTJOYSTICKANALOGUESATURATE;
-        CONTROL_SetAnalogAxisScale(i, JoystickAnalogueScale[i], controldevice_joystick);
-        JOYSTICK_SetDeadZone(i, JoystickAnalogueDead[i], JoystickAnalogueSaturate[i]);
-
-        JoystickDigitalFunctions[i][0] = CONFIG_FunctionNameToNum(joystickdigitaldefaults[i*2]);
-        JoystickDigitalFunctions[i][1] = CONFIG_FunctionNameToNum(joystickdigitaldefaults[i*2+1]);
-        CONTROL_MapDigitalAxis(i, JoystickDigitalFunctions[i][0], 0);
-        CONTROL_MapDigitalAxis(i, JoystickDigitalFunctions[i][1], 1);
-
-        JoystickAnalogueAxes[i] = CONFIG_AnalogNameToNum(joystickanalogdefaults[i]);
-        CONTROL_MapAnalogAxis(i, JoystickAnalogueAxes[i]);
-
-        JoystickAnalogueInvert[i] = 0;
-        CONTROL_SetAnalogAxisInvert(i, JoystickAnalogueInvert[i]);
-    }
-#else
     for (int i=0; i<MAXJOYBUTTONSANDHATS; i++)
     {
         JoystickFunctions[i][0] = CONFIG_FunctionNameToNum(joystickdefaults[i]);
@@ -510,7 +454,6 @@ void CONFIG_SetDefaults(void)
         JoystickAnalogueInvert[i] = 0;
         CONTROL_SetAnalogAxisInvert(i, JoystickAnalogueInvert[i]);
     }
-#endif
 }
 
 
@@ -703,7 +646,7 @@ int CONFIG_ReadSetup(void)
     {
         if (buildvfs_exists(SetupFilename))  // JBF 20031211
             scripthandle = SCRIPT_Load(SetupFilename);
-#if !defined(EDUKE32_TOUCH_DEVICES) && !defined(EDUKE32_STANDALONE)
+#if !defined(EDUKE32_STANDALONE)
         else if (!gNoSetup && buildvfs_exists(SETUPFILENAME))
         {
             int const i = wm_ynbox("Import Configuration Settings",
@@ -809,11 +752,6 @@ int CONFIG_ReadSetup(void)
 
     //SCRIPT_GetNumber(scripthandle, "Misc", "Executions", &ud.executions);
 
-#ifdef _WIN32
-    SCRIPT_GetNumber(scripthandle, "Updates", "CheckForUpdates", &CheckForUpdates);
-    SCRIPT_GetNumber(scripthandle, "Updates", "LastUpdateCheck", &LastUpdateCheck);
-#endif
-
     setupread = 1;
     return 0;
 }
@@ -914,11 +852,6 @@ void CONFIG_WriteSetup(uint32_t flags)
     //    SCRIPT_PutNumber(scripthandle, "Screen Setup", "Out",ud.lockout,FALSE,FALSE);
     //    SCRIPT_PutString(scripthandle, "Screen Setup", "Password",ud.pwlockout);
     //}
-
-#ifdef _WIN32
-    SCRIPT_PutNumber(scripthandle, "Updates", "CheckForUpdates", CheckForUpdates, FALSE, FALSE);
-    SCRIPT_PutNumber(scripthandle, "Updates", "LastUpdateCheck", LastUpdateCheck, FALSE, FALSE);
-#endif
 
     if (gSetup.usemouse)
     {

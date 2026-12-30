@@ -123,49 +123,8 @@ int32_t initsystem(void)
         wm_setapptitle(apptitle);
     }
 
-#if defined GEKKO
-    SDL_ShowCursor(SDL_DISABLE);
-#endif
-
     return 0;
 }
-
-#ifdef GEKKO
-static const char *joynames[3][15] = {
-        {
-            "Left Stick X", "Left Stick Y", "Right Stick X", "Right Stick Y", "Axis 5", "Axis 6", "Axis 7", "Axis 8",
-            "Axis 9", "Axis 10", "Axis 11", "Axis 12", "Axis 13", "Axis 14", "Axis 15",
-        },
-        {
-            "Button A", "Button B", "Button 1", "Button 2", "Button -", "Button +", "Button HOME", "Button Z", "Button C",
-            "Button X", "Button Y", "Trigger L", "Trigger R", "Trigger ZL", "Trigger ZR",
-        },
-        {
-            "D-Pad Up", "D-Pad Right", "D-Pad Down", "D-Pad Left", "Hat 5", "Hat 6", "Hat 7", "Hat 8", "Hat 9", "Hat 10",
-            "Hat 11", "Hat 12", "Hat 13", "Hat 14", "Hat 15",
-        }
-};
-const char *joyGetName(int32_t what, int32_t num)
-{
-    switch (what)
-    {
-        case 0:	// axis
-            if ((unsigned)num > (unsigned)joystick.numAxes) return NULL;
-            return joynames[0][num];
-
-        case 1: // button
-            if ((unsigned)num > (unsigned)joystick.numButtons) return NULL;
-            return joynames[1][num];
-
-        case 2: // hat
-            if ((unsigned)num > (unsigned)joystick.numHats) return NULL;
-            return joynames[2][num];
-
-        default:
-            return NULL;
-    }
-}
-#endif
 
 //
 // grabmouse_low() -- show/hide mouse cursor, lower level (doesn't check state).
@@ -174,13 +133,8 @@ const char *joyGetName(int32_t what, int32_t num)
 
 static inline char grabmouse_low(char a)
 {
-#if !defined GEKKO
     SDL_ShowCursor(a ? SDL_DISABLE : SDL_ENABLE);
     return (SDL_WM_GrabInput(a ? SDL_GRAB_ON : SDL_GRAB_OFF) != (a ? SDL_GRAB_ON : SDL_GRAB_OFF));
-#else
-    UNREFERENCED_PARAMETER(a);
-    return 0;
-#endif
 }
 
 void videoGetModes(int display)
@@ -464,21 +418,7 @@ int32_t handleevents_pollsdl(void)
                 sdl_resize = { ev.resize.w & ~1, ev.resize.h & ~1 };
                 break;
 
-            // SDL_MOUSEMOTION needs to fall through to default... this is just GEKKO processing!
             case SDL_MOUSEMOTION:
-#ifdef GEKKO
-                // check if it's a wiimote pointer pretending to be a mouse
-                if (ev.motion.state & SDL_BUTTON_X2MASK)
-                {
-                    // the absolute values are used to draw the crosshair
-                    g_mouseAbs.x = ev.motion.x;
-                    g_mouseAbs.y = ev.motion.y;
-                    // hack: reduce the scale of the "relative" motions
-                    // to make it act more like a real mouse
-                    ev.motion.xrel /= 16;
-                    ev.motion.yrel /= 12;
-                }
-#endif
             fallthrough__;
             default: // OSD_Printf("Got event (%d)\n", ev.type); break;
                 rv = handleevents_sdlcommon(&ev);

@@ -32,10 +32,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "demo.h"
 #include "mdsprite.h"
 
-#ifdef __ANDROID__
-#include "android.h"
-#endif
-
 #define COLOR_RED redcol
 #define COLOR_WHITE whitecol
 
@@ -782,11 +778,7 @@ static void G_ShowCacheLocks(void)
 #define LOW_FPS 30
 #define SLOW_FRAME_TIME 33
 
-#if defined GEKKO
-# define FPS_YOFFSET 16
-#else
 # define FPS_YOFFSET 0
-#endif
 
 #define FPS_COLOR(x) ((x) ? COLOR_RED : COLOR_WHITE)
 
@@ -1114,16 +1106,12 @@ void G_DisplayRest(int32_t smoothratio)
             }
             else
             {
-#ifdef __ANDROID__
-                CONTROL_Android_ScrollMap(&ud.fola, &ud.folx, &ud.foly, &pp->zoom);
-#else
                 if (!ud.pause_on)
                 {
                     ud.fola += ud.folavel>>3;
                     ud.folx += (ud.folfvel*sintable[(512+2048-ud.fola)&2047])>>14;
                     ud.foly += (ud.folfvel*sintable[(512+1024-512-ud.fola)&2047])>>14;
                 }
-#endif
                 cposx = ud.folx;
                 cposy = ud.foly;
                 cang = ud.fola;
@@ -1243,25 +1231,6 @@ void G_DisplayRest(int32_t smoothratio)
         }
     }
 
-#ifdef GEKKO
-    // like the mouse cursor, the pointer doesn't use the crosshair enabled / scale options
-    if (g_player[myconnectindex].ps->newowner == -1 && ud.overhead_on == 0 && ud.camerasprite == -1 &&
-        (g_player[myconnectindex].ps->gm&MODE_MENU) == 0 && mouseReadAbs((vec2_t *)&ud.returnvar[0], &g_mouseAbs))
-    {
-        int32_t a = VM_OnEventWithReturn(EVENT_DISPLAYPOINTER, g_player[screenpeek].ps->i, screenpeek, CROSSHAIR);
-        if ((unsigned) a < MAXTILES)
-        {
-            vec2_t pointerpos = { tabledivide32(ud.returnvar[0], upscalefactor), tabledivide32(ud.returnvar[1], upscalefactor) };
-            uint8_t pointer_pal = CROSSHAIR_PAL;
-            uint32_t pointer_o = 1|2;
-            uint32_t pointer_scale = 65536;
-
-            auto const oyxaspect = yxaspect;
-
-            rotatesprite_win(pointerpos.x, pointerpos.y, pointer_scale, 0, a, 0, pointer_pal, pointer_o);
-        }
-    }
-#endif
 #if 0
     if (g_gametypeFlags[ud.coop] & GAMETYPE_TDM)
     {
@@ -1378,13 +1347,11 @@ void G_DisplayRest(int32_t smoothratio)
 
     Net_DisplaySyncMsg();
 
-#ifndef EDUKE32_TOUCH_DEVICES
     if (VOLUMEONE)
     {
         if (ud.show_help == 0 && g_showShareware > 0 && (g_player[myconnectindex].ps->gm&MODE_MENU) == 0)
             rotatesprite_fs((320-50)<<16, 9<<16, 65536L, 0, BETAVERSION, 0, 0, 2+8+16+128);
     }
-#endif
 
     if (!Demo_IsProfiling())
     {
@@ -1464,9 +1431,6 @@ static void fadepaltile(int32_t r, int32_t g, int32_t b, int32_t start, int32_t 
     // (end-start)/step + 1 iterations
     do
     {
-#ifdef __ANDROID__ //Needed for N7 2013 to stop corruption while fading video
-        videoClearViewableArea(0);
-#endif
         if (KB_KeyPressed(sc_Space))
         {
             KB_ClearKeyDown(sc_Space);
@@ -1480,10 +1444,6 @@ static void fadepaltile(int32_t r, int32_t g, int32_t b, int32_t start, int32_t 
     } while (start != end+step);
 }
 
-#ifdef __ANDROID__
-int inExtraScreens = 0;
-#endif
-
 void G_DisplayExtraScreens(void)
 {
     S_StopMusic();
@@ -1493,9 +1453,6 @@ void G_DisplayExtraScreens(void)
 
     if (!VOLUMEALL)
     {
-#ifdef __ANDROID__
-        inExtraScreens = 1;
-#endif
         videoSetViewableArea(0, 0, xdim-1, ydim-1);
         renderFlushPerms();
         //g_player[myconnectindex].ps->palette = palette;
@@ -1514,16 +1471,10 @@ void G_DisplayExtraScreens(void)
         while (!I_CheckAllInput())
             G_HandleAsync();
 
-#ifdef __ANDROID__
-        inExtraScreens = 0;
-#endif
     }
 
     if (0)
     {
-#ifdef __ANDROID__
-        inExtraScreens = 1;
-#endif
         videoSetViewableArea(0, 0, xdim-1, ydim-1);
         renderFlushPerms();
         //g_player[myconnectindex].ps->palette = palette;
@@ -1538,9 +1489,6 @@ void G_DisplayExtraScreens(void)
 
         fadepaltile(0, 0, 0, 0, 252, 28, TENSCREEN);
         I_ClearAllInput();
-#ifdef __ANDROID__
-        inExtraScreens = 0;
-#endif
     }
 }
 
@@ -1766,9 +1714,7 @@ void G_DisplayLogo(void)
     }
     if (!g_noLogo /* && (!g_netServer && ud.multimode < 2) */)
     {
-#ifndef EDUKE32_TOUCH_DEVICES
         if (VOLUMEALL)
-#endif
         {
             if (!I_CheckAllInput() && g_noLogoAnim == 0)
             {

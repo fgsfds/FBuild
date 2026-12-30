@@ -33,25 +33,12 @@
 # include "gtkbits.h"
 #endif
 
-#ifdef __ANDROID__
-# include <android/log.h>
-#elif defined __APPLE__
-# include "osxbits.h"
-# include <mach/mach.h>
-# include <mach/mach_time.h>
-#elif defined GEKKO
-# include "wiibits.h"
-# include <ogc/lwp.h>
-# include <ogc/lwp_watchdog.h>
-#elif defined _WIN32
+#if   defined _WIN32
 # include "winbits.h"
 #endif
 
 #include "vfs.h"
-#include "communityapi.h"
 
-#define MICROPROFILE_IMPL
-#include "microprofile.h"
 
 #if SDL_MAJOR_VERSION >= 2
 static SDL_version linked;
@@ -118,9 +105,7 @@ static float lastvidgcb[2];
 #include "sdlkeytrans.cpp"
 
 static SDL_Surface *appicon = NULL;
-#if !defined __APPLE__ && !defined EDUKE32_TOUCH_DEVICES
 static SDL_Surface *loadappicon(void);
-#endif
 
 static mutex_t m_initprintf;
 #if SDL_MAJOR_VERSION >= 2
@@ -170,17 +155,8 @@ int32_t wm_msgbox(const char *name, const char *fmt, ...)
     Bvsnprintf(buf,MSGBOX_PRINTF_MAX,fmt,va);
     va_end(va);
     buf[MSGBOX_PRINTF_MAX-1] = 0;
-#if defined EDUKE32_OSX
-    auto result = osx_msgbox(name, buf);
-    return result;
-#elif defined _WIN32
+#if   defined _WIN32
     MessageBox(win_gethwnd(),buf,name,MB_OK|MB_TASKMODAL);
-    return 0;
-#elif defined EDUKE32_TOUCH_DEVICES
-    LOG_F(INFO, "wm_msgbox called. Message: %s: %s",name,buf);
-    return 0;
-#elif defined GEKKO
-    puts(buf);
     return 0;
 #else
 # if defined HAVE_GTK2
@@ -217,20 +193,9 @@ int32_t wm_ynbox(const char *name, const char *fmt, ...)
     Bvsnprintf(buf,MSGBOX_PRINTF_MAX,fmt,va);
     va_end(va);
     buf[MSGBOX_PRINTF_MAX-1] = 0;
-#if defined EDUKE32_OSX
-    auto result = osx_ynbox(name, buf);
-    return result;
-#elif defined _WIN32
+#if   defined _WIN32
     auto result = MessageBox(win_gethwnd(),buf,name,MB_YESNO|MB_ICONQUESTION|MB_TASKMODAL);
     return result == IDYES;
-#elif defined EDUKE32_TOUCH_DEVICES
-    LOG_F(WARNING, "wm_ynbox called, this is bad! Message: %s: %s",name,buf);
-    LOG_F(INFO, "Returning false..");
-    return 0;
-#elif defined GEKKO
-    puts(buf);
-    puts("Assuming yes...");
-    return 1;
 #else
 # if defined HAVE_GTK2
     int ret = gtkbuild_ynbox(name, buf);
@@ -277,14 +242,11 @@ int32_t wm_ynbox(const char *name, const char *fmt, ...)
 
 void wm_setapptitle(const char *name)
 {
-#ifndef EDUKE32_TOUCH_DEVICES
     if (name != apptitle)
         Bstrncpyz(apptitle, name, sizeof(apptitle));
 
-#if !defined(__APPLE__)
     if (!appicon)
         appicon = loadappicon();
-#endif
 
 #if SDL_MAJOR_VERSION >= 2
     if (sdl_window)
@@ -307,9 +269,6 @@ void wm_setapptitle(const char *name)
 #endif
 
     startwin_settitle(apptitle);
-#else
-    UNREFERENCED_PARAMETER(name);
-#endif
 }
 
 //
@@ -323,14 +282,13 @@ void wm_setapptitle(const char *name)
 //
 
 /* XXX: libexecinfo could be used on systems without gnu libc. */
-#if !defined _WIN32 && defined __GNUC__ && !defined __OpenBSD__ && !(defined __APPLE__ && defined __BIG_ENDIAN__) && !defined GEKKO && !defined EDUKE32_TOUCH_DEVICES && !defined __OPENDINGUX__
+#if !defined _WIN32 && defined __GNUC__
 # define PRINTSTACKONSEGV 1
 # include <execinfo.h>
 #endif
 
 static inline char grabmouse_low(char a);
 
-#ifndef __ANDROID__
 static void attach_debugger_here(void)
 {
 #ifdef DEBUGGINGAIDS
@@ -361,64 +319,6 @@ static void sighandler(int signum)
         Bexit(EXIT_FAILURE);
     }
 }
-#endif
-
-#ifdef __ANDROID__
-int mobile_halted = 0;
-#ifdef __cplusplus
-extern "C"
-{
-#endif
-void G_Shutdown(void);
-#ifdef __cplusplus
-}
-#endif
-
-int sdlayer_mobilefilter(void *userdata, SDL_Event *event)
-{
-    switch (event->type)
-    {
-        case SDL_APP_TERMINATING:
-            // yes, this calls into the game, ugh
-            if (mobile_halted == 1)
-                G_Shutdown();
-
-            mobile_halted = 1;
-            return 0;
-        case SDL_APP_LOWMEMORY:
-            gltexinvalidatetype(INVALIDATE_ALL);
-            return 0;
-        case SDL_APP_WILLENTERBACKGROUND:
-            mobile_halted = 1;
-            return 0;
-        case SDL_APP_DIDENTERBACKGROUND:
-            gltexinvalidatetype(INVALIDATE_ALL);
-            // tear down video?
-            return 0;
-        case SDL_APP_WILLENTERFOREGROUND:
-            // restore video?
-            return 0;
-        case SDL_APP_DIDENTERFOREGROUND:
-            mobile_halted = 0;
-            return 0;
-        default:
-            return 1;//!halt;
-    }
-
-    UNREFERENCED_PARAMETER(userdata);
-}
-
-# include <setjmp.h>
-static jmp_buf eduke32_exit_jmp_buf;
-static int eduke32_return_value;
-
-void eduke32_exit_return(int retval)
-{
-    eduke32_return_value = retval;
-    longjmp(eduke32_exit_jmp_buf, 1);
-    EDUKE32_UNREACHABLE_SECTION(return);
-}
-#endif
 
 void sdlayer_sethints()
 {
@@ -452,13 +352,6 @@ void sdlayer_sethints()
 
 #ifdef _WIN32
 int WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPrevInst, LPSTR lpCmdLine, int nCmdShow)
-#elif defined __ANDROID__
-# ifdef __cplusplus
-extern "C" int eduke32_android_main(int argc, char const *argv[]);
-# endif
-int eduke32_android_main(int argc, char const *argv[])
-#elif defined GEKKO
-int SDL_main(int argc, char *argv[])
 #else
 int main(int argc, char *argv[])
 #endif
@@ -479,12 +372,10 @@ int main(int argc, char *argv[])
 
     engineSetupAllocator();
 
-#ifndef __ANDROID__
     signal(SIGSEGV, sighandler);
     signal(SIGILL, sighandler);  /* clang -fcatch-undefined-behavior uses an ill. insn */
     signal(SIGABRT, sighandler);
     signal(SIGFPE, sighandler);
-#endif
 
     engineSetupLogging(argc, argv);
 
@@ -493,17 +384,6 @@ int main(int argc, char *argv[])
         SDL_SetMemoryFunctions(_xmalloc, _xcalloc, _xrealloc, _xfree);
 #endif
 
-    MicroProfileOnThreadCreate("Main");
-    MicroProfileSetForceEnable(true);
-    MicroProfileSetEnableAllGroups(true);
-    MicroProfileSetForceMetaCounters(true);
-
-#ifdef __ANDROID__
-    if (setjmp(eduke32_exit_jmp_buf))
-    {
-        return eduke32_return_value;
-    }
-#endif
 
     sdlayer_sethints();
 
@@ -513,7 +393,7 @@ int main(int argc, char *argv[])
     if ((argp = Bgetenv("EDUKE32_NO_OPENGL_FOG")) != NULL)
         nofog = Batol(argp);
 
-#if defined __linux__ || defined EDUKE32_BSD
+#if defined __linux__
     if (!Bgetenv("EDUKE32_NO_GL_THREADED_OPTIMIZATIONS"))
     {
         if (!Bgetenv("EDUKE32_NO_NVIDIA_THREADED_OPTIMIZATIONS"))
@@ -527,10 +407,6 @@ int main(int argc, char *argv[])
 
     buildkeytranslationtable();
 
-#ifdef __ANDROID__
-    SDL_SetEventFilter(sdlayer_mobilefilter, NULL);
-#endif
-
 #ifdef _WIN32
     UNREFERENCED_PARAMETER(hInst);
     UNREFERENCED_PARAMETER(hPrevInst);
@@ -540,8 +416,6 @@ int main(int argc, char *argv[])
     if (windowsPreInit())
         return -1;
 
-#elif defined(GEKKO)
-    wii_open();
 #elif defined(HAVE_GTK2)
     // Pre-initialize SDL video system in order to make sure XInitThreads() is called
     // before GTK starts talking to X11.
@@ -551,20 +425,9 @@ int main(int argc, char *argv[])
     gtkbuild_init(&argc, &argv);
 #endif
 
-#ifdef EDUKE32_OSX
-    osx_preopen();
-#endif
     startwin_open();
-#ifdef EDUKE32_OSX
-    osx_postopen();
-#endif
     maybe_redirect_outputs();
 
-#ifdef USE_PHYSFS
-    int pfsi = PHYSFS_init(argv[0]);
-    Bassert(pfsi != 0);
-    PHYSFS_setWriteDir(PHYSFS_getUserDir());
-#endif
     int const r = app_main(argc, argv);
 
     startwin_close();
@@ -799,7 +662,7 @@ void system_getcvars(void)
 //
 int debugprintf(const char *f, ...)
 {
-#if defined DEBUGGINGAIDS && !(defined __APPLE__ && defined __BIG_ENDIAN__)
+#if defined DEBUGGINGAIDS
     va_list va;
 
     va_start(va,f);
@@ -1068,15 +931,6 @@ int32_t initinput(void(*hotplugCallback)(void) /*= nullptr*/)
     UNREFERENCED_PARAMETER(hotplugCallback);
 #endif
 
-#if defined EDUKE32_OSX
-    // force OS X to operate in >1 button mouse mode so that LMB isn't adulterated
-    if (!getenv("SDL_HAS3BUTTONMOUSE"))
-    {
-        static char sdl_has3buttonmouse[] = "SDL_HAS3BUTTONMOUSE=1";
-        putenv(sdl_has3buttonmouse);
-    }
-#endif
-
     inputdevices = DEV_KEYBOARD | DEV_MOUSE;
     g_mouseGrabbed = false;
 
@@ -1156,7 +1010,6 @@ void uninitinput(void)
     }
 }
 
-#ifndef GEKKO
 const char *joyGetName(int32_t what, int32_t num)
 {
     static char tmp[64];
@@ -1237,7 +1090,6 @@ const char *joyGetName(int32_t what, int32_t num)
         default: return NULL;
     }
 }
-#endif
 
 
 //
@@ -1276,16 +1128,11 @@ static void SetWindowGrab(SDL_Window *pWindow, int const clipToWindow)
 #endif
 static inline char grabmouse_low(char a)
 {
-#if !defined EDUKE32_TOUCH_DEVICES
     /* FIXME: Maybe it's better to make sure that grabmouse_low
        is called only when a window is ready?                */
     if (sdl_window)
         SDL_SetWindowGrab(sdl_window, a ? SDL_TRUE : SDL_FALSE);
     return SDL_SetRelativeMouseMode(a ? SDL_TRUE : SDL_FALSE);
-#else
-    UNREFERENCED_PARAMETER(a);
-    return 0;
-#endif
 }
 #undef SDL_SetWindowGrab
 #endif
@@ -1300,9 +1147,7 @@ void mouseGrabInput(bool grab)
 
     if (appactive && g_mouseEnabled)
     {
-#if !defined EDUKE32_TOUCH_DEVICES
         if ((grab != g_mouseGrabbed) && !grabmouse_low(grab))
-#endif
             g_mouseGrabbed = grab;
     }
     else
@@ -1526,10 +1371,6 @@ static void destroy_window_resources()
 /* We should NOT destroy the window surface. This is done automatically
    when SDL_DestroyWindow or SDL_SetVideoMode is called.             */
 
-#if MICROPROFILE_ENABLED != 0
-    MicroProfileGpuShutdown();
-#endif
-
 #if SDL_MAJOR_VERSION >= 2
     if (g_ImGui_IO)
     {
@@ -1639,11 +1480,6 @@ int32_t setvideomode_sdlcommon(int32_t *x, int32_t *y, int32_t c, int32_t fs, in
 
     if (videoCheckMode(x, y, c, fs, 0) < 0)
         return -1;
-
-#ifdef GEKKO
-    if (!sdl_surface) // only run this the first time we set a video mode
-        wii_initgamevideo();
-#endif
 
     startwin_close();
 
@@ -1936,11 +1772,6 @@ int32_t videoSetMode(int32_t x, int32_t y, int32_t c, int32_t fs)
 
     setvideomode_sdlcommonpost(x, y, c, fs, regrab);
 
-#if MICROPROFILE_ENABLED != 0
-    if (!nogl)
-        MicroProfileGpuInitGL();
-#endif
-
 #ifdef _WIN32
     windowsHandleFocusChange(1);
 #endif
@@ -2057,9 +1888,6 @@ void videoEndDrawing(void)
 //
 // showframe() -- update the display
 //
-#ifdef __ANDROID__
-extern "C" void AndroidDrawControls();
-#endif
 
 void videoShowFrame(int32_t w)
 {
@@ -2068,10 +1896,6 @@ void videoShowFrame(int32_t w)
     // if we're minimized or about to resize, just throw away the frame
     if (sdl_resize.x || sdl_minimized)
         return;
-
-#ifdef __ANDROID__
-    if (mobile_halted) return;
-#endif
 
 #ifdef USE_OPENGL
     if (!nogl)
@@ -2082,9 +1906,6 @@ void videoShowFrame(int32_t w)
                 fullscreen_tint_gl(palfadergb.r, palfadergb.g, palfadergb.b, palfadedelta);
             fullscreen_tint_gl_blood();
 
-#ifdef __ANDROID__
-            AndroidDrawControls();
-#endif
         }
         else
         {
@@ -2100,7 +1921,6 @@ void videoShowFrame(int32_t w)
 #endif
         if ((r_glfinish == 1 && r_finishbeforeswap == 1) || vsync_renderlayer == 2)
         {
-            MICROPROFILE_SCOPEI("Engine", "glFinish", MP_GREEN);
             glFinish();
         }
 
@@ -2114,7 +1934,6 @@ void videoShowFrame(int32_t w)
             // TODO: use timing information to determine swap time and just busy loop ourselves for more timing control
             if (swapTime < nextSwapTime)
             {
-                MICROPROFILE_SCOPEI("Engine", "waitForVBlank", MP_GREEN2);
                 windowsWaitForVBlank();
             }
             else if (swapTime - nextSwapTime >= swapInterval)
@@ -2125,7 +1944,6 @@ void videoShowFrame(int32_t w)
 #endif
 
         {
-            MICROPROFILE_SCOPEI("Engine", "SDL_GL_SwapWindow", MP_GREEN3);
 #if SDL_MAJOR_VERSION >= 2
             SDL_GL_SwapWindow(sdl_window);
 #else
@@ -2135,11 +1953,9 @@ void videoShowFrame(int32_t w)
 
         if (r_glfinish == 1 && r_finishbeforeswap == 0 && vsync_renderlayer != 2)
         {
-            MICROPROFILE_SCOPEI("Engine", "glFinish2", MP_GREEN4);
             glFinish();
         }
 
-        MicroProfileFlip();
 
 #if 0
         if (glinfo.reset_notification)
@@ -2210,7 +2026,6 @@ void videoShowFrame(int32_t w)
 #else
     SDL_Flip(sdl_surface);
 #endif
-    MicroProfileFlip();
 }
 
 //
@@ -2309,7 +2124,6 @@ int32_t videoSetGamma(void)
     return i;
 }
 
-#if !defined __APPLE__ && !defined EDUKE32_TOUCH_DEVICES
 extern "C" struct sdlappicon sdlappicon;
 static inline SDL_Surface *loadappicon(void)
 {
@@ -2317,7 +2131,6 @@ static inline SDL_Surface *loadappicon(void)
                                                  sdlappicon.width * 4, 0xffl, 0xff00l, 0xff0000l, 0xff000000l);
     return surf;
 }
-#endif
 
 //
 //
@@ -2355,13 +2168,10 @@ int32_t handleevents_sdlcommon(SDL_Event *ev)
 {
     switch (ev->type)
     {
-#if !defined EDUKE32_IOS
         case SDL_MOUSEMOTION:
-#ifndef GEKKO
             g_mouseAbs.x = ev->motion.x;
             g_mouseAbs.y = ev->motion.y;
             fallthrough__;
-#endif
         case SDL_JOYBALLMOTION:
             // SDL <VER> doesn't handle relative mouse movement correctly yet as the cursor still clips to the
             // screen edges
@@ -2430,19 +2240,6 @@ int32_t handleevents_sdlcommon(SDL_Event *ev)
                 g_mouseCallback(j+1, ev->button.state == SDL_PRESSED);
             break;
         }
-#else
-# if SDL_MAJOR_VERSION >= 2
-        case SDL_FINGERUP:
-            g_mouseClickState = MOUSE_RELEASED;
-            break;
-        case SDL_FINGERDOWN:
-            g_mouseClickState = MOUSE_PRESSED;
-        case SDL_FINGERMOTION:
-            g_mouseAbs.x = Blrintf(ev->tfinger.x * xdim);
-            g_mouseAbs.y = Blrintf(ev->tfinger.y * ydim);
-            break;
-# endif
-#endif
 #if SDL_MAJOR_VERSION >= 2
         case SDL_CONTROLLERDEVICEADDED:
         case SDL_CONTROLLERDEVICEREMOVED:
@@ -2504,10 +2301,6 @@ int32_t handleevents_sdlcommon(SDL_Event *ev)
                 else
                     joystick.bits &= ~(1 << ev->jbutton.button);
 
-#ifdef GEKKO
-                if (ev->jbutton.button == 0) // WII_A
-                    handleevents_updatemousestate(ev->jbutton.state);
-#endif
             }
             break;
 
@@ -2808,9 +2601,6 @@ int32_t handleevents_pollsdl(void)
 
 int32_t handleevents(void)
 {
-#ifdef __ANDROID__
-    if (mobile_halted) return 0;
-#endif
 
     int32_t rv;
 
@@ -2878,8 +2668,6 @@ int32_t handleevents(void)
 
     inputchecked = 0;
     timerUpdateClock();
-
-    communityapiRunCallbacks();
 
     if (!frameplace && sdl_resize.x)
     {

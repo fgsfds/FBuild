@@ -518,37 +518,6 @@ static void G_RestoreTimers(void)
 
 //////////
 
-#ifdef __ANDROID__
-static void G_SavePalette(void)
-{
-    int32_t pfil;
-
-    if ((pfil = kopen4load("palette.dat", 0)) != -1)
-    {
-        int len = kfilelength(pfil);
-
-        FILE *fil = fopen("palette.dat", "rb");
-
-        if (!fil)
-        {
-            fil = fopen("palette.dat", "wb");
-
-            if (fil)
-            {
-                char *buf = (char *) Xaligned_alloc(16, len);
-
-                kread(pfil, buf, len);
-                fwrite(buf, len, 1, fil);
-                fclose(fil);
-
-                Xfree(buf);
-            }
-        }
-        else fclose(fil);
-    }
-}
-#endif
-
 void G_DeleteSave(savebrief_t const & sv)
 {
     if (!sv.isValid())
@@ -601,9 +570,6 @@ uint16_t G_CountOldSaves(void)
 
 int32_t G_SavePlayer(savebrief_t & sv, bool isAutoSave)
 {
-#ifdef __ANDROID__
-    G_SavePalette();
-#endif
 
     G_SaveTimers();
 
@@ -1575,10 +1541,6 @@ int32_t sv_saveandmakesnapshot(FILE *fil, char const *name, int8_t spot, int8_t 
     {
         // savegame
         Bstrncpyz(h.savename, name, sizeof(h.savename));
-#ifdef __ANDROID__
-        Bstrncpyz(h.volname, g_volumeNames[ud.volume_number], sizeof(h.volname));
-        Bstrncpyz(h.skillname, g_skillNames[ud.player_skill], sizeof(h.skillname));
-#endif
     }
     else
     {

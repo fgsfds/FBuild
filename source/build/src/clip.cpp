@@ -11,7 +11,6 @@
 #include "baselayer.h"
 #include "clip.h"
 #include "engine_priv.h"
-#include "microprofile.h"
 
 static int16_t clipnum;
 static linetype clipit[MAXCLIPNUM];
@@ -1992,7 +1991,6 @@ void getzrange(const vec3_t *pos, int16_t sectnum,
                int32_t *ceilz, int32_t *ceilhit, int32_t *florz, int32_t *florhit,
                int32_t walldist, uint32_t cliptype)
 {
-    MICROPROFILE_SCOPEI("Engine", EDUKE32_FUNCTION, MP_AUTO);
 
     if (sectnum < 0)
     {

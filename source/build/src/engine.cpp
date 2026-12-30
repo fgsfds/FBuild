@@ -14,15 +14,12 @@
 #include "cache1d.h"
 #include "colmatch.h"
 #include "common.h"
-#include "communityapi.h"
 #include "compat.h"
 #include "crc32.h"
-#include "editor.h"
 #include "engine_priv.h"
 #include "hightile.h"
 #include "kplib.h"
 #include "lz4.h"
-#include "microprofile.h"
 #include "osd.h"
 #include "palette.h"
 #include "pragmas.h"
@@ -43,15 +40,13 @@
 //////////
 // Compilation switches for optional/extended engine features
 
-#if !defined(__arm__) && !defined(GEKKO)
+#if !defined(__arm__)
 # define HIGH_PRECISION_SPRITE
 #endif
 
-#if !defined EDUKE32_TOUCH_DEVICES && !defined GEKKO && !defined __OPENDINGUX__
 // Handle absolute z difference of floor/ceiling to camera >= 1<<24.
 // Also: higher precision view-relative x and y for drawvox().
 # define CLASSIC_Z_DIFF_64
-#endif
 
 #define MULTI_COLUMN_VLINE
 //#define DEBUG_TILESIZY_512
@@ -96,11 +91,7 @@ int32_t novoxmips = 0;
 #define MAXXSIZ 256
 #define MAXYSIZ 256
 #define MAXZSIZ 255
-#ifdef EDUKE32_TOUCH_DEVICES
-# define DISTRECIPSIZ (65536+256)
-#else
 # define DISTRECIPSIZ 131072
-#endif
 static char voxlock[MAXVOXELS][MAXVOXMIPS];
 int32_t voxscale[MAXVOXELS];
 uint8_t voxflags[MAXVOXELS];
@@ -963,7 +954,6 @@ void yax_preparedrawrooms(void)
 void yax_drawrooms(void (*SpriteAnimFunc)(int32_t,int32_t,int32_t,int32_t,int32_t),
                    int16_t sectnum, int32_t didmirror, int32_t smoothr)
 {
-    MICROPROFILE_SCOPEI("Engine", EDUKE32_FUNCTION, MP_AUTO);
 
     static uint8_t havebunch[bitmap_size(YAX_MAXBUNCHES)];
 
@@ -7164,7 +7154,6 @@ next_most:
 
 static void renderDrawSprite(int32_t snum)
 {
-    MICROPROFILE_SCOPEI("Engine", EDUKE32_FUNCTION, MP_AUTO);
 
 #ifdef USE_OPENGL
     if (videoGetRenderMode() != REND_CLASSIC)
@@ -7190,7 +7179,6 @@ static void renderDrawSprite(int32_t snum)
 //
 static void renderDrawMaskedWall(int16_t damaskwallcnt)
 {
-    MICROPROFILE_SCOPEI("Engine", EDUKE32_FUNCTION, MP_AUTO);
 
     //============================================================================= //POLYMOST BEGINS
 #ifdef USE_OPENGL
@@ -7868,7 +7856,6 @@ static void dorotatesprite(int32_t sx, int32_t sy, int32_t z, int16_t a, int16_t
                            int32_t cx1, int32_t cy1, int32_t cx2, int32_t cy2,
                            int32_t uniqid)
 {
-    MICROPROFILE_SCOPEI("Engine", EDUKE32_FUNCTION, MP_AUTO);
 
     // NOTE: if these are made unsigned (for safety), angled tiles may draw
     // incorrectly, showing vertical seams at intervals.
@@ -8545,7 +8532,6 @@ static inline void initksqrt(void)
 //
 static void dosetaspect(void)
 {
-    MICROPROFILE_SCOPEI("Engine", EDUKE32_FUNCTION, MP_AUTO);
 
     int32_t i, j;
 
@@ -9119,11 +9105,7 @@ psky_t * tileSetupSky(int32_t const tilenum)
 // Exported Engine Functions
 //
 
-#if !defined _WIN32 && defined DEBUGGINGAIDS && !defined GEKKO
-#ifdef GEKKO
-#define __rtems__
-#define _POSIX_REALTIME_SIGNALS
-#endif
+#if !defined _WIN32 && defined DEBUGGINGAIDS
 #include <signal.h>
 static void sighandler(int sig, siginfo_t *info, void *ctx)
 {
@@ -9238,7 +9220,7 @@ int32_t engineInit(void)
 {
     int32_t i;
 
-#if !defined _WIN32 && defined DEBUGGINGAIDS && !defined GEKKO
+#if !defined _WIN32 && defined DEBUGGINGAIDS
     struct sigaction sigact, oldact;
     memset(&sigact, 0, sizeof(sigact));
     sigact.sa_sigaction = &sighandler;
@@ -9358,8 +9340,6 @@ static void engineFreeMapHacksAndSkies(void)
 //
 void engineUnInit(void)
 {
-    communityapiShutdown();
-
 #ifdef USE_OPENGL
     if (qsetmode)
     {
@@ -9507,7 +9487,6 @@ void set_globalang(fix16_t const ang)
 int32_t renderDrawRoomsQ16(int32_t daposx, int32_t daposy, int32_t daposz,
                            fix16_t daang, fix16_t dahoriz, int16_t dacursectnum)
 {
-    MICROPROFILE_SCOPEI("Engine", EDUKE32_FUNCTION, MP_AUTO);
 
     int32_t i, j, /*cz, fz,*/ closest;
     int16_t *shortptr1, *shortptr2;
@@ -10242,7 +10221,6 @@ static int32_t GetCornerPoints(tspriteptr_t tspr, int32_t (&xx)[4], int32_t (&yy
 //
 void renderDrawMasks(void)
 {
-    MICROPROFILE_SCOPEI("Engine", EDUKE32_FUNCTION, MP_AUTO);
 
     bool const isPolymost = (videoGetRenderMode() == REND_POLYMOST);
 
@@ -10521,7 +10499,6 @@ killsprite:
 //
 void renderDrawMapView(int32_t dax, int32_t day, int32_t zoome, int16_t ang)
 {
-    MICROPROFILE_SCOPEI("Engine", EDUKE32_FUNCTION, MP_AUTO);
 
     int32_t i, j, k, l;
     int32_t x, y;
@@ -12118,16 +12095,6 @@ int32_t videoSetGameMode(char davidoption, int32_t daupscaledxdim, int32_t daups
 #endif
 #endif
 
-#if MICROPROFILE_ENABLED == 1
-    static int webServerStarted;
-
-    if (!webServerStarted)
-    {
-        webServerStarted = true;
-        MicroProfileWebServerStart();
-    }
-#endif
-
     qsetmode = 200;
     return 0;
 }
@@ -12138,7 +12105,6 @@ int32_t videoSetGameMode(char davidoption, int32_t daupscaledxdim, int32_t daups
 //
 void videoNextPage(void)
 {
-    MICROPROFILE_SCOPEI("Engine", EDUKE32_FUNCTION, MP_AUTO);
 
     permfifotype *per;
 
@@ -12804,7 +12770,6 @@ static int16_t yax_cansee_fixsector(int32_t x, int32_t y, int32_t z, int16_t sta
 
 int32_t cansee(int32_t x1, int32_t y1, int32_t z1, int16_t orig_sect1, int32_t x2, int32_t y2, int32_t z2, int16_t orig_sect2, int32_t wallmask)
 {
-    MICROPROFILE_SCOPEI("Engine", EDUKE32_FUNCTION, MP_AUTO);
 
     int16_t sect1 = orig_sect1;
     int16_t sect2 = orig_sect2;
@@ -13442,7 +13407,6 @@ void updatesectorz_tryremaining(int32_t const x, int32_t const y, int32_t const 
 
 void updatesector(int32_t const x, int32_t const y, int16_t* const sectnum)
 {
-    MICROPROFILE_SCOPEI("Engine", EDUKE32_FUNCTION, MP_AUTO);
 
     if (enginecompatibilitymode != ENGINE_EDUKE32)
     {
@@ -13575,7 +13539,6 @@ void updatesectorz_compat(int32_t const x, int32_t const y, int32_t const z, int
 
 void updatesectorz(int32_t const x, int32_t const y, int32_t const z, int16_t * const sectnum)
 {
-    MICROPROFILE_SCOPEI("Engine", EDUKE32_FUNCTION, MP_AUTO);
 
     if (enginecompatibilitymode != ENGINE_EDUKE32)
     {

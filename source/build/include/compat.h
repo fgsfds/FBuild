@@ -7,17 +7,11 @@
 
 #pragma once
 
-#ifndef __APPLE__
 #include <malloc.h>
-#endif
 #include <stdlib.h>
 #include <string.h>
 
 #ifdef USE_MIMALLOC
-# if defined __cplusplus && defined __APPLE__
-// avoid compilation failure due to use of std::realloc in this header
-#  include <locale>
-# endif
 # include "mimalloc.h"
 # include "mimalloc-override.h"
 #endif
@@ -338,19 +332,6 @@ template <typename... Args> static inline void SILENCE_UNUSED(Args const & ...) 
 
 ////////// Platform detection //////////
 
-#if defined __FreeBSD__ || defined __NetBSD__ || defined __OpenBSD__ || defined __bsdi__ || defined __DragonFly__
-# define EDUKE32_BSD
-#endif
-
-#ifdef __APPLE__
-# include <TargetConditionals.h>
-# if TARGET_OS_IPHONE || TARGET_IPHONE_SIMULATOR
-#  define EDUKE32_IOS
-# else
-#  define EDUKE32_OSX
-# endif
-#endif
-
 
 ////////// Architecture detection //////////
 
@@ -382,64 +363,11 @@ defined __x86_64__ || defined __amd64__ || defined _M_X64 || defined _M_IA64 || 
 #  define B_BIG_ENDIAN    1
 # endif
 
-#elif defined(GEKKO) || defined(__ANDROID__)
-# define B_LITTLE_ENDIAN 0
-# define B_BIG_ENDIAN 1
-
-#elif defined(__OpenBSD__)
-# include <machine/endian.h>
-# if _BYTE_ORDER == _LITTLE_ENDIAN
-#  define B_LITTLE_ENDIAN 1
-#  define B_BIG_ENDIAN    0
-# elif _BYTE_ORDER == _BIG_ENDIAN
-#  define B_LITTLE_ENDIAN 0
-#  define B_BIG_ENDIAN    1
-# endif
-
-#elif defined EDUKE32_BSD
-# include <sys/endian.h>
-# if _BYTE_ORDER == _LITTLE_ENDIAN
-#  define B_LITTLE_ENDIAN 1
-#  define B_BIG_ENDIAN    0
-# elif _BYTE_ORDER == _BIG_ENDIAN
-#  define B_LITTLE_ENDIAN 0
-#  define B_BIG_ENDIAN    1
-# endif
-
-#elif defined(__APPLE__)
-# if defined(__LITTLE_ENDIAN__)
-#  define B_LITTLE_ENDIAN 1
-#  define B_BIG_ENDIAN    0
-# elif defined(__BIG_ENDIAN__)
-#  define B_LITTLE_ENDIAN 0
-#  define B_BIG_ENDIAN    1
-# endif
-# include <libkern/OSByteOrder.h>
-
-#elif defined(__BEOS__)
-# include <posix/endian.h>
-# if LITTLE_ENDIAN != 0
-#  define B_LITTLE_ENDIAN 1
-#  define B_BIG_ENDIAN    0
-# elif BIG_ENDIAN != 0
-#  define B_LITTLE_ENDIAN 0
-#  define B_BIG_ENDIAN    1
-# endif
-
 #elif defined(__QNX__)
 # if defined __LITTLEENDIAN__
 #  define B_LITTLE_ENDIAN 1
 #  define B_BIG_ENDIAN    0
 # elif defined __BIGENDIAN__
-#  define B_LITTLE_ENDIAN 0
-#  define B_BIG_ENDIAN    1
-# endif
-
-#elif defined(__sun)
-# if defined _LITTLE_ENDIAN
-#  define B_LITTLE_ENDIAN 1
-#  define B_BIG_ENDIAN    0
-# elif defined _BIG_ENDIAN
 #  define B_LITTLE_ENDIAN 0
 #  define B_BIG_ENDIAN    1
 # endif
@@ -475,9 +403,7 @@ defined __x86_64__ || defined __amd64__ || defined _M_X64 || defined _M_IA64 || 
 #include <limits.h>
 #include <stdarg.h>
 #include <stddef.h>
-#ifndef USE_PHYSFS
 #include <stdio.h>
-#endif
 
 #if !(defined _WIN32 && defined __clang__)
 #include <float.h>
@@ -501,7 +427,6 @@ defined __x86_64__ || defined __amd64__ || defined _M_X64 || defined _M_IA64 || 
 
 ////////// Platform headers //////////
 
-#ifndef USE_PHYSFS
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -511,7 +436,6 @@ defined __x86_64__ || defined __amd64__ || defined _M_X64 || defined _M_IA64 || 
 # include <io.h>
 #else
 # include <unistd.h>
-#endif
 #endif
 
 
@@ -623,13 +547,8 @@ typedef FILE BFILE;
 # define Bassert assert
 #endif
 
-#ifdef __ANDROID__
-# define BS_IWRITE S_IWUSR
-# define BS_IREAD  S_IRUSR
-#else
 # define BS_IWRITE S_IWRITE
 # define BS_IREAD  S_IREAD
-#endif
 
 #if defined(__cplusplus) && defined(_MSC_VER)
 # define Bstrdup _strdup
@@ -728,11 +647,6 @@ static FORCE_INLINE int32_t Blrintf(const float x)
 # define Bsqrtf sqrtf
 #endif
 
-#ifdef __ANDROID__
-void eduke32_exit_return(int) ATTRIBUTE((noreturn));
-# define exit(x) eduke32_exit_return(x)
-#endif
-
 #ifdef DEBUGGINGAIDS
 #define Bexit(status)                                                                            \
     do                                                                                           \
@@ -779,15 +693,6 @@ void eduke32_exit_return(int) ATTRIBUTE((noreturn));
 
 #ifndef F_OK
 # define F_OK 0
-#endif
-
-#ifdef GEKKO
-# undef PRIdPTR
-# define PRIdPTR "d"
-# undef PRIxPTR
-# define PRIxPTR "x"
-# undef SCNx32
-# define SCNx32 "x"
 #endif
 
 
@@ -1264,7 +1169,6 @@ extern "C" {
 #endif
 
 
-#ifndef USE_PHYSFS
 ////////// Directory enumeration //////////
 
 struct Bdirent
@@ -1281,7 +1185,6 @@ typedef void BDIR;
 BDIR *Bopendir(const char *name);
 struct Bdirent *Breaddir(BDIR *dir);
 int32_t Bclosedir(BDIR *dir);
-#endif
 
 
 ////////// Paths //////////
@@ -1535,11 +1438,6 @@ static inline void maybe_grow_buffer(char ** const buffer, int32_t * const buffe
 #endif
 
 #define WITHKPLIB
-
-#if defined __ANDROID__ || defined EDUKE32_IOS
-# define EDUKE32_TOUCH_DEVICES
-# define EDUKE32_GLES
-#endif
 
 #if DEBUGGINGAIDS>=2
 # define DEBUG_MAIN_ARRAYS

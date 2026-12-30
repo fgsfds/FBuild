@@ -17,9 +17,6 @@
     </ResourceCompile>
   </ItemGroup>
   <ItemGroup>
-    <Manifest Include="pcexhumed.exe.manifest" />
-  </ItemGroup>
-  <ItemGroup>
     <ClCompile Include="..\..\source\exhumed\src\snake.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -186,9 +183,6 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\..\source\exhumed\src\startwin.game.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\source\exhumed\src\winbits.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\..\source\exhumed\rsrc\eduke32_icon.c">

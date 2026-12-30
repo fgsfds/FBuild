@@ -1583,8 +1583,6 @@ void DrawClock()
     DoEnergyTile();
 }
 
-extern "C" void M32RunScript(const char* s);
-void M32RunScript(const char* s) { UNREFERENCED_PARAMETER(s); }
 void app_crashhandler(void)
 {
     ShutDown();
@@ -1613,11 +1611,7 @@ static inline int32_t calc_smoothratio(ClockTicks totalclk, ClockTicks ototalclk
 #define LOW_FPS ((videoGetRenderMode() == REND_CLASSIC) ? 35 : 50)
 #define SLOW_FRAME_TIME 20
 
-#if defined GEKKO
-# define FPS_YOFFSET 16
-#else
 # define FPS_YOFFSET 0
-#endif
 
 #define FPS_COLOR(x) ((x) ? COLOR_RED : COLOR_WHITE)
 
@@ -1828,30 +1822,14 @@ int app_main(int argc, char const* const* argv)
     }
 #endif
 
-#ifndef USE_PHYSFS
 #ifdef DEBUGGINGAIDS
     extern int32_t (*check_filename_casing_fn)(void);
     check_filename_casing_fn = check_filename_casing;
 #endif
 #endif
-#endif
 
     G_ExtPreInit(argc, argv);
 
-#ifdef __APPLE__
-    if (!g_useCwd)
-    {
-        char cwd[BMAX_PATH];
-        char *homedir = Bgethomedir();
-        if (homedir)
-            Bsnprintf(cwd, sizeof(cwd), "%s/Library/Logs/" APPBASENAME ".log", homedir);
-        else
-            Bstrcpy(cwd, APPBASENAME ".log");
-        OSD_SetLogFile(cwd);
-        Xfree(homedir);
-    }
-    else
-#endif
     OSD_SetLogFile(APPBASENAME ".log");
 
     OSD_SetFunctions(NULL,

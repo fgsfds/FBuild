@@ -1053,13 +1053,7 @@ static FORCE_INLINE int32_t text_ypos(void)
     if (ud.hudontop == 1 && ud.screen_size == 4 && ud.althud == 1)
         return 32<<16;
 
-#ifdef GEKKO
-    return 16<<16;
-#elif defined EDUKE32_TOUCH_DEVICES
-    return 24<<16;
-#else
     return 1<<16;
-#endif
 }
 
 // this handles both multiplayer and item pickup message type text

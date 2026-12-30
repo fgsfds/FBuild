@@ -54,9 +54,6 @@ extern int32_t      pr_hudfov;
 extern float        pr_overridemodelscale;
 extern int32_t      pr_ati_fboworkaround;
 extern int32_t      pr_ati_nodepthoffset;
-#ifdef __APPLE__
-extern int32_t      pr_ati_textureformat_one;
-#endif
 extern int32_t      pr_nullrender;
 
 extern int32_t      r_pr_maxlightpasses;
@@ -358,7 +355,6 @@ int32_t polymer_printtext256(int32_t xpos, int32_t ypos, int16_t col, int16_t ba
 void    polymer_fillpolygon(int32_t npoints);
 void    polymer_drawrooms(int32_t daposx, int32_t daposy, int32_t daposz, fix16_t daang, int32_t dahoriz, int16_t dacursectnum);
 void    polymer_drawmasks(void);
-void    polymer_editorpick(void);
 void    polymer_inb4rotatesprite(int16_t tilenum, char pal, int8_t shade, int32_t method);
 void    polymer_postrotatesprite(void);
 void    polymer_drawmaskwall(int32_t damaskwallcnt);

@@ -937,8 +937,6 @@ void CONFIG_WriteSetup(uint32_t flags)
     //}
 
 //#ifdef _WIN32
-//    SCRIPT_PutNumber(ud.config.scripthandle, "Updates", "CheckForUpdates", ud.config.CheckForUpdates, FALSE, FALSE);
-//    SCRIPT_PutNumber(ud.config.scripthandle, "Updates", "LastUpdateCheck", ud.config.LastUpdateCheck, FALSE, FALSE);
 //#endif
 
     if (gSetup.usemouse)

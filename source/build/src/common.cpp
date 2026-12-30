@@ -140,9 +140,6 @@ int32_t testkopen(const char *filename, char searchfirst)
 // checks from path and in ZIPs, returns 1 if NOT found
 int32_t check_file_exist(const char *fn)
 {
-#ifdef USE_PHYSFS
-    return !PHYSFS_exists(fn);
-#else
     int32_t opsm = pathsearchmode;
     char *tfn;
 
@@ -164,7 +161,6 @@ int32_t check_file_exist(const char *fn)
     pathsearchmode = opsm;
 
     return 0;
-#endif
 }
 
 
@@ -534,13 +530,9 @@ void Paths_UseProfile(const char *appName, const char *baseName)
     UNREFERENCED_PARAMETER(baseName);
     int const length = Bsnprintf(path, sizeof(path), "%s/%s", home, appName);
 #else
-# if defined(GEKKO)
-    int const length = Bsnprintf(path, sizeof(path), "%s/apps/%s", home, baseName);
-# else
     char const *config = getenv("XDG_CONFIG_HOME");
     int const length = config && config[0] == '/' ? Bsnprintf(path, sizeof(path), "%s/%s", config, baseName)
                                                   : Bsnprintf(path, sizeof(path), "%s/.config/%s", home, baseName);
-# endif
 #endif
     Xfree(home);
     if ((unsigned)length >= sizeof(path))
@@ -549,16 +541,11 @@ void Paths_UseProfile(const char *appName, const char *baseName)
         return;
     }
 
-#ifdef USE_PHYSFS
-    if (!buildvfs_isdir(path))
-        buildvfs_mkdir(path, S_IRWXU);
-#else
     if (!buildvfs_ensure_directory(path))
     {
         LOG_F(WARNING, "Cannot create profile directory %s", path);
         return;
     }
-#endif
     if (addsearchpath(path) != 0 || buildvfs_chdir(path) != 0)
         LOG_F(WARNING, "Cannot use profile directory %s", path);
 }
@@ -568,7 +555,7 @@ void Paths_ParseSteamLibraryVDF(const char *fn, PathsParseFunc func)
     Steam_VisitLibraries(fn, [func](const char *path) { func(path); return false; });
 }
 
-#if defined __linux__ || defined EDUKE32_BSD
+#if defined __linux__
 void Paths_FindSteamLibraries(const char *home, PathsParseFunc func)
 {
     if (!home || !*home)
