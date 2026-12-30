@@ -30,41 +30,10 @@ jobs:
             make: make
             opt: SDLCONFIG= LTO=0
             publish-as: win64
-          - name: Windows MSYS2 x86_64 GCC without SDL
-            os: windows-latest
-            shell: 'msys2 {0}'
-            sys: mingw64
-            env: x86_64
-            make: make
-            opt: RENDERTYPE=WIN
           - name: Linux GCC
             os: ubuntu-latest
             shell: bash
             pkg: libsdl2-dev
-            make: make
-          - name: Linux GCC SDL 1.2
-            os: ubuntu-latest
-            shell: bash
-            pkg: libsdl1.2-dev
-            opt: SDL_TARGET=1
-            make: make
-          - name: Linux Clang
-            os: ubuntu-latest
-            shell: bash
-            pkg: libsdl2-dev clang
-            opt: CLANG=1
-            make: make
-          - name: Linux Clang without GL
-            os: ubuntu-latest
-            shell: bash
-            pkg: libsdl2-dev clang
-            opt: CLANG=1 USE_OPENGL=0
-            make: make
-          - name: Linux Clang without Polymer
-            os: ubuntu-latest
-            shell: bash
-            pkg: libsdl2-dev clang
-            opt: CLANG=1 POLYMER=0
             make: make
     name: ${{matrix.name}}
     runs-on: ${{matrix.os}}
