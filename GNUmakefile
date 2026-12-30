@@ -1,5 +1,5 @@
 #
-# EDuke32 Makefile for GNU Make
+# FBuild Makefile for GNU Make
 #
 
 ### Global Profiles
@@ -470,62 +470,6 @@ ifeq ($(RENDERTYPE),SDL)
 endif
 
 
-#### KenBuild (Test Game)
-
-kenbuild := kenbuild
-
-kenbuild_root := $(source)/$(kenbuild)
-kenbuild_src := $(kenbuild_root)/src
-kenbuild_rsrc := $(kenbuild_root)/rsrc
-kenbuild_obj := $(obj)/$(kenbuild)
-
-kenbuild_cflags := -I$(kenbuild_src)
-
-kenbuild_game := ekenbuild
-kenbuild_editor := ekenbuild-editor
-
-kenbuild_game_deps := audiolib
-
-kenbuild_game_proper := EKenBuild
-kenbuild_editor_proper := EKenBuild-Editor
-
-kenbuild_game_objs := \
-    common.cpp \
-    config.cpp \
-    kdmeng.cpp \
-    game.cpp \
-
-kenbuild_editor_objs := \
-    bstub.cpp \
-    common.cpp \
-
-kenbuild_game_rsrc_objs :=
-kenbuild_editor_rsrc_objs :=
-kenbuild_game_gen_objs :=
-kenbuild_editor_rsrc_objs :=
-
-ifeq (11,$(HAVE_GTK2)$(STARTUP_WINDOW))
-    kenbuild_game_objs += startgtk.game.cpp
-    kenbuild_game_gen_objs += game_banner.c
-    kenbuild_editor_gen_objs += build_banner.c
-endif
-ifeq ($(RENDERTYPE),SDL)
-    kenbuild_game_rsrc_objs += game_icon.c
-    kenbuild_editor_rsrc_objs += build_icon.c
-endif
-ifeq ($(PLATFORM),WINDOWS)
-    kenbuild_game_objs += startwin.game.cpp
-    kenbuild_game_rsrc_objs += gameres.rc
-    kenbuild_editor_rsrc_objs += buildres.rc
-endif
-
-ifeq ($(PLATFORM),DARWIN)
-    ifeq ($(STARTUP_WINDOW),1)
-        kenbuild_game_objs += StartupWinController.game.mm
-    endif
-endif
-
-
 #### TekWar
 
 tekwar := tekwar
@@ -591,79 +535,7 @@ ifeq ($(PLATFORM),WINDOWS)
 endif
 
 
-#### Duke Nukem 3D
-
-duke3d := duke3d
-
-duke3d_game_ldflags :=
-duke3d_editor_ldflags :=
-
-duke3d_game_stripflags :=
-duke3d_editor_stripflags :=
-
-duke3d_root := $(source)/$(duke3d)
-duke3d_src := $(duke3d_root)/src
-duke3d_rsrc := $(duke3d_root)/rsrc
-duke3d_obj := $(obj)/$(duke3d)
-
-ifneq (,$(APPBASENAME))
-    ifeq ($(PLATFORM),WINDOWS)
-        duke3d_rsrc := $(duke3d_root)/rsrc/$(APPBASENAME)
-    endif
-    duke3d_obj := $(obj)/$(APPBASENAME)
-endif
-
-duke3d_cflags :=
-
-common_editor_deps := duke3d_common_editor engine_editor
-
-duke3d_game_deps := audiolib mact
-duke3d_editor_deps := audiolib
-
-duke3d_game := eduke32
-duke3d_editor := mapster32
-
-ifneq (,$(APPBASENAME))
-    duke3d_game := $(APPBASENAME)
-endif
-
-duke3d_game_proper := EDuke32
-duke3d_editor_proper := Mapster32
-
-duke3d_common_editor_objs := \
-    m32common.cpp \
-    m32def.cpp \
-    m32exec.cpp \
-    m32vars.cpp \
-
-duke3d_editor_objs := \
-    astub.cpp \
-    common.cpp \
-    grpscan.cpp \
-    sounds_mapster32.cpp \
-
-duke3d_excl := \
-    in_android.cpp \
-    m32structures.cpp \
-    mdump.cpp \
-    startgtk.game.cpp \
-    startwin.game.cpp \
-    $(duke3d_common_editor_objs) \
-    $(duke3d_editor_objs) \
-
-duke3d_game_objs := $(call getfiltered,duke3d,*.cpp) \
-    common.cpp \
-    grpscan.cpp \
-
-duke3d_game_rsrc_objs :=
-duke3d_editor_rsrc_objs :=
-duke3d_game_gen_objs :=
-duke3d_editor_gen_objs :=
-
-duke3d_game_miscdeps :=
-duke3d_editor_miscdeps :=
-duke3d_game_orderonlydeps :=
-duke3d_editor_orderonlydeps :=
+#### Platform libraries
 
 ifeq ($(SUBPLATFORM),LINUX)
     LIBS += -lFLAC -lasound
@@ -681,30 +553,10 @@ ifeq ($(PLATFORM),DARWIN)
     ifneq (00,$(DARWIN9)$(DARWIN10))
         LIBS += -Wl,-framework,QuickTime
     endif
-
-    ifeq ($(STARTUP_WINDOW),1)
-        duke3d_game_objs += GrpFile.game.mm GameListSource.game.mm startosx.game.mm
-    endif
 endif
 
 ifeq ($(PLATFORM),WINDOWS)
     LIBS += -lFLAC -ldsound
-    duke3d_game_objs += winbits.cpp
-    duke3d_game_rsrc_objs += gameres.rc
-    duke3d_editor_rsrc_objs += buildres.rc
-    ifeq ($(STARTUP_WINDOW),1)
-        duke3d_game_objs += startwin.game.cpp
-    endif
-endif
-
-ifeq (11,$(HAVE_GTK2)$(STARTUP_WINDOW))
-    duke3d_game_objs += startgtk.game.cpp
-    duke3d_game_gen_objs += game_banner.c
-    duke3d_editor_gen_objs += build_banner.c
-endif
-ifeq ($(RENDERTYPE),SDL)
-    duke3d_game_rsrc_objs += game_icon.c
-    duke3d_editor_rsrc_objs += build_icon.c
 endif
 
 
@@ -985,71 +837,6 @@ n64_cflags :=
 rr_game_deps += n64
 
 
-#### Shadow Warrior
-
-sw := sw
-
-sw_root := $(source)/$(sw)
-sw_src := $(sw_root)/src
-sw_rsrc := $(sw_root)/rsrc
-sw_obj := $(obj)/$(sw)
-
-sw_cflags :=
-
-sw_game_deps := audiolib mact
-sw_editor_deps := audiolib
-
-sw_game := voidsw
-sw_editor := wangulator
-
-sw_game_proper := VoidSW
-sw_editor_proper := Wangulator
-
-sw_editor_objs := \
-    bldscript.cpp \
-    brooms.cpp \
-    colormap.cpp \
-    common.cpp \
-    grpscan.cpp \
-    jbhlp.cpp \
-    jnstub.cpp \
-
-sw_excl := \
-    startgtk.game.cpp \
-    startwin.game.cpp \
-    $(sw_editor_objs) \
-
-sw_game_objs := $(call getfiltered,sw,*.cpp) \
-    colormap.cpp \
-    common.cpp \
-    grpscan.cpp \
-
-sw_game_rsrc_objs :=
-sw_editor_rsrc_objs :=
-sw_game_gen_objs :=
-sw_editor_gen_objs :=
-
-ifeq (11,$(HAVE_GTK2)$(STARTUP_WINDOW))
-    sw_game_objs += startgtk.game.cpp
-    sw_game_gen_objs += game_banner.c
-    sw_editor_gen_objs += build_banner.c
-endif
-ifeq ($(RENDERTYPE),SDL)
-    sw_game_rsrc_objs += game_icon.c
-    sw_editor_rsrc_objs += game_icon.c
-endif
-ifeq ($(PLATFORM),WINDOWS)
-    sw_game_objs += startwin.game.cpp
-    sw_game_rsrc_objs += gameres.rc
-    sw_editor_rsrc_objs += buildres.rc
-endif
-ifeq ($(PLATFORM),DARWIN)
-    ifeq ($(STARTUP_WINDOW),1)
-        sw_game_objs += GrpFile.game.mm GameListSource.game.mm StartupWinController.game.mm
-    endif
-endif
-
-
 #### Exhumed
 
 exhumed := exhumed
@@ -1061,7 +848,7 @@ exhumed_obj := $(obj)/$(exhumed)
 
 exhumed_cflags := -I$(exhumed_src)
 
-exhumed_game_deps := duke3d_common_midi audiolib mact
+exhumed_game_deps := audiolib mact
 exhumed_editor_deps := audiolib
 
 exhumed_game := pcexhumed
@@ -1170,7 +957,7 @@ witchaven_obj := $(obj)/$(witchaven)
 
 witchaven_cflags := -I$(witchaven_src)
 
-witchaven_game_deps := duke3d_common_midi audiolib mact hmpplay
+witchaven_game_deps := audiolib mact hmpplay
 witchaven_editor_deps := audiolib
 
 witchaven_game := ewitchaven
@@ -1248,11 +1035,8 @@ endif
 ##### Recipes
 
 games := \
-    duke3d \
-    kenbuild \
     blood \
     rr \
-    sw \
     exhumed \
     witchaven \
 	tekwar \
@@ -1291,7 +1075,7 @@ ifeq ($(PRETTY_OUTPUT),1)
 .SILENT:
 endif
 .PHONY: \
-    $(addprefix clean,$(games) test utils tools) \
+    $(addprefix clean,$(games) utils tools) \
     $(engine_obj)/rev.$o \
     all \
     clang-tools \
@@ -1483,8 +1267,9 @@ $(foreach i,$(components),$($i_obj)):
 
 ### Phonies
 
-clang-tools: $(filter %.c %.cpp,$(foreach i,$(call getdeps,duke3d,game),$(call expandsrcs,$i)))
-	echo $^ -- -x c++ $(CXXONLYFLAGS) $(COMPILERFLAGS) $(CWARNS) $(foreach i,$(components),$($i_cflags))
+CLANG_GAME ?= blood
+clang-tools: $(filter %.c %.cpp,$(foreach i,$(call getdeps,$(CLANG_GAME),game),$(call expandsrcs,$i)))
+	echo $^ -- -x c++ $(CXXONLYFLAGS) $(COMPILERFLAGS) $(CWARNS) $(foreach i,$(CLANG_GAME) $(libraries),$($i_cflags))
 
 $(addprefix clean,$(games)):
 	-$(call RM,$(foreach i,$(roles),$($(subst clean,,$@)_$i)$(EXESUFFIX)))
@@ -1497,7 +1282,7 @@ cleantools:
 	-$(call RM,$(addsuffix $(EXESUFFIX),$($(subst clean,,$@)_targets)))
 	-$(call RMDIR,$($(subst clean,,$@)_obj))
 
-clean: cleanduke3d cleansw cleanblood cleanrr cleanexhumed cleanwitchaven cleantekwar cleantools
+clean: $(addprefix clean,$(games)) cleantools
 	-$(call RMDIR,$(obj))
 	-$(call RM,$(ebacktrace_dll))
 	-$(call RM,$(voidwrap_lib))
@@ -1510,9 +1295,7 @@ rev: $(engine_obj)/rev.$o
 
 ### Compatibility
 
-cleantest: cleankenbuild
 cleanutils: cleantools
 printutils: printtools
-test: kenbuild
 utils: tools
 veryclean: clean
