@@ -1936,7 +1936,13 @@ static void P_FireWeapon(int playerNum)
     //        OSD_Printf("doing %d %d %d\n",PWEAPON(snum, p->curr_weapon, Shoots),p->curr_weapon,snum);
     A_Shoot(pPlayer->i, PWEAPON(playerNum, pPlayer->curr_weapon, Shoots));
 
-    for (bssize_t burstFire = PWEAPON(playerNum, pPlayer->curr_weapon, ShotsPerBurst) - 1; burstFire > 0; --burstFire)
+    // The Colt occupies the Devastator slot but fires a single bullet in DOS.
+    auto shots = PWEAPON(playerNum, pPlayer->curr_weapon, ShotsPerBurst);
+    if (WW2GI && Demo_IsLegacyPlayback() && pPlayer->curr_weapon == DEVISTATOR_WEAPON
+        && !g_weaponOverridden[pPlayer->curr_weapon].ShotsPerBurst && shots == 2)
+        shots = 1;
+
+    for (bssize_t burstFire = shots - 1; burstFire > 0; --burstFire)
     {
         A_Shoot(pPlayer->i, PWEAPON(playerNum, pPlayer->curr_weapon, Shoots));
 

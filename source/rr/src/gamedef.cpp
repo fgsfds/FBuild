@@ -1782,9 +1782,9 @@ static int32_t C_ParseCommand(int32_t loop)
                         break;
                     case 2:
                     {
-                        // NAM's airstrike uses an action as a move. DOS reads its first
+                        // NAM and WWII GI use an action as a move. DOS reads its first
                         // two words as velocities. Keep the offset for DMO playback only.
-                        int const type = C_GetNextValue(LABEL_MOVE | LABEL_DEFINE | (NAM ? LABEL_ACTION : 0));
+                        int const type = C_GetNextValue(LABEL_MOVE | LABEL_DEFINE | (NAM_WW2GI ? LABEL_ACTION : 0));
                         if (type == LABEL_ACTION)
                         {
                             tile.legacyMove = *(g_scriptPtr-1);

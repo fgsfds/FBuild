@@ -275,6 +275,8 @@ typedef struct
     int32_t FlashColor;  // Muzzle flash color
 } weapondata_t;
 
+extern weapondata_t g_weaponOverridden[MAX_WEAPONS];
+
 #ifdef LUNATIC
 # define PWEAPON(Player, Weapon, Wmember) (g_playerWeapon[Player][Weapon].Wmember)
 extern weapondata_t g_playerWeapon[MAXPLAYERS][MAX_WEAPONS];

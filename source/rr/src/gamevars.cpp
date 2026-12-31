@@ -297,6 +297,12 @@ void Gv_NewVar(const char *pszLabel, intptr_t lValue, uint32_t dwFlags)
             C_ReportError(WARNING_DUPLICATEDEFINITION);
             return;
         }
+
+        // A CON-specified burst count takes precedence over DOS weapon defaults.
+        if (WW2GI && (aGameVars[gV].flags & GAMEVAR_PERPLAYER))
+            for (int weapon = 0; weapon < MAX_WEAPONS; ++weapon)
+                if (aGameVars[gV].pValues == aplWeaponShotsPerBurst[weapon])
+                    g_weaponOverridden[weapon].ShotsPerBurst = 1;
     }
 
     if (gV == -1)
