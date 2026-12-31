@@ -585,7 +585,7 @@ int CheckLaunchArguments(const char *port, int argc, char const *const *argv, La
         for (; list->name; ++list)
             printf("  -%-19s %-19s %s\\n", list->name, list->arguments, list->description);
     };
-    const char *chosen[4] = {};
+    const char *chosen[5] = {};
     bool episode = false;
     for (int i = 1; i < argc; ++i)
     {
@@ -607,7 +607,9 @@ int CheckLaunchArguments(const char *port, int argc, char const *const *argv, La
             return error("unknown option", arg);
 
         auto is = [opt](const char *name) { return !Bstrcmp(opt->name, name); };
-        int const group = is("setup") || is("nosetup") ? 0 : is("profile") || is("portable") ? 1 :
+        bool const selection = is("gamegrp") || is("ini") || is("addon") || is("nam") || is("napalm");
+        g_appProfile.explicitGame |= selection;
+        int const group = selection ? 4 : is("setup") || is("nosetup") ? 0 : is("profile") || is("portable") ? 1 :
                           is("record") || is("playback") ? 2 : is("map") || is("level") ? 3 : -1;
         if (group >= 0)
         {

@@ -36,6 +36,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "view.h"
 
 #include "config.h"
+#include "common_game.h"
 
 #include <string.h>
 //#include <io.h>
@@ -571,6 +572,13 @@ int CONFIG_ReadSetup()
     SCRIPT_GetNumber(scripthandle, "Setup", "ForceSetup", &gSetup.forcesetup);
     SCRIPT_GetNumber(scripthandle, "Setup", "NoAutoLoad", &gSetup.noautoload);
 
+    char *previous = nullptr;
+    if (!SCRIPT_GetStringPtr(scripthandle, "Setup", "SelectedGRP", &previous))
+    {
+        Bstrncpyz(g_appProfile.rememberedGroup, previous, sizeof(g_appProfile.rememberedGroup));
+        Xfree(previous);
+    }
+
     int32_t cachesize = 0;
     SCRIPT_GetNumber(scripthandle, "Setup", "CacheSize", &cachesize);
 
@@ -894,8 +902,7 @@ void CONFIG_WriteSetup(uint32_t flags)
     SCRIPT_PutNumber(scripthandle, "Screen Setup", "ScreenMode", gSetup.fullscreen, FALSE, FALSE);
     SCRIPT_PutNumber(scripthandle, "Screen Setup", "ScreenWidth", gSetup.xdim, FALSE, FALSE);
 
-    //if (g_grpNamePtr && !g_addonNum)
-    //    SCRIPT_PutString(ud.config.scripthandle, "Setup", "SelectedGRP", g_grpNamePtr);
+    SCRIPT_PutString(scripthandle, "Setup", "SelectedGRP", g_appProfile.rememberedGroup);
 
 #ifdef STARTUP_SETUP_WINDOW
     if (g_noSetup == 0)

@@ -1961,12 +1961,13 @@ int app_main(int argc, char const * const * argv)
 #ifdef STARTUP_SETUP_WINDOW
     if (gCommandSetup || (!gNoSetup && (readSetup < 0 || configversion != BYTEVERSION || gSetup.forcesetup)))
     {
+        auto const requested = pINISelected;
         if (quitevent || !startwin_run())
         {
             engineUnInit();
             Bexit(0);
         }
-        Bstrcpy(gSetup.lastini, pINISelected->zName);
+        if (g_appProfile.explicitGame) pINISelected = requested;
     }
     if (readSetup >= 0)
         gSetup.firstlaunch = 0;
@@ -2040,6 +2041,8 @@ int app_main(int argc, char const * const * argv)
         gMenuPicnum = 2046;
 
     levelLoadDefaults();
+    if (!bINIOverride && pINISelected && !g_appProfile.playback)
+        Bstrncpyz(gSetup.lastini, pINISelected->zName, BMAX_PATH);
 
     loaddefinitionsfile(BLOODWIDESCREENDEF);
     loaddefinitions_game(BLOODWIDESCREENDEF, FALSE);

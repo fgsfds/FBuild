@@ -968,8 +968,12 @@ int CONFIG_ReadSetup(void)
     SCRIPT_GetNumber(scripthandle, "Setup", "UseJoystickRumble", &gSetup.joystickrumble);
     SCRIPT_GetNumber(scripthandle, "Setup", "InputMouse", &gSetup.usemouse);
     SCRIPT_GetNumber(scripthandle, "Setup", "FirstLaunch", &gSetup.firstlaunch);
-    SCRIPT_GetString(scripthandle, "Setup", "LastINI", &gSetup.lastini[0]);
-    gSetup.lastini[BMAX_PATH-1] = '\0';
+    char *previous = nullptr;
+    if (!SCRIPT_GetStringPtr(scripthandle, "Setup", "LastINI", &previous))
+    {
+        Bstrncpyz(gSetup.lastini, previous, BMAX_PATH);
+        Xfree(previous);
+    }
 
     int32_t cachesize = 0;
     SCRIPT_GetNumber(scripthandle, "Setup", "CacheSize", &cachesize);

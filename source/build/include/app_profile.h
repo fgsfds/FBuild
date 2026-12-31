@@ -25,6 +25,8 @@ struct AppProfile
     const char *shotDirArg = nullptr;
     const char *record = nullptr;
     const char *playback = nullptr;
+    bool explicitGame = false;
+    char rememberedGroup[BMAX_PATH] = {};
     bool listGames = false;
     bool diagnostics = false;
     void printDiscovery(int depth) const;

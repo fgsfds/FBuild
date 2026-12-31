@@ -119,7 +119,11 @@ void G_CheckCommandLine(int32_t argc, char const * const * argv)
 
                     if (g_addonNum > ADDON_NONE && g_addonNum < NUMADDONS)
                         g_noSetup = 1;
-                    else g_addonNum = ADDON_NONE;
+                    else
+                    {
+                        LOG_F(ERROR, "Invalid expansion number: %s", argv[i + 1]);
+                        Bexit(1);
+                    }
 
                     i++;
                 }
