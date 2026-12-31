@@ -857,6 +857,7 @@ void RestartPlayer(short nPlayer)
         PlayerList[nPlayer].nCurrentWeapon = PlayerList[nPlayer].nLastWeapon;
     }
 
+    ResetWeaponHistory(nPlayer);
     PlayerList[nPlayer].nLastWeapon = 0;
     PlayerList[nPlayer].nAir = 100;
     airpages = 0;

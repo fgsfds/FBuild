@@ -25,6 +25,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "engine.h"
 #include "exhumed.h"
 #include "player.h"
+#include "gun.h"
 #include "serial.h"
 #include "network.h"
 #include "keyboard.h"
@@ -87,6 +88,14 @@ void GetLocalInput()
     {
         if (BUTTON(gamefunc_Weapon_1+i))
             break;
+    }
+    for (int action : { gamefunc_Last_Weapon, gamefunc_Next_Weapon, gamefunc_Previous_Weapon })
+    {
+        if (!BUTTON(action))
+            continue;
+        CONTROL_ClearButton(action);
+        if (i < 0)
+            i = SelectWeapon(action == gamefunc_Last_Weapon ? 0 : action == gamefunc_Next_Weapon ? 1 : -1);
     }
     i++;
 

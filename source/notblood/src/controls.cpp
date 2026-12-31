@@ -134,6 +134,7 @@ void ctrlInit(void)
     CONTROL_DefineFlag(gamefunc_Next_Weapon, false);
     CONTROL_DefineFlag(gamefunc_Previous_Weapon, false);
     CONTROL_DefineFlag(gamefunc_Last_Weapon, false);
+    CONTROL_DefineFlag(gamefunc_Alt_Weapon, false);
     CONTROL_DefineFlag(gamefunc_Radial_Weapon_Menu, false);
     CONTROL_DefineFlag(gamefunc_Holster_Weapon, false);
     CONTROL_DefineFlag(gamefunc_Show_Opponents_Weapon, false);
@@ -332,10 +333,25 @@ void ctrlGetInput(void)
         gInput.keyFlags.prevWeapon = 1;
     }
 
+    if (BUTTON(gamefunc_Alt_Weapon))
+    {
+        CONTROL_ClearButton(gamefunc_Alt_Weapon);
+        // Use the native explosives selector so availability and demo rules still apply.
+        if (gMe && (gMe->curWeapon == kWeaponTNT || gMe->curWeapon == kWeaponProxyTNT || gMe->curWeapon == kWeaponRemoteTNT))
+            gInput.newWeapon = kWeaponTNT;
+    }
     if (BUTTON(gamefunc_Last_Weapon))
     {
         CONTROL_ClearButton(gamefunc_Last_Weapon);
-        gInput.keyFlags.lastWeapon = 1;
+        // DOS packets only encode a numbered weapon selection.
+        if (VanillaMode())
+        {
+            if (gMe && gMe->lastWeapon > kWeaponNone && gMe->lastWeapon < kWeaponMax &&
+                gMe->lastWeapon != gMe->curWeapon && WeaponIsEquipable(gMe, gMe->lastWeapon))
+                gInput.newWeapon = gMe->lastWeapon;
+        }
+        else
+            gInput.keyFlags.lastWeapon = 1;
     }
 
     if (BUTTON(gamefunc_Show_Opponents_Weapon))

@@ -107,8 +107,24 @@ void FillWeapons(short nPlayer)
     }
 }
 
+static short previousWeapon[kMaxPlayers];
+
+void ResetWeaponHistory(short nPlayer)
+{
+    previousWeapon[nPlayer] = -1;
+}
+
+static void EquipWeapon(short nPlayer, int weapon)
+{
+    auto &current = PlayerList[nPlayer].nCurrentWeapon;
+    if (current != weapon && unsigned(current) < kWeaponMummified && unsigned(weapon) < kWeaponMummified)
+        previousWeapon[nPlayer] = current;
+    current = weapon;
+}
+
 void ResetPlayerWeapons(short nPlayer)
 {
+    ResetWeaponHistory(nPlayer);
     for (int i = 0; i < kMaxWeapons; i++)
     {
         PlayerList[nPlayer].nAmmo[i] = 0;
@@ -157,7 +173,7 @@ void SetNewWeapon(short nPlayer, short nWeapon)
             }
             else
             {
-                PlayerList[nPlayer].nCurrentWeapon = nWeapon;
+                EquipWeapon(nPlayer, nWeapon);
                 PlayerList[nPlayer].nWeaponFrame = 0;
             }
         }
@@ -187,7 +203,7 @@ void SetNewWeaponImmediate(short nPlayer, short nWeapon)
 {
     SetNewWeapon(nPlayer, nWeapon);
 
-    PlayerList[nPlayer].nCurrentWeapon = nWeapon;
+    EquipWeapon(nPlayer, nWeapon);
     PlayerList[nPlayer].nNewWeapon = -1;
     PlayerList[nPlayer].nWeaponFrame = 0;
     PlayerList[nPlayer].nWeaponState = 0;
@@ -200,66 +216,24 @@ void SetNewWeaponIfBetter(short nPlayer, short nWeapon)
     }
 }
 
-void SelectNextWeapon()
+// Return a weapon index for the normal input packet. Zero direction recalls the last weapon.
+int SelectWeapon(int direction)
 {
-    if (PlayerList[nLocalPlayer].bIsFiring)
-        return;
+    auto const &player = PlayerList[nLocalPlayer];
+    int weapon = player.nCurrentWeapon;
+    if (player.bIsFiring || unsigned(weapon) >= kWeaponMummified)
+        return -1;
 
-    int nCurrentWeapon = PlayerList[nLocalPlayer].nCurrentWeapon;
-    if (nCurrentWeapon == kWeaponMummified)
-        return; // can't change weapon when mummified
-
-    int nStartWeapon = nCurrentWeapon++;
-    int nBits = nPlayerWeapons[nLocalPlayer];
-
-    while (nCurrentWeapon != nStartWeapon)
+    for (int i = 0; i < (direction ? kWeaponMummified - 1 : 1); ++i)
     {
-        if (((nBits >> nCurrentWeapon) & 1) && nCurrentWeapon != kWeaponMummified)
-        {
-            int nAmmoType = WeaponInfo[nCurrentWeapon].nAmmoType;
-            if (!WeaponInfo[nCurrentWeapon].bUsesAmmo || PlayerList[nLocalPlayer].nAmmo[nAmmoType])
-            {
-                StopFiringWeapon(nLocalPlayer);
-                SetNewWeapon(nLocalPlayer, nCurrentWeapon);
-                return;
-            }
-        }
-
-        nCurrentWeapon++;
-        if (nCurrentWeapon >= kWeaponMummified)
-            nCurrentWeapon = 0;
+        weapon = direction ? (weapon + direction + kWeaponMummified) % kWeaponMummified : previousWeapon[nLocalPlayer];
+        if (unsigned(weapon) >= kWeaponMummified || !(nPlayerWeapons[nLocalPlayer] & (1 << weapon)))
+            continue;
+        auto const &info = WeaponInfo[weapon];
+        if (!info.bUsesAmmo || player.nAmmo[info.nAmmoType] > 0)
+            return weapon;
     }
-}
-
-void SelectPreviousWeapon()
-{
-    if (PlayerList[nLocalPlayer].bIsFiring)
-        return;
-
-    int nCurrentWeapon = PlayerList[nLocalPlayer].nCurrentWeapon;
-    if (nCurrentWeapon == kWeaponMummified)
-        return; // can't change weapon when mummified
-
-    int nStartWeapon = nCurrentWeapon--;
-    int nBits = nPlayerWeapons[nLocalPlayer];
-
-    while (nCurrentWeapon != nStartWeapon)
-    {
-        if (((nBits >> nCurrentWeapon) & 1) && nCurrentWeapon != kWeaponMummified)
-        {
-            int nAmmoType = WeaponInfo[nCurrentWeapon].nAmmoType;
-            if (!WeaponInfo[nCurrentWeapon].bUsesAmmo || PlayerList[nLocalPlayer].nAmmo[nAmmoType])
-            {
-                StopFiringWeapon(nLocalPlayer);
-                SetNewWeapon(nLocalPlayer, nCurrentWeapon);
-                return;
-            }
-        }
-
-        nCurrentWeapon--;
-        if (nCurrentWeapon < 0)
-            nCurrentWeapon = kWeaponMummified - 1;
-    }
+    return -1;
 }
 
 void SelectNewWeapon(short nPlayer)
@@ -433,7 +407,7 @@ void MoveWeapons(short nPlayer)
     {
         if (PlayerList[nPlayer].nNewWeapon != -1)
         {
-            PlayerList[nPlayer].nCurrentWeapon = PlayerList[nPlayer].nNewWeapon;
+            EquipWeapon(nPlayer, PlayerList[nPlayer].nNewWeapon);
             PlayerList[nPlayer].nWeaponState = 0;
             PlayerList[nPlayer].nWeaponFrame = 0;
             PlayerList[nPlayer].nNewWeapon = -1;
@@ -676,7 +650,7 @@ void MoveWeapons(short nPlayer)
 
                     case 5:
                     {
-                        PlayerList[nPlayer].nCurrentWeapon = PlayerList[nPlayer].nNewWeapon;
+                        EquipWeapon(nPlayer, PlayerList[nPlayer].nNewWeapon);
 
                         nWeapon = PlayerList[nPlayer].nCurrentWeapon;
 
@@ -696,7 +670,7 @@ void MoveWeapons(short nPlayer)
             {
                 if (PlayerList[nPlayer].nWeaponState == 5)
                 {
-                    PlayerList[nPlayer].nCurrentWeapon = PlayerList[nPlayer].nNewWeapon;
+                    EquipWeapon(nPlayer, PlayerList[nPlayer].nNewWeapon);
 
                     nWeapon = PlayerList[nPlayer].nCurrentWeapon;
 
