@@ -21,6 +21,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 //-------------------------------------------------------------------------
 
 #include "app_profile.h"
+#include "atomic_file.h"
 #include "pathutil.h"
 #include "duke3d.h"
 #include "scriplib.h"
@@ -772,10 +773,10 @@ int32_t CONFIG_ReadSetup(void)
 void CONFIG_WriteSettings(void)
 {
     int32_t i;
-    BFILE *fp;
     char const *const tempbuf = g_appProfile.settings;
 
-    fp = Bfopen(tempbuf, "wt");
+    AtomicFile output(tempbuf);
+    FILE *fp = output.get();
 
     if (fp)
     {
@@ -803,10 +804,11 @@ void CONFIG_WriteSettings(void)
 
         OSD_WriteCvars(fp);
 
-        Bfclose(fp);
-
-        OSD_Printf("Wrote %s\n", tempbuf);
-        return;
+        if (output.commit())
+        {
+            OSD_Printf("Wrote %s\n", tempbuf);
+            return;
+        }
     }
 
     OSD_Printf("Error writing %s: %s\n", tempbuf, strerror(errno));
@@ -958,7 +960,6 @@ void CONFIG_WriteSetup(uint32_t flags)
     if ((flags & 2) == 0)
         SCRIPT_Free(ud.config.scripthandle);
 
-    OSD_Printf("Wrote %s\n",g_setupFileName);
     CONFIG_WriteSettings();
     Bfflush(NULL);
 }

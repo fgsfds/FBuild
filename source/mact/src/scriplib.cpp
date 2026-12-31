@@ -39,6 +39,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "compat.h"
 #include "log.h"
 #include "vfs.h"
+#include "atomic_file.h"
 
 static script_t *scriptfiles[MAXSCRIPTFILES];
 
@@ -481,8 +482,13 @@ void SCRIPT_Save(int32_t scripthandle, char const * filename)
     if (!filename) return;
     if (!SC(scripthandle)) return;
 
-    fp = buildvfs_fopen_write_text(filename);
-    if (!fp) return;
+    AtomicFile output(filename);
+    fp = output.get();
+    if (!fp)
+    {
+        LOG_F(ERROR, "Cannot write %s: %s", filename, strerror(errno));
+        return;
+    }
 
     numsect = SCRIPT_NumberSections(scripthandle);
     for (sec=0; sec<numsect; sec++)
@@ -510,7 +516,10 @@ void SCRIPT_Save(int32_t scripthandle, char const * filename)
         }
     }
 
-    buildvfs_fclose(fp);
+    if (!output.commit())
+        LOG_F(ERROR, "Cannot replace %s: %s", filename, strerror(errno));
+    else
+        LOG_F(INFO, "Wrote %s", filename);
 }
 
 int32_t SCRIPT_NumberSections(int32_t scripthandle)
