@@ -31,7 +31,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "actor.h"
 #include "blood.h"
 #include "db.h"
-#include "demo.h"
 #include "callback.h"
 #include "config.h"
 #include "eventq.h"
@@ -210,7 +209,7 @@ char checkAmmo2(PLAYER *pPlayer, int ammotype, int amount)
 
 void SpawnBulletEject(PLAYER *pPlayer, int a2, int a3)
 {
-    if ((videoGetMirrorMode() & 1) && !VanillaMode(true)) // mirror mode enabled, invert position for bullet ejection
+    if ((videoGetMirrorMode() & 1) && !VanillaMode()) // mirror mode enabled, invert position for bullet ejection
         a2 = -a2, a3 = -a3;
     POSTURE *pPosture = &pPlayer->pPosture[pPlayer->lifeMode][pPlayer->posture];
     pPlayer->zView = pPlayer->pSprite->z-pPosture->eyeAboveZ;
@@ -226,7 +225,7 @@ void SpawnBulletEject(PLAYER *pPlayer, int a2, int a3)
 
 void SpawnShellEject(PLAYER *pPlayer, int a2, int a3)
 {
-    if ((videoGetMirrorMode() & 1) && !VanillaMode(true)) // mirror mode enabled, invert position for shell ejection
+    if ((videoGetMirrorMode() & 1) && !VanillaMode()) // mirror mode enabled, invert position for shell ejection
         a2 = -a2, a3 = -a3;
     POSTURE *pPosture = &pPlayer->pPosture[pPlayer->lifeMode][pPlayer->posture];
     pPlayer->zView = pPlayer->pSprite->z-pPosture->eyeAboveZ;
@@ -401,7 +400,7 @@ void UpdateAimVector(PLAYER * pPlayer)
         int nWeapAng = pWeaponTrack->at8;
         if ((pPlayer->curWeapon == kWeaponLifeLeech) && (gGameOptions.nGameType == kGameTypeSinglePlayer) && WeaponsNotBlood() && !VanillaMode()) // increase effectiveness of life leech for single player
             nWeapAng += kAng30;
-        if (nWeapAng && !gDemo.bPlaying && !gDemo.bRecording && (gGameOptions.nGameType == kGameTypeSinglePlayer) && (numplayers == 1))
+        if (nWeapAng && !VanillaMode() && (gGameOptions.nGameType == kGameTypeSinglePlayer) && (numplayers == 1))
         {
             int nAutoAimModifier = divscale16(fix16_from_int(gAutoAimRange+1), fix16_from_int(5));
             nAutoAimModifier = mulscale16(fix16_from_int(nWeapAng), nAutoAimModifier);
@@ -1480,7 +1479,7 @@ void AltFireSpread2(int nTrigger, PLAYER *pPlayer)
     dassert(nTrigger > 0 && nTrigger <= kMaxSpread);
     Aim *aim = &pPlayer->aim;
     int angle;
-    if ((videoGetMirrorMode() & 1) && !VanillaMode(true)) // mirror mode enabled, invert tommy gun spread (only for single-player)
+    if ((videoGetMirrorMode() & 1) && !VanillaMode()) // mirror mode enabled, invert tommy gun spread (only for single-player)
         angle = (getangle(aim->dx, aim->dy)-((112*(nTrigger-1))/14-56))&2047;
     else
         angle = (getangle(aim->dx, aim->dy)+((112*(nTrigger-1))/14-56))&2047;
@@ -2329,7 +2328,7 @@ void WeaponProcess(PLAYER *pPlayer) {
 
     char bAlreadySetLastWeapon = 0;
     char bTNTRemoteProxyCycling = 1;
-    if (pPlayer->input.newWeapon > kWeaponMax && !VanillaMode(true)) // by default, the TNT weapon will cycle between remote/proxy variants - if the user selected the weapon with the radial menu, disable this behavior
+    if (pPlayer->input.newWeapon > kWeaponMax && !VanillaMode()) // by default, the TNT weapon will cycle between remote/proxy variants - if the user selected the weapon with the radial menu, disable this behavior
     {
         pPlayer->input.newWeapon -= kWeaponMax;
         bTNTRemoteProxyCycling = 0;

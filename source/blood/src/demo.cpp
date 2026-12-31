@@ -50,6 +50,9 @@ int nBuild = 0;
 
 void ReadGameOptionsLegacy(GAMEOPTIONS &gameOptions, GAMEOPTIONSLEGACY &gameOptionsLegacy)
 {
+    // A DOS demo has no port-specific options. The previous playlist entry
+    // may have been a native recording with a different set of rules.
+    gameOptions = {};
     gameOptions.nGameType = gameOptionsLegacy.nGameType;
     gameOptions.nDifficulty = gameOptionsLegacy.nDifficulty;
     gameOptions.nDifficultyQuantity = gameOptionsLegacy.nDifficulty;
@@ -253,8 +256,8 @@ void CDemo::Close(void)
 
 bool CDemo::SetupPlayback(const char *pzFile)
 {
-    at0 = 0;
-    at1 = 0;
+    if (hPFile >= 0 || hRFile)
+        Close();
     if (pzFile)
     {
         hPFile = kopen4loadfrommod(pzFile, 0);
@@ -269,7 +272,12 @@ bool CDemo::SetupPlayback(const char *pzFile)
         if (hPFile == -1)
             return false;
     }
-    kread(hPFile, &atf, sizeof(DEMOHEADER));
+    auto invalidDemo = [this]() {
+        Close();
+        return false;
+    };
+    if (kread(hPFile, &atf, sizeof(atf)) != sizeof(atf))
+        return invalidDemo();
 #if B_BIG_ENDIAN == 1
     atf.signature = B_LITTLE32(atf.signature);
     atf.nVersion = B_LITTLE16(atf.nVersion);
@@ -281,23 +289,20 @@ bool CDemo::SetupPlayback(const char *pzFile)
     for (int i = 0; i < 8; i++)
         atf.connectPoints[i] = B_LITTLE16(atf.connectPoints[i]);
 #endif
-    // if (aimHeight.signature != '\x1aMED' && aimHeight.signature != '\x1aMDE')
-    if (atf.signature != 0x1a4d4544 && atf.signature != 0x1a4d4445)
-        return 0;
+    if ((atf.signature != 0x1a4d4544 && atf.signature != 0x1a4d4445) || atf.nInputCount <= 0)
+        return invalidDemo();
     m_bLegacy = atf.signature == 0x1a4d4544;
     if (m_bLegacy)
     {
         GAMEOPTIONSLEGACY gameOptions;
-        if (BloodVersion != atf.nVersion)
-            return 0;
-        kread(hPFile, &gameOptions, sizeof(GAMEOPTIONSLEGACY));
+        if (BloodVersion != atf.nVersion || kread(hPFile, &gameOptions, sizeof(gameOptions)) != sizeof(gameOptions))
+            return invalidDemo();
         ReadGameOptionsLegacy(m_gameOptions, gameOptions);
     }
     else
     {
-        if (BYTEVERSION != atf.nVersion)
-            return 0;
-        kread(hPFile, &m_gameOptions, sizeof(GAMEOPTIONS));
+        if (BYTEVERSION != atf.nVersion || kread(hPFile, &m_gameOptions, sizeof(m_gameOptions)) != sizeof(m_gameOptions))
+            return invalidDemo();
     }
 #if B_BIG_ENDIAN == 1
     m_gameOptions.nEpisode = B_LITTLE32(m_gameOptions.nEpisode);
@@ -406,15 +411,13 @@ _DEMOPLAYBACK:
                 gNetFifoTail = 0;
                 //memcpy(connectpoint2, aimHeight.connectPoints, sizeof(aimHeight.connectPoints));
                 memcpy(&gGameOptions, &m_gameOptions, sizeof(GAMEOPTIONS));
-                gGameOptions.nDifficultyQuantity = gGameOptions.nDifficulty;
-                gGameOptions.nDifficultyHealth = gGameOptions.nDifficulty;
                 gSkill = gGameOptions.nDifficulty;
                 for (int i = 0; i < 8; i++)
                     playerInit(i, 0);
                 StartLevel(&gGameOptions);
                 for (int i = 0; i < 8; i++)
                 {
-                    gProfile[i].nAutoAim = VanillaDemo() && m_bNoAim ? 0 : 1;
+                    gProfile[i].nAutoAim = m_bLegacy && m_bNoAim ? 0 : 1;
                     gProfile[i].nWeaponSwitch = 1;
                 }
             }
@@ -501,14 +504,20 @@ void CDemo::LoadDemoInfo(void)
         int hFile = kopen4loadfrommod(pIterator->name, 0);
         if (hFile == -1)
             ThrowError("Error loading demo file header.");
-        kread(hFile, &atf, sizeof(atf));
+        DEMOHEADER header;
+        bool const complete = kread(hFile, &header, sizeof(header)) == sizeof(header);
         kclose(hFile);
+        if (!complete)
+        {
+            pIterator = pIterator->next;
+            continue;
+        }
 #if B_BIG_ENDIAN == 1
-        atf.signature = B_LITTLE32(atf.signature);
-        atf.nVersion = B_LITTLE16(atf.nVersion);
+        header.signature = B_LITTLE32(header.signature);
+        header.nVersion = B_LITTLE16(header.nVersion);
 #endif
-        if ((atf.signature == 0x1a4d4544 /* '\x1aMED' */&& atf.nVersion == BloodVersion)
-            || (atf.signature == 0x1a4d4445 /* '\x1aMDE' */ && atf.nVersion == BYTEVERSION))
+        if ((header.signature == 0x1a4d4544 && header.nVersion == BloodVersion)
+            || (header.signature == 0x1a4d4445 && header.nVersion == BYTEVERSION))
         {
             *pDemo = new DEMOCHAIN;
             (*pDemo)->pNext = NULL;
@@ -521,11 +530,6 @@ void CDemo::LoadDemoInfo(void)
     klistfree(pList);
     pathsearchmode = opsm;
     pCurrentDemo = pFirstDemo;
-}
-
-bool CDemo::VanillaDemo(void)
-{
-    return at1 && m_bLegacy;
 }
 
 void CDemo::NextDemo(void)

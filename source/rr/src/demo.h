@@ -31,6 +31,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 extern FILE *g_demo_filePtr;
 extern bool g_noDemo;
+extern int32_t gVanilla;
 extern char g_firstDemoFile[BMAX_PATH];
 
 extern int32_t demoplay_diffs;
@@ -58,7 +59,8 @@ void G_OpenDemoWrite(void);
 void Demo_PlayFirst(int32_t prof, int32_t exitafter);
 void Demo_SetFirst(const char *demostr);
 
-bool Demo_IsLegacyPlayback(void);
+bool VanillaModeSupported(void);
+bool VanillaMode(void);
 int32_t Demo_IsProfiling(void);
 
 #if KRANDDEBUG

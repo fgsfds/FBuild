@@ -61,9 +61,6 @@ extern int gStatsPicnum;
 extern char gStatsColor;
 extern char gGameTitle[32];
 
-extern char bVanilla;
-extern char bDemoState;
-
 extern bool gNetRetry;
 extern bool gChatPipeUse;
 
@@ -94,13 +91,7 @@ void ProcessFrame(void);
 void ScanINIFiles(void);
 bool LoadArtFile(const char *pzFile);
 void LoadExtraArts(void);
-void VanillaModeUpdate(void);
-inline bool VanillaMode(const bool bDemoCheck = false)
-{
-    if (bDemoCheck) // only check if demo recording/playing is active (or if vanilla mode is set to DOS mode)
-        return (bVanilla == 2) || bDemoState;
-    return bVanilla; // fallback on global vanilla mode settings
-}
+bool VanillaMode(void);
 bool WeaponsNotBlood(void);
 bool WeaponsV10x(void);
 bool ProjectilesNotBlood(void);

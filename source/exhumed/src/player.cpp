@@ -59,8 +59,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include <stdio.h>
 #include <string.h>
 
-bool bDemoPlayerFinishedLevel = false;
-
 struct PlayerSave
 {
     int x;
@@ -1755,13 +1753,9 @@ void PlayerCheckItemPickup(int nPlayer, int nPickupSprite, int valueFlag)
 
             case 60: // Golden Sarcophagus (End Level)
             {
-                if (!bInDemo) {
+                // Attract playback returns to the menu at EOF.
+                if (!bInDemo)
                     FinishLevel();
-                }
-                else {
-                    // KB_Addch(32);
-                    bDemoPlayerFinishedLevel = true;
-                }
 
                 DestroyItemAnim(nPickupSprite);
                 mydeletesprite(nPickupSprite);

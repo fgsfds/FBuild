@@ -61,8 +61,6 @@ extern int gStatsPicnum;
 extern char gStatsColor;
 extern char gGameTitle[32];
 
-extern bool bVanilla;
-
 void QuitGame(void);
 void PreloadCache(void);
 void StartLevel(GAMEOPTIONS *gameOptions);
@@ -70,8 +68,7 @@ void ProcessFrame(void);
 void ScanINIFiles(void);
 bool LoadArtFile(const char *pzFile);
 void LoadExtraArts(void);
-void VanillaModeUpdate(void);
-inline bool VanillaMode(void) {return bVanilla;}
+bool VanillaMode(void);
 bool fileExistsRFF(int id, const char* ext);
 int sndTryPlaySpecialMusic(int nMusic);
 void sndPlaySpecialMusicOrNothing(int nMusic);

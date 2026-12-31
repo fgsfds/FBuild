@@ -40,6 +40,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "controls.h"
 #include "credits.h"
 #include "demo.h"
+#include "vanilla.h"
 #include "dude.h"
 #include "endgame.h"
 #include "eventq.h"
@@ -127,8 +128,6 @@ int gStatsPicnum = kLoadScreen;
 char gStatsColor = 0;
 
 char gGameTitle[32] = "BLOOD";
-
-bool bVanilla = 0;
 
 enum gametokens
 {
@@ -601,7 +600,6 @@ void StartLevel(GAMEOPTIONS *pOpt)
     if (gDemo.at0 && gGameStarted)
         gDemo.Close();
     netWaitForEveryone(0);
-    VanillaModeUpdate();
     if (pOpt->nGameType == kGameTypeSinglePlayer)
     {
         if (!(pOpt->uGameFlags&kGameFlagContinuing))
@@ -619,9 +617,9 @@ void StartLevel(GAMEOPTIONS *pOpt)
                 levelPlayIntroScene(pOpt->nEpisode, pOpt->nLevel);
         }
 
-        ///////
-        pOpt->weaponsV10x = gWeaponsV10x;
-        ///////
+        // A native demo carries the recorded weapon rules in its options.
+        if (!gDemo.at1)
+            pOpt->weaponsV10x = gWeaponsV10x;
     }
     else if (pOpt->nGameType != kGameTypeSinglePlayer && !(pOpt->uGameFlags&kGameFlagContinuing))
     {
@@ -811,7 +809,6 @@ void StartNetworkLevel(void)
 {
     if (gDemo.at0)
         gDemo.Close();
-    VanillaModeUpdate();
     if (!(gGameOptions.uGameFlags&kGameFlagContinuing))
     {
         gGameOptions.nEpisode = gPacketStartGame.episodeId;
@@ -1043,7 +1040,6 @@ bool gRestartGame = false;
 void ProcessFrame(void)
 {
     char buffer[128];
-    VanillaModeUpdate();
     for (int i = connecthead; i >= 0; i = connectpoint2[i])
     {
         gPlayer[i].input.buttonFlags = gFifoInput[gNetFifoTail&255][i].buttonFlags;
@@ -1826,7 +1822,6 @@ RESTART:
     viewSetCrosshairColor(CrosshairColors.r, CrosshairColors.g, CrosshairColors.b);
     gQuitGame = 0;
     gRestartGame = 0;
-    VanillaModeUpdate();
     if (gGameOptions.nGameType != kGameTypeSinglePlayer)
     {
         KB_ClearKeysDown();
@@ -2019,7 +2014,6 @@ RESTART:
         gQuitRequest = 0;
         gRestartGame = 0;
         gGameStarted = 0;
-        VanillaModeUpdate();
         levelSetupOptions(0,0);
         while (gGameMenuMgr.m_bActive)
         {
@@ -2716,8 +2710,15 @@ void LoadExtraArts(void)
     }
 }
 
-void VanillaModeUpdate(void) {
-    bVanilla = gDemo.VanillaDemo() || (gVanilla && !gDemo.at0 && gGameOptions.nGameType == kGameTypeSinglePlayer && numplayers == 1);
+bool VanillaMode(void)
+{
+    DemoRules rules = DemoRules::NoDemo;
+    if (gDemo.at1)
+        rules = gDemo.m_bLegacy ? DemoRules::Dos : DemoRules::Enhanced;
+    else if (gDemo.at0)
+        rules = DemoRules::Enhanced;
+
+    return UseVanillaRules(rules, gVanilla, gGameOptions.nGameType == kGameTypeSinglePlayer && numplayers == 1);
 }
 
 bool fileExistsRFF(int id, const char *ext) {

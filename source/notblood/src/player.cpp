@@ -2074,10 +2074,8 @@ void ProcessInput(PLAYER *pPlayer)
         }
         if (pPlayer->curWeapon)
             pInput->newWeapon = pPlayer->curWeapon;
-        // DOS accepts the recorded Use action once the death sequence ends.
         // Using an inventory item as a respawn key is a NotBlood extension.
-        const bool demoRestart = gDemo.bPlaying && VanillaMode() && pInput->keyFlags.action;
-        if (pInput->keyFlags.action || pInput->keyFlags.useItem)
+        if (pInput->keyFlags.action || (!VanillaMode() && pInput->keyFlags.useItem))
         {
             char bAllowRespawn = 1;
             const char bSpectator = (gGameOptions.uNetGameFlags&kNetGameFlagSpectatingAllow) && !strncmp(gProfile[pPlayer->nPlayer].name, "spectator", MAXPLAYERNAME);
@@ -2088,7 +2086,7 @@ void ProcessInput(PLAYER *pPlayer)
                 if (pPlayer->deathTime > 360)
                     seqSpawn(pPlayer->pDudeInfo->seqStartID+14, 3, pPlayer->pSprite->extra, nPlayerSurviveClient);
             }
-            else if ((!gDemo.bPlaying || demoRestart) && (seqGetStatus(3, pPlayer->pSprite->extra) < 0) && bAllowRespawn && !bSpectator)
+            else if ((seqGetStatus(3, pPlayer->pSprite->extra) < 0) && bAllowRespawn && !bSpectator)
             {
                 if (pPlayer->pSprite)
                 {
@@ -2319,7 +2317,7 @@ void ProcessInput(PLAYER *pPlayer)
             playerDropHand(pPlayer);
         pInput->keyFlags.action = 0;
     }
-    if (VanillaMode(true))
+    if (VanillaMode())
     {
         if (pInput->keyFlags.lookCenter && !pInput->buttonFlags.lookUp && !pInput->buttonFlags.lookDown)
         {

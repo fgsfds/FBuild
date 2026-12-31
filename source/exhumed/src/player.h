@@ -44,7 +44,6 @@ void FuncPlayer(int nSector, int nSprite, int nRun);
 #define kMaxHealth			800
 #define kMaxMagic           1000
 
-extern bool bDemoPlayerFinishedLevel;
 
 extern int nLocalPlayer;
 

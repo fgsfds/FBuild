@@ -405,7 +405,7 @@ MOVEEND:
             vec3_t startPos = { x, y, z };
             hitdata_t hitData;
             int dz;
-            if (bVanilla)
+            if (VanillaMode())
                 dz = -Sin(pBullet->field_C) * 8;
             else
                 dz = -pBullet->field_C * 512;

@@ -21,6 +21,21 @@ NotBlood keeps its own settings in `notblood.cfg` and saves in `notblood-saves` 
 
 To use **older NotBlood saves**, back them up and copy only known NotBlood files into a separate folder. Launch the same campaign with the same INI name and path, for example `notblood.exe -savedir "D:\Games\NotBlood saves"`. Keep using that option to save there. Both ports use similar filenames, so keep each port's saves separate. FBuild leaves old files in place.
 
+### Vanilla mode and demos
+
+Choose **Options → Game Setup → Vanilla Mode** to use the original DOS gameplay rules in single player. Turn it off to use the port’s enhancements. Rednukem offers this setting for its DOS games. Both of NotBlood’s previous vanilla settings now include DOS mouse look.
+
+Demos select the rules automatically while recording or playing. Your single-player setting stays the same.
+
+| Port | DOS rules | Enhanced rules |
+| --- | --- | --- |
+| NBlood | Original Blood DEM | Native NBlood DEM |
+| NotBlood | Blood 1.21 DEM | — |
+| Rednukem | Original DMO | Native EDM |
+| PCExhumed | PowerSlave VCR | — |
+
+NBlood reads the header to tell the two kinds of `.dem` files apart.
+
 ## Changelog compared with upstream NBlood
 
 ### Finding and launching games
@@ -46,7 +61,7 @@ To use **older NotBlood saves**, back them up and copy only known NotBlood files
 - **Route 66** appears in the launcher and runs from its original files, including maps and artwork on Linux. It skips incompatible demos and plays the correct ending even if a sound is silent or damaged.
 - **Music** plays directly from the original GOG disc images, with replacement tracks taking priority. FBuild reads ahead to reduce pauses and stops the radio for ending dialogue.
 - **Radio playback** follows DOS behavior. Automatic demos stay silent unless you start the radio. With music enabled, starting or loading a game after launch plays track 02 in either episode. Starting another game advances the track, while loading a save keeps the current song playing.
-- **Gameplay and menus.** Single-player menus hide multiplayer-only episodes. Rides Again saves display the correct difficulty. Both games restore Billy Ray’s bright firing animation and show loading progress during level changes.
+- **Gameplay and menus.** Single-player menus hide multiplayer-only episodes. Rides Again shows the correct difficulty in saves. Enhanced play fixes duplicate motorcycles and boats. Vanilla mode reproduces the original duplication when a vehicle occupies the first sprite slot. Both games restore Billy Ray’s bright firing animation and show loading progress during level changes.
 
 ### PowerSlave and Exhumed
 
@@ -66,7 +81,7 @@ To use **older NotBlood saves**, back them up and copy only known NotBlood files
 - **WWII GI** demos use the original Colt firing pattern, lean angles and debris behavior.
 - **Redneck Rampage and Rides Again** follow DOS weapon, collision and pickup rules during playback. Hidden skies no longer trigger thunder in Redneck Rampage. Rides Again also reproduces vehicle movement and debris.
 - **NBlood recording** picks an unused filename and preserves every command in new demos, including weapon changes and turns.
-- **Blood playback** in vanilla mode follows DOS aiming, enemy reactions and collisions in crowded areas. Regular gameplay keeps its existing behavior.
+- **NBlood and NotBlood** use the same DOS aiming, enemy reactions and crowded collisions in vanilla play and original Blood demos.
 - **PowerSlave recording** keeps turns made between updates and records one frame per game tick.
 - **PowerSlave playback** keeps enemies, grenades and level effects in sync with DOS. The original demo picks up the Power Key at the correct time.
 

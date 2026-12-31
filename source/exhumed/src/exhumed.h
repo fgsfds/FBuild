@@ -122,7 +122,7 @@ void DoPassword(int nPassword);
 int CopyCharToBitmap(char nChar, int nTile, int xPos, int yPos);
 void UpdateScreenSize();
 void HandleAsync();
-bool IsDemoActive();
+bool VanillaMode();
 
 extern int32_t g_commandSetup;
 extern int32_t g_noSetup;
@@ -171,7 +171,7 @@ extern const char* gString[];
 extern const char* gPSDemoString[];
 extern const char* gEXDemoString[];
 extern short bNoSound;
-extern int bVanilla;
+extern int gVanilla;
 extern char gUserMapFilename[];
 extern bool bUserMap;
 

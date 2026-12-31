@@ -24,6 +24,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "compat.h"
 
 #include "duke3d.h"
+#include "demo.h"
 
 #include "anim.h"
 #include "input.h"
@@ -1118,7 +1119,6 @@ static int32_t A_GetWaterZOffset(int const spriteNum)
 
 static void VM_Fall(int const spriteNum, spritetype * const pSprite)
 {
-    extern char g_demo_legacy;
     int spriteGravity = g_spriteGravity;
     int hitSprite = 0;
 
@@ -1134,7 +1134,7 @@ static void VM_Fall(int const spriteNum, spritetype * const pSprite)
                 {
                     A_Spawn(vm.spriteNum, ROCK2);
                     A_Spawn(vm.spriteNum, ROCK2);
-                    if (ud.recstat == 2 && g_demo_legacy)
+                    if (VanillaMode())
                         A_DeleteSprite(vm.spriteNum);
                     else
                         vm.flags |= VM_SAFEDELETE;
@@ -1146,7 +1146,7 @@ static void VM_Fall(int const spriteNum, spritetype * const pSprite)
                 {
                     A_DoGuts(vm.spriteNum, JIBS6, 5);
                     A_PlaySound(SQUISHED, vm.spriteNum);
-                    if (ud.recstat == 2 && g_demo_legacy)
+                    if (VanillaMode())
                         A_DeleteSprite(vm.spriteNum);
                     else
                         vm.flags |= VM_SAFEDELETE;
@@ -1156,7 +1156,7 @@ static void VM_Fall(int const spriteNum, spritetype * const pSprite)
             {
                 if (vm.pSprite->picnum == ROCK2)
                 {
-                    if (ud.recstat == 2 && g_demo_legacy)
+                    if (VanillaMode())
                         A_DeleteSprite(vm.spriteNum);
                     else
                         vm.flags |= VM_SAFEDELETE;
@@ -1167,7 +1167,7 @@ static void VM_Fall(int const spriteNum, spritetype * const pSprite)
         {
             if (vm.pSprite->picnum == AMMO)
             {
-                if (ud.recstat == 2 && g_demo_legacy)
+                if (VanillaMode())
                     A_DeleteSprite(vm.spriteNum);
                 else
                     vm.flags |= VM_SAFEDELETE;
@@ -1817,12 +1817,10 @@ GAMEEXEC_STATIC void VM_Execute(native_t loop)
                     VM_CONDITIONAL(0);
                 }
 
-                {
-                    // This crashes VM...
-                    extern char g_demo_legacy;
-                    if (ud.recstat == 2 && g_demo_legacy)
-                        insptr++;
-                }
+                // DOS advanced one more instruction. The invalid opcode
+                // fallback below handles scripts that relied on this.
+                if (VanillaMode())
+                    insptr++;
                 continue;
 
             case CON_SOUNDTAG:
@@ -2943,7 +2941,7 @@ GAMEEXEC_STATIC void VM_Execute(native_t loop)
                 continue;
 
             default:  // you aren't supposed to be here!
-                if (RR && ud.recstat == 2)
+                if (RR && VanillaMode())
                 {
                     vm.flags |= VM_KILL;
                     return;

@@ -32,6 +32,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "control.h"
 #include "engine.h"
 #include "exhumed.h"
+#include "vanilla.h"
 #include "osdcmds.h"
 #include "anims.h"
 #include "map.h"
@@ -732,7 +733,7 @@ short scan_char = 0;
 // int nStartLevel;
 // int nTimeLimit;
 
-int bVanilla = 0;
+int gVanilla = 0;
 
 char debugBuffer[256];
 char gUserMapFilename[BMAX_PATH];
@@ -1456,9 +1457,42 @@ void FinishLevel()
 EDUKE32_STATIC_ASSERT(sizeof(demo_header) == 75);
 EDUKE32_STATIC_ASSERT(sizeof(demo_input) == 36);
 
-bool IsDemoActive()
+static bool IsDemoActive()
 {
     return bRecord || bPlayback;
+}
+
+bool VanillaMode()
+{
+    // Both the retail attract demo and user recordings use DOS VCR packets.
+    DemoRules const rules = IsDemoActive() ? DemoRules::Dos : DemoRules::NoDemo;
+    return UseVanillaRules(rules, gVanilla, !nNetPlayerCount);
+}
+
+static void SetLocalInput()
+{
+    auto &input = sPlayerInput[nLocalPlayer];
+    input.xVel = lPlayerXVel;
+    input.yVel = lPlayerYVel;
+    input.buttons = lLocalButtons | lLocalCodes;
+    input.nTarget = besttarget;
+    Ra[nLocalPlayer].nTarget = besttarget;
+    lLocalCodes = 0;
+
+    // DOS stores turns in units of four Build angles and whole horizons.
+    // Carry sub-step mouse deltas into the next tick in vanilla play too.
+    if (VanillaMode())
+    {
+        input.nAngle = (nPlayerDAng / F16(4)) * F16(4);
+        input.horizon = fix16_from_int(fix16_to_int(nVertPan[nLocalPlayer]));
+        nPlayerDAng -= input.nAngle;
+    }
+    else
+    {
+        input.nAngle = nPlayerDAng;
+        input.horizon = nVertPan[nLocalPlayer];
+        nPlayerDAng = 0;
+    }
 }
 
 void WritePlaybackInputs()
@@ -1488,7 +1522,7 @@ void WritePlaybackInputs()
 uint8_t ReadPlaybackInputs()
 {
     demo_input input;
-    if (kread(hVCRRead, &input, sizeof(input)))
+    if (kread(hVCRRead, &input, sizeof(input)) == sizeof(input))
     {
         moveframes = B_LITTLE32(input.moveframes);
         sPlayerInput[nLocalPlayer].xVel = B_LITTLE32(input.xVel);
@@ -1505,13 +1539,16 @@ uint8_t ReadPlaybackInputs()
         Ra[nLocalPlayer].nTarget = besttarget;
         return kTrue;
     }
-    else
-    {
-        kclose(hVCRRead);
-        hVCRRead = buildvfs_kfd_invalid;
-        bPlayback = kFalse;
-        return kFalse;
-    }
+    return kFalse;
+}
+
+static void StopPlayback()
+{
+    if (!bPlayback)
+        return;
+    kclose(hVCRRead);
+    hVCRRead = buildvfs_kfd_invalid;
+    bInDemo = bPlayback = kFalse;
 }
 
 void SetHiRes()
@@ -1779,6 +1816,7 @@ void PatchDemoStrings()
 
 void ExitGame()
 {
+    StopPlayback();
     if (bRecord) {
         fclose(vcrfpwrite);
     }
@@ -2362,6 +2400,7 @@ int app_main(int argc, char const* const* argv)
         goto STARTGAME1;
     }
 MENU:
+    StopPlayback();
     SavePosition = -1;
     nMenu = menu_Menu(0);
     switch (nMenu)
@@ -2583,42 +2622,30 @@ LOOP3:
 
             if (bPlayback)
             {
-                // YELLOW
-                if ((bInDemo && KB_KeyWaiting() || !ReadPlaybackInputs()) && (bDemoPlayerFinishedLevel || KB_GetCh()))
+                if ((bInDemo && KB_KeyWaiting()) || !ReadPlaybackInputs())
                 {
-                    bDemoPlayerFinishedLevel = false;
-                    KB_FlushKeyboardQueue();
-                    KB_ClearKeysDown();
-
-                    bPlayback = kFalse;
-                    bInDemo = kFalse;
-
-                    if (hVCRRead) {
-                        kclose(hVCRRead);
+                    bool const returnToMenu = bInDemo || KB_KeyWaiting();
+                    StopPlayback();
+                    bInMove = kFalse;
+                    if (returnToMenu)
+                    {
+                        KB_FlushKeyboardQueue();
+                        KB_ClearKeysDown();
+                        CONTROL_BindsEnabled = 0;
+                        goto MENU;
                     }
 
-                    CONTROL_BindsEnabled = 0;
-                    goto MENU;
+                    // Explicit playback hands control back at EOF. Never apply
+                    // the last demo input again with the player's own rules.
+                    tclocks = totalclock;
+                    continue;
                 }
             }
             else if (moveframes)
             {
                 GetLocalInput();
 
-                sPlayerInput[nLocalPlayer].xVel = lPlayerXVel;
-                sPlayerInput[nLocalPlayer].yVel = lPlayerYVel;
-                sPlayerInput[nLocalPlayer].buttons = lLocalButtons | lLocalCodes;
-                // VCR turns are in units of four Build angles. Simulate only
-                // the recorded turn and carry smaller mouse deltas forward.
-                fix16_t const turn = (nPlayerDAng / F16(4)) * F16(4);
-                sPlayerInput[nLocalPlayer].nAngle = turn;
-                sPlayerInput[nLocalPlayer].nTarget = besttarget;
-                sPlayerInput[nLocalPlayer].horizon = fix16_from_int(fix16_to_int(nVertPan[nLocalPlayer]));
-
-                Ra[nLocalPlayer].nTarget = besttarget;
-
-                lLocalCodes = 0;
-                nPlayerDAng -= turn;
+                SetLocalInput();
             }
 
             if (nNetPlayerCount)
@@ -2700,17 +2727,7 @@ LOOP3:
 
                     GetLocalInput();
 
-                    sPlayerInput[nLocalPlayer].xVel = lPlayerXVel;
-                    sPlayerInput[nLocalPlayer].yVel = lPlayerYVel;
-                    sPlayerInput[nLocalPlayer].buttons = lLocalButtons | lLocalCodes;
-                    sPlayerInput[nLocalPlayer].nAngle = nPlayerDAng;
-                    sPlayerInput[nLocalPlayer].nTarget = besttarget;
-                    sPlayerInput[nLocalPlayer].horizon = nVertPan[nLocalPlayer];
-
-                    Ra[nLocalPlayer].nTarget = besttarget;
-
-                    lLocalCodes = 0;
-                    nPlayerDAng = 0;
+                    SetLocalInput();
 
                     do
                     {
@@ -2747,9 +2764,11 @@ LOOP3:
                         goto EXITGAME;
 
                     case 1:
+                        StopPlayback();
                         goto STARTGAME1;
 
                     case 2:
+                        StopPlayback();
                         levelnum = levelnew = menu_GameLoad(SavePosition);
                         lastlevel = -1;
                         nBestLevel = levelnew - 1;
@@ -2758,6 +2777,7 @@ LOOP3:
                     case 3: // When selecting 'Training' from ingame menu when already playing a level
                         if (levelnum == 0 || !Query(2, 4, "Quit current game?", "Y/N", 'Y', 13, 'N', 27))
                         {
+                            StopPlayback();
                             levelnew = 0;
                             levelnum = 0;
 

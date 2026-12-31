@@ -517,6 +517,9 @@ static MenuOptionSet_t MEOS_GAMESETUP_WEAPSWITCH_PICKUP = MAKE_MENUOPTIONSET( ME
 static MenuOption_t MEO_GAMESETUP_WEAPSWITCH_PICKUP = MAKE_MENUOPTION( &MF_Redfont, &MEOS_GAMESETUP_WEAPSWITCH_PICKUP, NULL );
 static MenuEntry_t ME_GAMESETUP_WEAPSWITCH_PICKUP = MAKE_MENUENTRY( "Equip pickups:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_GAMESETUP_WEAPSWITCH_PICKUP, Option );
 
+static MenuOption_t MEO_GAMESETUP_VANILLA = MAKE_MENUOPTION( &MF_Redfont, &MEOS_OffOn, &gVanilla );
+static MenuEntry_t ME_GAMESETUP_VANILLA = MAKE_MENUENTRY( "Vanilla mode:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_GAMESETUP_VANILLA, Option );
+
 static char const *MEOSN_DemoRec[] = { "Off", "Running", };
 static MenuOptionSet_t MEOS_DemoRec = MAKE_MENUOPTIONSET( MEOSN_DemoRec, NULL, 0x3 );
 static MenuOption_t MEO_GAMESETUP_DEMOREC = MAKE_MENUOPTION( &MF_Redfont, &MEOS_OffOn, &ud.m_recstat );
@@ -538,6 +541,7 @@ static MenuEntry_t *MEL_GAMESETUP[] = {
 #endif
     &ME_GAMESETUP_AIM_AUTO,
     //&ME_GAMESETUP_WEAPSWITCH_PICKUP,
+    &ME_GAMESETUP_VANILLA,
     &ME_GAMESETUP_DEMOREC,
     &ME_GAMESETUP_CHEATS,
 };
@@ -2242,6 +2246,8 @@ static void Menu_Pre(MenuID_t cm)
         break;
 
     case MENU_GAMESETUP:
+        MenuEntry_HideOnCondition(&ME_GAMESETUP_VANILLA, !VanillaModeSupported());
+        MenuEntry_DisableOnCondition(&ME_GAMESETUP_VANILLA, g_netServer || g_netClient || numplayers > 1);
         MEO_GAMESETUP_DEMOREC.options = (ps->gm&MODE_GAME) ? &MEOS_DemoRec : &MEOS_OffOn;
         MenuEntry_DisableOnCondition(&ME_GAMESETUP_DEMOREC, (ps->gm&MODE_GAME) && ud.m_recstat != 1);
         break;
