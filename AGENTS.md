@@ -1,19 +1,21 @@
 # Working on FBuild
 
-FBuild is an AI-assisted fork of NBlood. It shares one Build engine across five executables. The main compatibility targets are the original DOS games, existing saves and mods, and launchers that run the ports from another directory. Preserve original game files. A player should never have to rename an archive, edit a map or create an empty demo to get a supported game running.
+FBuild is an AI-assisted fork of NBlood. It shares one Build engine across six executables. The main compatibility targets are the original DOS games, existing saves and mods, and launchers that run the ports from another directory. Preserve original game files. A player should never have to rename an archive, edit a map or create an empty demo to get a supported game running.
 
 ## Find the right code
 
 | Make target | Executable | Game code | Coverage |
 | --- | --- | --- | --- |
-| `blood` | `nblood` | `source/blood` | Blood |
+| `blood` | `nblood` | `source/blood/src` | Blood and Cryptic Passage, DOS compatibility |
+| `notblood` | `notblood` | `source/notblood/src` | Blood and Cryptic Passage, enhanced gameplay and multiplayer |
 | `rr` | `rednukem` | `source/rr` | Duke Nukem 3D and expansions, Duke Nukem 64, NAM, WWII GI, Redneck Rampage, Route 66 and Rides Again |
 | `exhumed` | `pcexhumed` | `source/exhumed` | PowerSlave / Exhumed |
 | `witchaven` | `ewitchaven` | `source/witchaven` | Witchaven I and II, experimental |
 | `tekwar` | `etekwar` | `source/tekwar` | TekWar, experimental |
 
 - Start in `source/build` for shared engine, filesystem, platform and rendering changes. Audio and input code also live in `source/audiolib` and `source/mact`.
-- For discovery and startup, follow the port's `src/common.cpp`, `src/grpscan.cpp` where present and `src/startwin.game.cpp`. Each Windows port defines its startup dialog in `rsrc/gameres.rc`. Keep the selected file's full identity separate from its display name.
+- Both Blood targets compile `source/blood/common` separately against their own headers. Keep compatible code there and keep divergent game rules, serialization, demos, network and menus in each port. Preserve the Windows NotBlood packing flags for shared structs and saves. See the [integration notes](tests/demos/NOTBLOOD.md) and [upstream credits](source/notblood/AUTHORS.md).
+- For discovery and startup, follow the port's `src/common.cpp`, `src/grpscan.cpp` where present and `src/startwin.game.cpp`. Both Blood ports share discovery in `source/blood/common/common.cpp`. Each has its own Windows and GTK launcher and Windows resources. Keep the NotBlood startup dialogs aligned with upstream NotBlood.
 - Rednukem shares code across games. Check the game and expansion conditions before changing weapons, vehicles, episode handling, demos or music. Test at least one unaffected game through the same code path.
 - Standalone EDuke32, VoidSW, KenBuild, their editors and Steamworks integration were removed. Steam installation discovery still works through local files. Duke support lives in Rednukem.
 
@@ -25,16 +27,17 @@ These notes cover changes since the upstream base `af094bfa6`. Use `git log --on
 
 - An empty Windows `InstallLocation` can coexist with a valid Steam installation. Search Steam libraries and app manifests, including secondary libraries. Check original Redneck Rampage's nested `Redneck` directory independently of Rides Again. Cover Blood Fresh Supply and Refreshed Supply, DOS PowerSlave and the different Duke releases.
 - Linux discovery covers native, Flatpak and Snap Steam installations and GOG desktop entries. Preserve mixed-case DOS asset lookup, Windows-style map paths and custom profile locations.
-- The three published Windows launchers show filenames without folder paths. Same-named files in different folders remain independently selectable.
-- NBlood, Rednukem and PCExhumed honor `-nosetup` with no existing configuration. Rednukem honors `-quick` and `-nologo` in the Redneck games. Its `-nodemo` suppresses automatic playback, including demos that reference missing maps. Explicitly requested demos must still run.
+- NBlood, Rednukem and PCExhumed display filenames without folder paths in their Windows launchers. Keep same-named files independently selectable. NotBlood retains its original INI paths, mod directory selection and Quick Start checkbox.
+- NBlood, NotBlood, Rednukem and PCExhumed honor `-nosetup` with no existing configuration. Rednukem honors `-quick` and `-nologo` in the Redneck games. Its `-nodemo` suppresses automatic playback, including demos that reference missing maps. Explicitly requested demos must still run.
 - Test from a different working directory with spaces, non-ASCII characters and long filenames. Cover absolute archives, maps, Duke64 ROMs, mod folders, custom configuration names and relative paths after directory changes. Avoid fixed-size path truncation.
-- PCExhumed loads loose campaign data and archives via `-game_dir`. NBlood finds resources beside external campaigns and reads external CDU files. Rednukem handles add-on artwork without freeing invalid memory.
+- PCExhumed loads loose campaign data and archives via `-game_dir`. Both Blood ports find resources beside external campaigns and read external CDU files. Rednukem handles add-on artwork without freeing invalid memory.
 
 ### Saves, menus and controls
 
-- All three published ports support isolated `-savedir` folders. Create missing directories and report unusable paths. Use disposable profiles for tests.
-- In NBlood and Rednukem, manually save, quicksave twice, then reload the manual slot. Quicksaves belong in their own top slot. Manual saves and autosaves must survive.
-- NBlood previews show the saved gameplay frame and correct name even with gaps in the list. Older saves without previews remain loadable. Test both cancellation and confirmation of Delete in NBlood and PCExhumed.
+- All four published ports support isolated `-savedir` folders. Create missing directories and report unusable paths. Use disposable profiles for tests.
+- Keep `nblood.pk3` and `notblood.pk3` independent. Check both extraction orders, the sibling archive in a mod directory, and separate configs, bindings and logs. Keep the NBlood save location unchanged. NotBlood uses `notblood-saves`, with a subdirectory for each non-default campaign. Only use a dedicated `-savedir` to test known legacy NotBlood saves. Never move saves based on the filename alone.
+- In NBlood, NotBlood and Rednukem, manually save, quicksave twice, then reload the manual slot. Quicksaves belong in their own top slot. Manual saves and autosaves must survive. In both Blood ports, F9 loads only the quicksave and opens Load Game when it is missing. NotBlood separately offers to restore the latest save on death.
+- NBlood previews show the saved gameplay frame and correct name even with gaps in the list. Older saves without previews remain loadable. Test both cancellation and confirmation of Delete in NBlood, NotBlood and PCExhumed. Check NotBlood's ten manual slots, quicksave, level-start and key autosaves, previews and foreign-save protection.
 - PCExhumed has Options on title and pause screens, with game lettering and frames, video Apply and rollback, display, sound, keyboard, mouse and controller settings. Each distinct press skips one startup sequence. Check the publisher and developer logos, the intro movie and the skull separately. Holding a button must not skip the next sequence.
 - Rednukem tracks the last equipped weapon, handles Alt Weapon and cycles Duke64 alternate ammo in both directions, including wheel previews. Check the OpenGL requirement for Duke64.
 
@@ -66,27 +69,27 @@ Use [GNUmakefile](GNUmakefile), [Common.mak](Common.mak) and the [CI matrix](.gi
 
 ```sh
 # Windows release settings
-make -j2 blood rr exhumed SDLCONFIG= LTO=0
+make -j2 blood notblood rr exhumed SDLCONFIG= LTO=0
 make -j2 witchaven tekwar SDLCONFIG= LTO=0
 ```
 
 ```sh
 # Ubuntu with GCC and SDL2
 sudo apt-get install build-essential libflac-dev libvpx-dev libgtk2.0-dev libsdl2-dev
-make -j2 blood rr exhumed
+make -j2 blood notblood rr exhumed
 make -j2 witchaven tekwar
 ```
 
-Build just the affected target during iteration. Rebuild all five after shared changes. Use separate build trees when comparing compiler flags.
+Build just the affected target during iteration, for example `make notblood SDLCONFIG= LTO=0` on Windows or `make notblood` on Linux. Rebuild all six after shared changes. Use separate build trees when comparing compiler flags.
 
-The Build workflow runs exactly two jobs. Both compile all five ports.
+The Build workflow runs exactly two jobs. Both compile all six ports.
 
 | Job | Purpose |
 | --- | --- |
-| Windows MSYS2 x86_64 GCC | Build with `SDLCONFIG= LTO=0` and upload NBlood, Rednukem and PCExhumed as `win64` on master. |
+| Windows MSYS2 x86_64 GCC | Build with `SDLCONFIG= LTO=0` and upload NBlood, NotBlood, Rednukem and PCExhumed as `win64` on master. |
 | Linux GCC | Verify compilation with SDL2. |
 
-The separate Publish workflow uses the Windows artifact after a successful master build. Run gameplay tests separately. CI does not verify demo synchronization or runtime support for the experimental ports.
+The separate Publish workflow uses the Windows artifact after a successful master build. It creates three 7z packages and a separate `notblood_win64_YYYYMMDD-rNNNN.zip` with the seven required files. Test a clean extraction with no development tools on PATH. Run gameplay tests separately. CI does not verify demo synchronization or runtime support for the experimental ports.
 
 Run game instances in the background without changing desktop focus. Isolate configs, saves, logs and game data from the user's live installation. Check launchers, saves, audio and menus separately from simulation tests.
 
@@ -128,6 +131,7 @@ Use the [local setup](tests/demos/README.md#local-setup) for Windows x64. Read l
 ```powershell
 python tests/demos/build.py ports
 python tests/demos/run.py --jobs 4
+python tests/demos/run.py --blood-port notblood --jobs 4
 python tests/demos/run.py --games rr ra --match 'dive|door|boat'
 python tests/demos/run.py --games nam ww2gi vaca nwinter --jobs 4
 python tests/demos/run.py --issues 425 508 678 964 965 986
@@ -136,6 +140,7 @@ python tests/demos/run.py --sets controls recording
 ```
 
 - The [four additional Rednukem suites](tests/demos/README.md#nam-wwii-gi-and-duke-expansions) include 1,016 room tests, 84 stock maps and five longer stock routes. Use `--match '/custom/(campaign|deathmatch|route)-'` to select these cases. The eleven `route-` cases across eight games include a complete run of Nuclear Winter E2L1. The two `spawn-e2l5` runs compare fire animation, ammunition and enemy activation in Redneck Rampage with and without monsters. Keep the two Duke expansions in their own folders and their shared Atomic data in `tests/demos/local/duke/`. Keep installed maps and original retail recordings out of Git.
+- The default runs 2,434 checks with NBlood as the Blood port. Run `--blood-port notblood` separately for 243 vanilla playback checks from the same Blood fixtures and DOS references. The 13 NBlood recorder tests only apply to NBlood. Reports use separate `ports-` and `notblood-` prefixes. Pass the same selector to `inspect_demo.py`. Keep validation demos, test maps and test INIs in `tests/demos/fixtures/blood/`. The retail runtime archive contains only game resources. Check enhanced behavior against the pinned NotBlood revision.
 - Use `--games duke --sets reported` for the six Duke recordings. `--issues 425 678 986` also includes PowerSlave's installed demo. Keep the two #678 maps in their separate folders. See [reported playback regressions](tests/demos/README.md#reported-playback-regressions) for DOS lengths and the original failure points.
 - Use `--issues` to select all checks tied to a report, including the retail PowerSlave demo. The [issue coverage notes](tests/demos/README.md#additional-local-recording-checks) distinguish original inputs, derived controls and recording tests. Keep #678's maps isolated. The #964 DOS control covers only the complete input prefix and cannot verify the original two kills.
 - Read [what the tests check](tests/demos/README.md#what-the-tests-check) before changing the assertions. Check colored switches in solo, co-op and deathmatch. Check DMO settings and both players’ commands at the 2,520-input refill. A one-player recording also crosses the second refill. Check the actual exit, destination and subsequent spawn separately from reaching the last input. For Blood, compare the queued commands, the player profile at each segment start, and the pre-update weapon, ammunition and targeting data. For PowerSlave, check every packet including zero-step records and multi-step turns.
@@ -154,6 +159,8 @@ python tests/demos/inspect_demo.py duke/custom/lean-right
 ```
 
 ### Recorded fast-forward results
+
+The separate NotBlood suite passed all 243 vanilla playback checks on Windows x64, matching 3,082,043 observations against the DOS references.
 
 The expanded Windows x64 suite passed all 2,434 checks in fast-forward. The 2,355 DOS-backed cases cover 4,259,828 observations. The 16 recorder checks and 63 FBuild controls are separate from the DOS comparison. The latter include compressed and raw EDM snapshots, both rewind paths and both force-field maps.
 

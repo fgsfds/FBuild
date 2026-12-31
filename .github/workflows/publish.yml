@@ -29,15 +29,20 @@ jobs:
       - name: Prepare files
         run: |
           mkdir -p template/nblood/
+          mkdir -p template/notblood/
           mkdir -p template/rednukem/
           mkdir -p template/pcexhumed/
           cp -a package/common/* template/nblood/
+          cp -a package/common/* template/notblood/
           cp -a package/common/* template/rednukem/
           cp -a package/common/* template/pcexhumed/
           cp README.md template/nblood/readme.txt
+          cp README.md template/notblood/readme.txt
+          cp source/notblood/AUTHORS.md template/notblood/notblood-authors.txt
           cp README.md template/rednukem/readme.txt
           cp README.md template/pcexhumed/readme.txt
           cp nblood.pk3 template/nblood/
+          cp notblood.pk3 template/notblood/
           cp dn64widescreen.pk3 template/rednukem/
           cp pcexhumed.pk3 template/pcexhumed/
 
@@ -64,6 +69,15 @@ jobs:
             cd ..
           done
 
+          cd notblood
+          files=(notblood.exe notblood.pk3 gamecontrollerdb.txt buildlic.txt gpl-2.0.txt readme.txt notblood-authors.txt)
+          for file in "${files[@]}"; do
+            test -s "$file"
+          done
+          archive="../../notblood_win64_$(date +%Y%m%d)-$revision.zip"
+          7z a -tzip -mx9 "$archive" "${files[@]}"
+          7z t "$archive"
+
       - name: Publish
         uses: >-
           marvinpinto/action-automatic-releases@d68defdd11f9dcc7f52f35c1b7c236ee7513bcc1
@@ -76,3 +90,4 @@ jobs:
             ${{ steps.create-7z-packages.outputs.revision }}
           files: |
             ./upload/*_win64_*.7z
+            ./upload/notblood_win64_*.zip
