@@ -142,7 +142,7 @@ static int32_t G_TryLoadingGrp(char const* const grpfile)
     int32_t i;
 
     if ((i = initgroupfile(grpfile)) == -1)
-        LOG_F(WARNING, "could not find main data file \"%s\"!", grpfile);
+        vfsReportAssetError(grpfile, "archive missing or unreadable");
     else
         LOG_F(INFO, "Using \"%s\" as main game data file.", grpfile);
 
@@ -224,7 +224,7 @@ void G_LoadGroups(int32_t autoload)
         s = CommandGrps->next;
 
         if ((j = initgroupfile(CommandGrps->str)) == -1)
-            LOG_F(WARNING, "Could not find file \"%s\".", CommandGrps->str);
+            vfsReportAssetError(CommandGrps->str, "requested archive missing or unreadable");
         else
         {
             g_groupFileHandle = j;

@@ -124,6 +124,7 @@ using buildvfs_kfd = int32_t;
 
 extern int32_t pathsearchmode;	// 0 = gamefs mode (default), 1 = localfs mode (editor's mode)
 char *listsearchpath(int32_t initp);
+void vfsReportAssetError(const char *name, const char *reason);
 int32_t     addsearchpath_user(const char *p, int32_t user);
 #define addsearchpath(a) addsearchpath_user(a, 0)
 int32_t     removesearchpath(const char *p);

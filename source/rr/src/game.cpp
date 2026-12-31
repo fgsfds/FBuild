@@ -7945,12 +7945,18 @@ static void G_Startup(void)
             {
                 Bchdir(cwd);
                 if (artLoadFiles("tiles%03i.art",MAXCACHE1DSIZE) < 0)
-                    G_GameExit("Failed loading art.");
+                {
+                    vfsReportAssetError("TILES000.ART", "missing or invalid art set");
+                    G_GameExit("Cannot load TILES000.ART. Check the game data and search paths in the log.");
+                }
             }
             Bchdir(cwd);
         }
         else if (artLoadFiles("tiles%03i.art",MAXCACHE1DSIZE) < 0)
-            G_GameExit("Failed loading art.");
+        {
+            vfsReportAssetError("TILES000.ART", "missing or invalid art set");
+            G_GameExit("Cannot load TILES000.ART. Check the game data and search paths in the log.");
+        }
     }
 
     if (RR66)
@@ -8297,6 +8303,15 @@ int app_main(int argc, char const * const * argv)
     }
 
     G_ScanGroups();
+    if (g_appProfile.listGames)
+    {
+        g_appProfile.printDiscovery(ud.setup.bpp);
+        for (auto *entry = foundgrps; entry; entry = entry->next)
+            g_appProfile.printGame(entry->type->name, entry->filename, entry == g_selectedGrp);
+        fflush(stdout);
+        engineUnInit();
+        app_exit(0);
+    }
 
 #ifdef STARTUP_SETUP_WINDOW
     if (g_commandSetup || (!g_noSetup && (readSetup < 0 || ud.configversion != BYTEVERSION_EDUKE32 || ud.setup.forcesetup)))

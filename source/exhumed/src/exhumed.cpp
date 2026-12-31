@@ -1969,6 +1969,11 @@ int app_main(int argc, char const* const* argv)
         }
         else if (!Bstrcasecmp(pChar, "nodemo"))
             gNoDemo = true;
+        else if (!Bstrcasecmp(pChar, "listgames") || !Bstrcasecmp(pChar, "diagnostics"))
+        {
+            g_appProfile.listGames = true;
+            g_appProfile.diagnostics |= !Bstrcasecmp(pChar, "diagnostics");
+        }
         else if (!Bstrcasecmp(pChar, "safe"))
             g_appProfile.safe = true;
         else if (!Bstrcasecmp(pChar, "portable"))
@@ -2166,6 +2171,15 @@ int app_main(int argc, char const* const* argv)
     }
 
     G_ScanGroups();
+    if (g_appProfile.listGames)
+    {
+        g_appProfile.printDiscovery(gSetup.bpp);
+        for (auto *entry = foundgrps; entry; entry = entry->next)
+            g_appProfile.printGame(entry->type->name, entry->filename, entry == g_selectedGrp);
+        fflush(stdout);
+        engineUnInit();
+        Bexit(0);
+    }
 
 #ifdef STARTUP_SETUP_WINDOW
     if (g_commandSetup || (!g_noSetup && (readSetup < 0 || gSetup.forcesetup)))

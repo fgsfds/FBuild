@@ -409,6 +409,13 @@ void G_CheckCommandLine(int32_t argc, char const * const * argv)
                 i++;
                 continue;
             }
+            if (!Bstrcasecmp(c+1, "listgames") || !Bstrcasecmp(c+1, "diagnostics"))
+            {
+                g_appProfile.listGames = true;
+                g_appProfile.diagnostics |= !Bstrcasecmp(c+1, "diagnostics");
+                i++;
+                continue;
+            }
             if (!Bstrcasecmp(c+1, "safe"))
             {
                 g_appProfile.safe = true;

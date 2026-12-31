@@ -443,7 +443,10 @@ void InstallEngine()
     // G_LoadGroups already registered the mod directory with the VFS.
     // Keep the same search order for the ART manifest and later tile reads.
     if (artLoadFiles("tiles%03i.art", MAXCACHE1DSIZE) < 0)
-        bail2dos("Failed loading art.");
+    {
+        vfsReportAssetError("TILES000.ART", "missing or invalid art set");
+        bail2dos("Cannot load TILES000.ART. Check the game data and search paths in the log.");
+    }
 
     // TEMP
 

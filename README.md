@@ -35,6 +35,8 @@ Legacy aliases are removed. Use `-nologo` to skip intros and `-nodemo` to skip a
 
 ### Profiles and saves
 
+Use `-listgames` to print the discovered games or campaigns and exit before the launcher. An asterisk marks the current selection. Use `-diagnostics` for profile paths, unresolved candidates, the configured renderer and available audio outputs. These reports may contain personal folder names.
+
 Use `-safe -nosetup` to start with defaults if a graphics setting or startup script prevents launch. Safe mode requests a 640x480 window using the classic renderer. Duke Nukem 64 still requires OpenGL. This skips the configuration, generated bindings and both autoexecs for one session. Changes to settings during that session are discarded. Saves and screenshots still use the selected profile.
 
 Only the first running instance of a configuration saves settings. Other instances can play with temporary changes. The empty `.lock` file beside the generated settings may remain after exit. Its presence alone does not block future writes.
