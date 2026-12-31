@@ -325,7 +325,7 @@ void InitSoundInfo(void)
     handle = -1;
 }
 
-void InitFX(void)
+void InitFX(bool restarting)
 {
 #ifdef MIXERTYPEWIN
     void* initdata = (void*)win_gethwnd(); // used for DirectSound
@@ -353,8 +353,11 @@ void InitFX(void)
     CreateDistTable();
     InitSoundInfo();
 
-    nTotalSoundBytes = 0;
-    nSoundCount = 0;
+    if (!restarting)
+    {
+        nTotalSoundBytes = 0;
+        nSoundCount = 0;
+    }
     nCreepyTimer = kCreepyCount;
 
     SetMasterFXVolume(FXVolume);

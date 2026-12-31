@@ -36,6 +36,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "menu_binding.h"
 #include "../common/keyreset.h"
 #include "display_options.h"
+#include "audio_options.h"
 #include "messages.h"
 #include "network.h"
 #include "osdcmds.h"
@@ -656,17 +657,20 @@ CGameMenuItemTitle itemOptionsSoundSF2Title("SELECT SF2 BANK", 1, 160, 20, 2038)
 CGameMenuFileSelect itemOptionsSoundSF2FS("", 3, 0, 0, 0, "./", "*.sf2", sf2bankfile);
 
 CGameMenuItemTitle itemOptionsSoundTitle("SOUND SETUP", 1, 160, 20, 2038);
-CGameMenuItemZBool itemOptionsSoundSoundToggle("SOUND:", 3, 66, 60, 180, false, UpdateSoundToggle, NULL, NULL);
-CGameMenuItemZBool itemOptionsSoundMusicToggle("MUSIC:", 3, 66, 70, 180, false, UpdateMusicToggle, NULL, NULL);
-CGameMenuItemZBool itemOptionsSound3DToggle("3D AUDIO:", 3, 66, 80, 180, false, Update3DToggle, NULL, NULL);
-CGameMenuItemSlider itemOptionsSoundSoundVolume("SOUND VOLUME:", 3, 66, 90, 180, &FXVolume, 0, 256, 48, UpdateSoundVolume, -1, -1, kMenuSliderPercent);
-CGameMenuItemSlider itemOptionsSoundMusicVolume("MUSIC VOLUME:", 3, 66, 100, 180, &MusicVolume, 0, 256, 48, UpdateMusicVolume, -1, -1, kMenuSliderPercent);
-CGameMenuItemZCycle itemOptionsSoundSampleRate("SAMPLE RATE:", 3, 66, 110, 180, 0, UpdateSoundRate, pzSoundRateStrings, 3, 0);
-CGameMenuItemSlider itemOptionsSoundNumVoices("VOICES:", 3, 66, 120, 180, NumVoices, 16, 255, 16, UpdateNumVoices, -1, -1, kMenuSliderValue);
-CGameMenuItemZBool itemOptionsSoundCDToggle("REDBOOK AUDIO:", 3, 66, 130, 180, false, UpdateCDToggle, NULL, NULL);
-CGameMenuItemZCycle itemOptionsSoundMusicDevice("MIDI DRIVER:", 3, 66, 140, 180, 0, UpdateMusicDevice, pzMusicDeviceStrings, ARRAY_SIZE(pzMusicDeviceStrings), 0);
-CGameMenuItemChain itemOptionsSoundSF2Bank("SF2 BANK", 3, 66, 150, 180, 0, &menuOptionsSoundSF2, 0, NULL, 0);
-CGameMenuItemChain itemOptionsSoundApplyChanges("APPLY CHANGES", 3, 66, 160, 180, 0, NULL, 0, SetSound, 0);
+CGameMenuItemZBool itemOptionsSoundSoundToggle("SOUND:", 3, 66, 40, 180, false, UpdateSoundToggle, NULL, NULL);
+CGameMenuItemZBool itemOptionsSoundMusicToggle("MUSIC:", 3, 66, 50, 180, false, UpdateMusicToggle, NULL, NULL);
+CGameMenuItemZBool itemOptionsSound3DToggle("3D AUDIO:", 3, 66, 60, 180, false, Update3DToggle, NULL, NULL);
+CGameMenuItemSlider itemOptionsSoundSoundVolume("SOUND VOLUME:", 3, 66, 70, 180, &FXVolume, 0, 255, 17, UpdateSoundVolume, -1, -1, kMenuSliderPercent);
+CGameMenuItemSlider itemOptionsSoundMusicVolume("MUSIC VOLUME:", 3, 66, 80, 180, &MusicVolume, 0, 255, 17, UpdateMusicVolume, -1, -1, kMenuSliderPercent);
+CGameMenuItemZCycle itemOptionsSoundSampleRate("SAMPLE RATE:", 3, 66, 90, 180, 0, UpdateSoundRate, pzSoundRateStrings, 3, 0);
+CGameMenuItemSlider itemOptionsSoundNumVoices("VOICES:", 3, 66, 100, 180, NumVoices, 16, 255, 16, UpdateNumVoices, -1, -1, kMenuSliderValue);
+CGameMenuItemZBool itemOptionsSoundCDToggle("REDBOOK AUDIO:", 3, 66, 110, 180, false, UpdateCDToggle, NULL, NULL);
+CGameMenuItemZCycle itemOptionsSoundMusicDevice("MIDI DRIVER:", 3, 66, 120, 180, 0, UpdateMusicDevice, pzMusicDeviceStrings, ARRAY_SIZE(pzMusicDeviceStrings), 0);
+CGameMenuItemChain itemOptionsSoundSF2Bank("SF2 BANK", 3, 66, 130, 180, 0, &menuOptionsSoundSF2, 0, NULL, 0);
+static void UpdateMuteUnfocused(CGameMenuItemZBool *item) { audioOptions.muteUnfocused = item->at20; }
+static CGameMenuItemZBool itemMuteUnfocused("MUTE UNFOCUSED:", 3, 66, 157, 180, false, UpdateMuteUnfocused, NULL, NULL);
+static CGameMenuItemZCycle itemAudioOutput("OUTPUT:", 3, 66, 166, 180, 0, NULL, NULL, 0, 0);
+CGameMenuItemChain itemOptionsSoundApplyChanges("APPLY CHANGES", 3, 66, 179, 180, 0, NULL, 0, SetSound, 0);
 
 
 void UpdatePlayerName(CGameMenuItemZEdit *pItem, CGameMenuEvent *pEvent);
@@ -1352,13 +1356,35 @@ void SetupOptionsMenu(void)
     menuOptionsSound.Add(&itemOptionsSound3DToggle, false);
     menuOptionsSound.Add(&itemOptionsSoundSoundVolume, false);
     menuOptionsSound.Add(&itemOptionsSoundMusicVolume, false);
-    menuOptionsSound.Add(&itemOptionsSoundSampleRate, false);
-    menuOptionsSound.Add(&itemOptionsSoundNumVoices, false);
     menuOptionsSound.Add(&itemOptionsSoundCDToggle, false);
-    menuOptionsSound.Add(&itemOptionsSoundMusicDevice, false);
-    menuOptionsSound.Add(&itemOptionsSoundSF2Bank, false);
 
-    menuOptionsSound.Add(&itemOptionsSoundApplyChanges, false);
+    menuOptionsSound.Add(&itemMuteUnfocused, false);
+    static CGameMenu devices;
+    static CGameMenuItemTitle deviceTitle("DEVICE SETUP", 1, 160, 20, 2038);
+    static CGameMenuItemChain deviceLink("DEVICE SETUP", 3, 66, 162, 180, 0, &devices, -1, SetupOptionsSound, 0);
+    devices.Add(&deviceTitle, false);
+    itemAudioOutput.m_nY = 60;
+    devices.Add(&itemAudioOutput, true);
+    itemOptionsSoundSampleRate.m_nY = 78;
+    devices.Add(&itemOptionsSoundSampleRate, false);
+    itemOptionsSoundNumVoices.m_nY = 96;
+    devices.Add(&itemOptionsSoundNumVoices, false);
+    itemOptionsSoundMusicDevice.m_nY = 114;
+    devices.Add(&itemOptionsSoundMusicDevice, false);
+    itemOptionsSoundSF2Bank.m_nY = 132;
+    devices.Add(&itemOptionsSoundSF2Bank, false);
+    itemOptionsSoundApplyChanges.m_nY = 150;
+    devices.Add(&itemOptionsSoundApplyChanges, false);
+    devices.Add(&itemBloodQAV, false);
+    itemOptionsSoundApplyChanges.pPreDrawCallback = PreDrawSound;
+    menuOptionsSound.Add(&deviceLink, false);
+    itemOptionsSoundSoundToggle.m_nY = 45;
+    itemOptionsSoundMusicToggle.m_nY = 57;
+    itemOptionsSound3DToggle.m_nY = 69;
+    itemOptionsSoundSoundVolume.m_nY = 81;
+    itemOptionsSoundMusicVolume.m_nY = 93;
+    itemOptionsSoundCDToggle.m_nY = 105;
+    itemMuteUnfocused.m_nY = 117;
     menuOptionsSound.Add(&itemBloodQAV, false);
 
     menuOptionsSoundSF2.Add(&itemOptionsSoundSF2Title, true);
@@ -2276,6 +2302,7 @@ void UpdateMusicDevice(CGameMenuItemZCycle *pItem)
 void SetSound(CGameMenuItemChain *pItem)
 {
     UNREFERENCED_PARAMETER(pItem);
+    audioOptions.select(itemAudioOutput.m_nFocus);
     MixRate = nSoundRateValues[itemOptionsSoundSampleRate.m_nFocus];
     NumVoices = itemOptionsSoundNumVoices.nValue;
     MusicDevice = nMusicDeviceValues[itemOptionsSoundMusicDevice.m_nFocus];
@@ -2285,6 +2312,7 @@ void SetSound(CGameMenuItemChain *pItem)
 
     sndInit();
     sfxInit();
+    SetupOptionsSound(nullptr);
 
     if (MusicToggle && (gGameStarted || gDemo.at1))
         sndPlaySong(gGameOptions.zLevelSong, true);
@@ -2292,12 +2320,20 @@ void SetSound(CGameMenuItemChain *pItem)
 
 void PreDrawSound(CGameMenuItem *pItem)
 {
-    UNREFERENCED_PARAMETER(pItem);
+    pItem->bEnable = itemAudioOutput.m_nFocus != audioOptions.index ||
+        nSoundRateValues[itemOptionsSoundSampleRate.m_nFocus] != MixRate ||
+        itemOptionsSoundNumVoices.nValue != NumVoices ||
+        nMusicDeviceValues[itemOptionsSoundMusicDevice.m_nFocus] != MusicDevice ||
+        Bstrcmp(sf2bankfile, SF2_BankFile);
 }
 
 void SetupOptionsSound(CGameMenuItemChain *pItem)
 {
     UNREFERENCED_PARAMETER(pItem);
+    Bstrncpyz(sf2bankfile, SF2_BankFile, sizeof(sf2bankfile));
+    audioOptions.refresh();
+    itemAudioOutput.SetTextArray(audioOptions.labels, audioOptions.count, audioOptions.index);
+    itemMuteUnfocused.at20 = audioOptions.muteUnfocused;
     itemOptionsSoundSoundToggle.at20 = SoundToggle;
     itemOptionsSoundMusicToggle.at20 = MusicToggle;
     itemOptionsSound3DToggle.at20 = gStereo;

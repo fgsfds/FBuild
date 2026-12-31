@@ -30,6 +30,7 @@ void StartfadeCDaudio();
 int StepFadeCDaudio();
 bool CDplaying();
 void StopCD();
+void RestartAudio();
 int fadecdaudio();
 
 #endif

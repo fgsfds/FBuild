@@ -34,6 +34,18 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 static char *pTrack = NULL;
 static int trackhandle = -1;
+static int currentTrack;
+static bool loopTrack;
+
+void RestartAudio()
+{
+    bool const resume = CDplaying();
+    StopCD();
+    StopAllSounds();
+    UnInitFX();
+    InitFX(true);
+    if (resume) playCDtrack(currentTrack, loopTrack);
+}
 int nLastVolumeSet = 0;
 
 /* TODO
@@ -112,6 +124,8 @@ bool playCDtrack(int nTrack, bool bLoop)
         return false;
     }
 
+    currentTrack = nTrack;
+    loopTrack = bLoop;
     return true;
 }
 

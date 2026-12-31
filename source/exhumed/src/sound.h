@@ -118,7 +118,7 @@ extern short StaticSound[];
 void UpdateSounds();
 void UpdateCreepySounds();
 
-void InitFX();
+void InitFX(bool restarting = false);
 void UnInitFX();
 void FadeSong();
 int LocalSoundPlaying();

@@ -35,11 +35,15 @@ Legacy aliases are removed. Use `-nologo` to skip intros and `-nodemo` to skip a
 
 **F12** saves a timestamped PNG. The console also accepts `screenshot tga`. The game reports success or failure, and captures taken in the same second get separate filenames.
 
-### Profiles and saves
+### Display and audio
+
+Sound Setup offers output device selection and an option to mute mixed audio while the game is unfocused. Choose **Device Setup** and select **Apply Changes** to switch outputs. Backing out discards pending device changes. Volume changes take effect immediately. If the selected output is missing, the game tries the system default and retains your preference. External MIDI devices use their own output settings.
 
 The Video Mode menus share a Mode selector (Windowed, Borderless, Fullscreen), monitor selection, maximum refresh rate, VSync and frame limits. Auto follows the display refresh rate for the frame limit and removes the maximum refresh cap. Classic scaling lowers the internal software rendering resolution.
 
 After applying a display mode in the video menu, press Enter to keep it or Escape to revert. The previous mode returns automatically after 15 seconds without confirmation.
+
+### Profiles and saves
 
 Explicit game or campaign options take priority over launcher selections and do not replace your remembered choice. Otherwise the launcher can override the last loaded selection. If that installation disappears, the port tries its default game, then another discovered game. A missing explicit game stops startup.
 

@@ -30,6 +30,7 @@
 #include "mutex.h"
 #include "sdl_inc.h"
 #include "vfs.h"
+#include "audio_options.h"
 
 enum
 {
@@ -65,8 +66,13 @@ static void fillData(void * userdata, Uint8 * ptr, int remaining)
 {
     UNREFERENCED_PARAMETER(userdata);
 
+    // Continue advancing the mixer while muted, including music and callbacks.
     if (!MixBuffer || !MixCallBack)
-      return;
+    {
+        memset(ptr, 0, remaining);
+        return;
+    }
+    bool const muted = audioOutputMuted();
 
     while (remaining > 0)
     {
@@ -87,7 +93,8 @@ static void fillData(void * userdata, Uint8 * ptr, int remaining)
             if (remaining < len)
                 len = remaining;
 
-            memcpy(ptr, sptr, len);
+            if (muted) memset(ptr, 0, len);
+            else memcpy(ptr, sptr, len);
 
             ptr += len;
             MixBufferUsed += len;
@@ -186,7 +193,15 @@ int SDLDrv_PCM_Init(int *mixrate, int *numchannels, void * initdata)
     SDL_AudioSpec actual = {};
 
 #if (SDL_MAJOR_VERSION >= 2)
-    audio_dev = err = SDL_OpenAudioDevice(nullptr, 0, &spec, &actual, 0);
+    const char *device = audioOptions.output[0] ? audioOptions.output : nullptr;
+    audio_dev = SDL_OpenAudioDevice(device, 0, &spec, &actual, 0);
+    if (!audio_dev && device)
+    {
+        LOG_F(WARNING, "Audio output %s unavailable (%s). Using system default.", device, SDL_GetError());
+        device = nullptr;
+        audio_dev = SDL_OpenAudioDevice(nullptr, 0, &spec, &actual, 0);
+    }
+    err = audio_dev != 0;
 #else
     err = !SDL_OpenAudio(&spec, &actual);
 #endif
@@ -209,20 +224,7 @@ int SDLDrv_PCM_Init(int *mixrate, int *numchannels, void * initdata)
     for (int i=0;drivername[i] != 0;++i)
         drivername[i] = toupperlookup[drivername[i]];
 
-    auto devname = Xstrdup(SDL_GetAudioDeviceName(0, 0));
-    auto pdevname = Bstrchr(devname, '(');
-
-    if (pdevname)
-    {
-        auto rt = Bstrchr(pdevname++, ')');
-        if (rt != nullptr) *rt = '\0';
-    }
-    else
-        pdevname = devname;
-
-    VLOG_F(LOG_ASS, "Using SDL %s driver on %s", drivername, pdevname);
-
-    Xfree(devname);
+    VLOG_F(LOG_ASS, "Using SDL %s driver on %s", drivername, device ? device : "system default");
     Xfree(drivername);
 #else
     char drivernamestr[64] = "(error)";
@@ -256,7 +258,12 @@ int SDLDrv_PCM_Init(int *mixrate, int *numchannels, void * initdata)
 
     if (err)
     {
+#if SDL_MAJOR_VERSION >= 2
+        SDL_CloseAudioDevice(audio_dev);
+        audio_dev = 0;
+#else
         SDL_CloseAudio();
+#endif
         return SDLErr_Error;
     }
 
@@ -269,6 +276,11 @@ void SDLDrv_PCM_Shutdown(void)
     if (!Initialised)
         return;
 
+#if SDL_MAJOR_VERSION >= 2
+    SDL_CloseAudioDevice(audio_dev);
+    audio_dev = 0;
+    Playing = 0;
+#endif
     if (StartedSDL)
         SDL_QuitSubSystem(StartedSDL);
 

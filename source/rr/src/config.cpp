@@ -21,6 +21,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 //-------------------------------------------------------------------------
 
 #include "app_profile.h"
+#include "audio_options.h"
 #include "atomic_file.h"
 #include "pathutil.h"
 #include "duke3d.h"
@@ -741,6 +742,12 @@ int32_t CONFIG_ReadSetup(void)
     SCRIPT_GetNumber(ud.config.scripthandle, "Setup", "ConfigVersion", &ud.configversion);
     SCRIPT_GetNumber(ud.config.scripthandle, "Setup", "ForceSetup", &ud.setup.forcesetup);
     SCRIPT_GetNumber(ud.config.scripthandle, "Setup", "NoAutoLoad", &ud.setup.noautoload);
+    char *outputName = nullptr;
+    if (!SCRIPT_GetStringPtr(ud.config.scripthandle, "Sound Setup", "OutputDevice", &outputName))
+    {
+        Bstrncpyz(audioOptions.output, outputName, sizeof(audioOptions.output));
+        Xfree(outputName);
+    }
     int32_t cachesize = 0;
     SCRIPT_GetNumber(ud.config.scripthandle, "Setup", "CacheSize", &cachesize);
 
@@ -849,6 +856,7 @@ void CONFIG_WriteSetup(uint32_t flags)
     SCRIPT_PutNumber(ud.config.scripthandle, "Setup","ConfigVersion",BYTEVERSION_EDUKE32,FALSE,FALSE);
     SCRIPT_PutNumber(ud.config.scripthandle, "Setup", "ForceSetup", ud.setup.forcesetup, FALSE, FALSE);
     SCRIPT_PutNumber(ud.config.scripthandle, "Setup", "NoAutoLoad", ud.setup.noautoload, FALSE, FALSE);
+    SCRIPT_PutString(ud.config.scripthandle, "Sound Setup", "OutputDevice", audioOptions.output);
     SCRIPT_PutNumber(ud.config.scripthandle, "Setup", "CacheSize", MAXCACHE1DSIZE, FALSE, FALSE);
 
 #ifdef POLYMER

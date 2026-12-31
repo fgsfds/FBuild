@@ -34,6 +34,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "menu_nav.h"
 #include "menu_keys.h"
 #include "display_options.h"
+#include "audio_options.h"
 #include "names.h"
 #include "engine.h"
 #include "keyboard.h"
@@ -2244,13 +2245,39 @@ static void menu_DisplaySetup()
     menu_Page("DISPLAY SETUP", items);
 }
 
+static void menu_DeviceSetup()
+{
+    audioOptions.refresh();
+    int row = 0;
+    while (!quitevent)
+    {
+        menu_Heading("DEVICE SETUP");
+        constexpr int firstRow = menu_FirstRow(2, 19);
+        menu_Row(firstRow, row == 0, "OUTPUT", audioOptions.labels[audioOptions.index]);
+        menu_Row(firstRow + 19, row == 1, "APPLY CHANGES", nullptr, !audioOptions.changed());
+        auto const input = menu_Input(row, 2, "ARROWS CHANGE   ESC BACK", firstRow + 4, 19);
+        if (input == Back) break;
+        if (!row && (input == Left || input == Right || input == Select))
+            audioOptions.index = (audioOptions.index + audioOptions.count + (input == Left ? -1 : 1)) % audioOptions.count;
+        if (row && input == Select && audioOptions.changed())
+        {
+            audioOptions.select(audioOptions.index);
+            RestartAudio();
+            audioOptions.refresh();
+        }
+    }
+    audioOptions.refresh();
+}
+
 static void menu_SoundSetup()
 {
     Option const items[] = {
         toggle("SOUND", SoundToggle),
+        toggle("MUTE UNFOCUSED", audioOptions.muteUnfocused),
         toggle("MUSIC", MusicToggle),
         range("SOUND VOLUME", FXVolume, 0, 255, 4),
         range("MUSIC VOLUME", MusicVolume, 0, 255, 4),
+        { "DEVICE SETUP", menu_DeviceSetup },
     };
     menu_Page("SOUND SETUP", items);
 }

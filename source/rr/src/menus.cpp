@@ -36,6 +36,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "menu_keys.h"
 #include <vector>
 #include "display_options.h"
+#include "audio_options.h"
 #include "cheats.h"
 
 // common positions
@@ -1257,10 +1258,10 @@ static MenuLink_t MEO_SOUND_CDPLAYER = { MENU_CDPLAYER, MA_Advance, };
 static MenuEntry_t ME_SOUND_CDPLAYER = MAKE_MENUENTRY( "8 Track Player", &MF_Redfont, &MEF_BigOptionsRt, &MEO_SOUND_CDPLAYER, Link );
 
 static MenuRangeInt32_t MEO_SOUND_VOLUME_FX = MAKE_MENURANGE( &ud.config.FXVolume, &MF_Redfont, 0, 255, 0, 33, 2 );
-static MenuEntry_t ME_SOUND_VOLUME_FX = MAKE_MENUENTRY( "Volume:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_SOUND_VOLUME_FX, RangeInt32 );
+static MenuEntry_t ME_SOUND_VOLUME_FX = MAKE_MENUENTRY( "Sound volume:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_SOUND_VOLUME_FX, RangeInt32 );
 
 static MenuRangeInt32_t MEO_SOUND_VOLUME_MUSIC = MAKE_MENURANGE( &ud.config.MusicVolume, &MF_Redfont, 0, 255, 0, 33, 2 );
-static MenuEntry_t ME_SOUND_VOLUME_MUSIC = MAKE_MENUENTRY( "Music:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_SOUND_VOLUME_MUSIC, RangeInt32 );
+static MenuEntry_t ME_SOUND_VOLUME_MUSIC = MAKE_MENUENTRY( "Music volume:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_SOUND_VOLUME_MUSIC, RangeInt32 );
 
 static MenuOption_t MEO_SOUND_DUKETALK = MAKE_MENUOPTION(&MF_Redfont, &MEOS_NoYes, NULL);
 static MenuEntry_t ME_SOUND_DUKETALK = MAKE_MENUENTRY( "Duke talk:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_SOUND_DUKETALK, Option );
@@ -1302,24 +1303,31 @@ static MenuEntry_t ME_SOUND_RESTART = MAKE_MENUENTRY( "Apply Changes", &MF_Redfo
 
 #ifndef EDUKE32_SIMPLE_MENU
 static MenuLink_t MEO_SOUND_DEVSETUP = { MENU_SOUND_DEVSETUP, MA_Advance, };
-static MenuEntry_t ME_SOUND_DEVSETUP = MAKE_MENUENTRY( "Device configuration", &MF_Redfont, &MEF_BigOptionsRt, &MEO_SOUND_DEVSETUP, Link );
+static MenuEntry_t ME_SOUND_DEVSETUP = MAKE_MENUENTRY( "Device Setup", &MF_Redfont, &MEF_BigOptionsRt, &MEO_SOUND_DEVSETUP, Link );
 
 static MenuLink_t MEO_SOUND_SF2 = { MENU_SOUND_SF2, MA_Advance, };
 static MenuEntry_t ME_SOUND_SF2 = MAKE_MENUENTRY( sf2bankfile, &MF_Redfont, &MEF_BigOptionsRtSections, &MEO_SOUND_SF2, Link );
 #endif
 
+static MenuOptionSet_t MEOS_OUTPUT = MAKE_MENUOPTIONSETDYN(audioOptions.labels, NULL, 1, 0x0);
+static MenuOption_t MEO_OUTPUT = MAKE_MENUOPTION(&MF_Redfont, &MEOS_OUTPUT, &audioOptions.index);
+static MenuEntry_t ME_OUTPUT = MAKE_MENUENTRY("Output:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_OUTPUT, Option);
+static MenuOption_t MEO_MUTE = MAKE_MENUOPTION(&MF_Redfont, &MEOS_OffOn, &audioOptions.muteUnfocused);
+static MenuEntry_t ME_MUTE = MAKE_MENUENTRY("Mute unfocused:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_MUTE, Option);
 static MenuEntry_t *MEL_SOUND[] = {
     &ME_SOUND,
     &ME_SOUND_MUSIC,
     &ME_SOUND_VOLUME_FX,
     &ME_SOUND_VOLUME_MUSIC,
     &ME_SOUND_DUKETALK,
+    &ME_MUTE,
 #ifndef EDUKE32_SIMPLE_MENU
     &ME_SOUND_DEVSETUP,
 #endif
 };
 
 static MenuEntry_t *MEL_SOUND_DEVSETUP[] = {
+    &ME_OUTPUT,
     &ME_SOUND_SAMPLINGRATE,
 #ifndef EDUKE32_SIMPLE_MENU
     &ME_SOUND_NUMVOICES,
@@ -1549,7 +1557,7 @@ static MenuMenu_t M_DISPLAYSETUP = MAKE_MENUMENU( "Display Setup", &MMF_BigOptio
 static MenuMenu_t M_LOAD = MAKE_MENUMENU_CUSTOMSIZE( s_LoadGame, &MMF_LoadSave, MEL_LOAD );
 static MenuMenu_t M_SAVE = MAKE_MENUMENU_CUSTOMSIZE( s_SaveGame, &MMF_LoadSave, MEL_SAVE );
 static MenuMenu_t M_SOUND = MAKE_MENUMENU( "Sound Setup", &MMF_BigOptions, MEL_SOUND );
-static MenuMenu_t M_SOUND_DEVSETUP = MAKE_MENUMENU( "Device Configuration", &MMF_BigOptions, MEL_SOUND_DEVSETUP);
+static MenuMenu_t M_SOUND_DEVSETUP = MAKE_MENUMENU( "Device Setup", &MMF_BigOptions, MEL_SOUND_DEVSETUP);
 static MenuMenu_t M_CDPLAYER = MAKE_MENUMENU( "8 Track Player", &MMF_BigOptions, MEL_CDPLAYER );
 static MenuMenu_t M_SAVESETUP = MAKE_MENUMENU( "Save Setup", &MMF_BigOptions, MEL_SAVESETUP );
 static MenuMenu_t M_NETWORK = MAKE_MENUMENU( "Network Game", &MMF_Top_Joystick_Network, MEL_NETWORK );
@@ -2466,7 +2474,7 @@ static void Menu_Pre(MenuID_t cm)
         MenuEntry_HideOnCondition(&ME_SOUND_OPL3STEREO, musicdevice != ASS_OPL3);
         MenuEntry_HideOnCondition(&ME_SOUND_SF2, musicdevice != ASS_SF2);
 #endif
-        MenuEntry_DisableOnCondition(&ME_SOUND_RESTART, soundrate == ud.config.MixRate &&
+        MenuEntry_DisableOnCondition(&ME_SOUND_RESTART, !audioOptions.changed() && soundrate == ud.config.MixRate &&
                                                         soundvoices == ud.config.NumVoices &&
                                                         musicdevice == ud.config.MusicDevice &&
                                                         opl3stereo == AL_Stereo &&
@@ -4243,8 +4251,9 @@ static void Menu_EntryLinkActivate(MenuEntry_t *entry)
     }
     else if (entry == &ME_SOUND_RESTART)
     {
-        if (ud.config.MixRate != soundrate || ud.config.NumVoices != soundvoices)
+        if (audioOptions.changed() || ud.config.MixRate != soundrate || ud.config.NumVoices != soundvoices)
         {
+            audioOptions.select(audioOptions.index);
             S_MusicShutdown();
             S_SoundShutdown();
 
@@ -5316,6 +5325,8 @@ static void Menu_AboutToStartDisplaying(Menu_t * m)
         break;
 
     case MENU_SOUND_DEVSETUP:
+        audioOptions.refresh();
+        MEOS_OUTPUT.numOptions = audioOptions.count;
         // enter in file selector = MENU_SOUND_SF2, esc in file selector = MENU_SOUND_DEVSETUP
         if (m_previousMenu->menuID == MENU_SOUND_DEVSETUP && !sf2bankfile[0])
             Bstrcpy(sf2bankfile, SF2_BankFile);

@@ -14,6 +14,10 @@
 #include "renderlayer.h"
 #include "sdl_inc.h"
 #include "softsurface.h"
+#include "audio_options.h"
+
+static SDL_atomic_t outputMuted;
+bool audioOutputMuted() { return SDL_AtomicGet(&outputMuted) != 0; }
 
 #if SDL_MAJOR_VERSION >= 2
 # include "imgui.h"
@@ -2680,6 +2684,7 @@ int32_t handleevents(void)
         sdl_resize = {};
     }
 
+    SDL_AtomicSet(&outputMuted, audioOptions.muteUnfocused && !appactive);
 #ifndef _WIN32
     startwin_idle(NULL);
 #endif
