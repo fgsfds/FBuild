@@ -873,7 +873,7 @@ void CONFIG_WriteSettings(void)
 
 void CONFIG_WriteSetup(uint32_t flags)
 {
-    if (g_appProfile.safe) return;
+    if (!g_appProfile.writable) return;
     char buf[256];
     if (!setupread) return;
 
