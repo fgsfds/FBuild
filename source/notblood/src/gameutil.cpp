@@ -30,7 +30,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "actor.h"
 #include "db.h"
 #include "gameutil.h"
-#include "demo.h"
+#include "blood.h"
 #include "globals.h"
 #include "mirrors.h"
 #include "tile.h"
@@ -924,7 +924,7 @@ unsigned int ClipMove(int *x, int *y, int *z, int *nSector, int xv, int yv, int 
     int bakZ = *z;
     short bakSect = *nSector;
     // Match DOS when many walls and sprites crowd a slide during playback.
-    unsigned int nRes = clipmove_old((int32_t*)x, (int32_t*)y, (int32_t*)z, &bakSect, xv<<14, yv<<14, wd, cd, fd, nMask, gDemo.bPlaying);
+    unsigned int nRes = clipmove_old((int32_t*)x, (int32_t*)y, (int32_t*)z, &bakSect, xv<<14, yv<<14, wd, cd, fd, nMask, VanillaMode());
     if (bakSect == -1)
     {
         *x = bakX; *y = bakY; *z = bakZ;

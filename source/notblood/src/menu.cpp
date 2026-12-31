@@ -742,7 +742,6 @@ const char *pzAutosaveModeStrings[] = {
 const char *pzVanillaModeStrings[] = {
     "OFF",
     "ON",
-    "DOS MOUSE+ON",
 };
 
 const char *pzCrosshairStrings[] = {
@@ -2113,7 +2112,6 @@ void SetupOptionsMenu(void)
     itemOptionsGameAutosaveMode.m_nFocus = gAutosave % ARRAY_SSIZE(pzAutosaveModeStrings);
     itemOptionsGameLockSaving.at20 = !!gLockManualSaving;
     itemOptionsGameRestoreLastSave.at20 = !!gRestoreLastSave;
-    itemOptionsGameBoolVanillaMode.m_nFocus = gVanilla % ARRAY_SSIZE(pzVanillaModeStrings);
     SetGameVanillaMode(gVanilla); // enable/disable menu items depending on current vanilla mode state
 
     ///////
@@ -3272,14 +3270,14 @@ void SetRestoreLastSave(CGameMenuItemZBool *pItem)
 
 void SetGameVanillaMode(char nState)
 {
-    gVanilla = nState % ARRAY_SSIZE(pzVanillaModeStrings);
+    // Old profiles used 2 for vanilla with DOS mouse look. Both on values now use DOS rules.
+    gVanilla = nState != 0;
     itemOptionsGameWeaponFastSwitch.bEnable = !gVanilla;
-    itemOptionsGameBoolVanillaMode.m_nFocus = gVanilla % ARRAY_SSIZE(pzVanillaModeStrings);
+    itemOptionsGameBoolVanillaMode.m_nFocus = gVanilla;
     itemOptionsDisplayViewBoolInterpolation.bEnable = !gVanilla;
     itemOptionsDisplayViewSecretMessageStyle.bEnable = !gVanilla;
     itemOptionsDisplayWeaponSelect.bEnable = !gVanilla;
     itemOptionsChainMutators.bEnable = !gVanilla;
-    VanillaModeUpdate();
 }
 
 void SetVanillaMode(CGameMenuItemZCycle *pItem)
@@ -3293,7 +3291,7 @@ void SetVanillaMode(CGameMenuItemZCycle *pItem)
     }
     else
     {
-        pItem->m_nFocus = gVanilla % ARRAY_SSIZE(pzVanillaModeStrings);
+        pItem->m_nFocus = gVanilla;
         viewSetMessage("Vanilla mode is disabled for multiplayer");
     }
 }

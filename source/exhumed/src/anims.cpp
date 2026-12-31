@@ -123,8 +123,8 @@ int BuildAnim(int nSprite, int val, int val2, int x, int y, int z, int nSector, 
     if (newSprite)
         nSprite = insertsprite(nSector, 500);
 
-    // Clear stale tiles on reuse. Outside demos, preserve existing voxel pickups.
-    if (newSprite || IsDemoActive())
+    // Clear stale tiles on reuse. Enhanced play preserves existing voxel pickups.
+    if (newSprite || VanillaMode())
         sprite[nSprite].picnum = 1;
 
     sprite[nSprite].x = x;

@@ -4,6 +4,9 @@
 #include <cstdlib>
 #include <cstring>
 #include <stdint.h>
+#ifdef OBS_BLOOD
+#include "config.h"
+#endif
 namespace Audit
 {
 static FILE *fp, *events;
@@ -13,6 +16,21 @@ static int   number(const char *name, int fallback = 0)
     const char *s = getenv(name);
     return (s && *s) ? atoi(s) : fallback;
 }
+// Compare the actual gameplay switch and the untouched profile separately.
+// The harness selects the opposite preference for native and DOS recordings.
+static void checkRules(bool expected, int preference)
+{
+    if (VanillaMode() == expected && gVanilla == preference)
+        return;
+    if (FILE *out = fopen("rules-error.txt", "w"))
+    {
+        fprintf(out, "Expected vanilla %d with preference %d, got %d with preference %d at segment %d, tick %d\n",
+                expected, preference, VanillaMode(), gVanilla, segment, tick);
+        fclose(out);
+    }
+    exit(166);
+}
+
 static void openFiles()
 {
     if (fp)
@@ -66,12 +84,17 @@ static void checkRecording(CDemo &demo)
     {
         FILE *commands = fopen("commands.bin", "rb");
         if (!commands) exit(157);
+        // This probe starts at -record, before the profile and network are initialized.
+        numplayers = 1;
+        gVanilla = 1;
+        checkRules(false, 1);
         connecthead = myconnectindex = 0;
         connectpoint2[0] = -1;
         gNetPlayers = 1;
         gGameOptions.nEpisode = gGameOptions.nLevel = 0;
         gGameOptions.nDifficulty = gGameOptions.nDifficultyQuantity = gGameOptions.nDifficultyHealth = 3;
         strcpy(gGameOptions.zLevelName, "e1m1");
+        gGameOptions.weaponsV10x = number("CC_MIXED_DEMOS");
         int32_t fields[9];
         int count = 0;
         while (fread(fields, sizeof(fields), 1, commands) == 1)
@@ -91,6 +114,7 @@ static void checkRecording(CDemo &demo)
         }
         fclose(commands);
         demo.Close();
+        checkRules(true, 1);
         fprintf(events, "closed %d %u %d\n", count, unsigned(sizeof(DEMOHEADER)+sizeof(GAMEOPTIONS)),
                 demo.hRFile == nullptr && !demo.at0);
     }
@@ -125,6 +149,14 @@ static void bloodInput(int input, int total, GINPUT const &cmd)
     static bool wasInvalid;
     if (input == 1)
     {
+        // The mixed playlist puts an enhanced recording between two DOS demos.
+        bool const mixed = number("CC_MIXED_DEMOS") != 0;
+        bool const dos = number("CC_PLAYER") || (mixed && segment != 1);
+        checkRules(dos, number("CC_VANILLA_PREF"));
+#ifndef OBS_NOTBLOOD
+        if (gGameOptions.weaponsV10x != int(mixed && !dos))
+            exit(169); // Neither the profile nor the previous DEM can supply this option.
+#endif
         wasInvalid = false;
         fprintf(events, "profile %d %d %d %u %d\n", segment, gAutoAim, gProfile[myconnectindex].nAutoAim, (unsigned)gGameOptions.uGameFlags,
                 gGameOptions.nDifficulty);
@@ -206,6 +238,7 @@ static void powerHeader()
 static int32_t poll[10];
 static void powerTick()
 {
+    if (!tick) checkRules(true, 0);
     if (!fp)
         return;
     const auto &p = PlayerList[nLocalPlayer];
@@ -278,6 +311,14 @@ static int redGame()
 
 static void redTick(int left, int index, const input_t *a)
 {
+    if (!tick)
+    {
+        const char *action = getenv("CC_CONTROL");
+        bool const edm = action && (!strcmp(action, "write") || !strcmp(action, "read"));
+        bool const live = action && !strcmp(action, "play");
+        int const pref = number("CC_VANILLA_PREF");
+        checkRules(live ? pref != 0 : !edm, pref);
+    }
     if (!fp)
         return;
     const auto &p = *g_player[focus].ps;

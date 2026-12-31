@@ -161,6 +161,8 @@ def run_one(args, entry, stage, work, report):
                     dest.mkdir(parents=True, exist_ok=True)
                     for name in (
                         *(("DATA.VCR", "OUTPUT.DEM") if entry[1] == "recording" else ()),
+                        "PROBE.DEM",
+                        "rules-error.txt",
                         "player.bin",
                         "commands.bin",
                         "edemo001.edm",
@@ -180,8 +182,8 @@ def run_one(args, entry, stage, work, report):
                         path = wd / name
                         if path.is_file():
                             shutil.copyfile(path, dest / path.name)
-                    for subdir in ("shortcuts", "replay", "uninterrupted"):
-                        for name in ("decoded.bin", "port-trace.bin", "port-events.txt", "stdout.txt"):
+                    for subdir in ("shortcuts", "replay", "uninterrupted", "vanilla", "enhanced"):
+                        for name in ("decoded.bin", "port-trace.bin", "port-events.txt", "rules-error.txt", "stdout.txt"):
                             path = wd / subdir / name
                             if path.is_file():
                                 (dest / subdir).mkdir(exist_ok=True)

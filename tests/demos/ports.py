@@ -47,6 +47,15 @@ def prepare(entry, stage, wd, shortcuts=False, reopen=False, *, blood_port="nblo
         link_or_copy(BASE / "ports" / filename, wd / filename)
     size = (320, 200) if "frames" in row else (640, 480)
     config = CONFIG.format(width=size[0], height=size[1])
+    # Challenge the format override with the opposite saved preference.
+    if g == "blood" and kind == "recording":
+        config += f"[Game Options]\nVanillaMode = 1\nWeaponsV10x = {int(not row.get('mixed'))}\n"
+    elif app == "notblood" and kind == "batches":
+        # Repeat the same DOS recordings with enhanced gameplay options enabled.
+        config += ("[Game Options]\nVanillaMode = 0\nQuadDamagePowerup = 1\nWeaponsVer = 1\n"
+                   "EnemyBehavior = 2\nProjectilesBehavior = 1\nPlayerModSpeed = 2\nRandomizerMode = 2\n")
+    elif app == "notblood" and kind == "sequences":
+        config += "[Game Options]\nVanillaMode = 2\n"  # legacy DOS Mouse + On setting
     (wd / (app + ".cfg")).write_text(config, encoding="ascii")
     args = [str(wd / exe), "-noinstancechecking", "-usecwd", "-nosetup", "-noautoload", "-quick"]
     focus = 0
@@ -54,16 +63,21 @@ def prepare(entry, stage, wd, shortcuts=False, reopen=False, *, blood_port="nblo
     if kind == "recording":
         if g == "blood":
             args.remove("-noinstancechecking")
+        if row.get("mixed"):
+            extra["CC_MIXED_DEMOS"] = 1
         if reopen:
-            args += recording.playback(entry)
+            args += recording.playback(entry, wd)
             extra["CC_READBACK"] = 1
         else:
             args += recording.prepare(entry, wd)
-        rate, segments = (400 if g == "blood" else 100), 1
+        rate = 400 if g == "blood" else 100
+        segments = len(recording.MIXED_DEMOS) if reopen and row.get("mixed") else 1
     elif g == "blood":
         if app == "nblood":
             args.remove("-noinstancechecking")
         names = blood.names(name, kind, row)
+        if app == "notblood" and name == "ONE.DEM":
+            extra["CC_DOS_RECORD"] = 1
         extra["CC_PLAYER"] = 1
         extra["CC_READBACK"] = 1
         files, _, aim = blood.playback_files(name, kind, row)
@@ -119,6 +133,7 @@ def prepare(entry, stage, wd, shortcuts=False, reopen=False, *, blood_port="nblo
                 args.append("-dTEST.DMO:0")
     env = environment(
         CC_RATE=rate,
+        CC_VANILLA_PREF=int(g == "blood" and (kind == "recording" or (app == "notblood" and kind == "sequences"))),
         CC_SEGMENTS=segments,
         CC_FOCUS=focus,
         CC_RECORD=row["issue"] if kind == "recording" and not reopen else 0,
@@ -180,6 +195,8 @@ def execute(wd, args, env):
             if proc.poll() is None:
                 proc.kill()
                 proc.wait()
+    if proc.returncode == 166 and (wd / "rules-error.txt").is_file():
+        return (wd / "rules-error.txt").read_text(encoding="ascii").strip()
     if proc.returncode and not reason:
         reason = f"exit {proc.returncode}"
     return reason
@@ -230,6 +247,11 @@ def single(entry, stage, wd, shortcuts=False, reopen=False, *, blood_port="nbloo
     require(trace.is_file() and lines, "No trace or events from instrumented binary")
     result = compare(entry, raw, lines, shortcuts)
     if entry[0] == "blood":
+        if env.get("CC_DOS_RECORD"):
+            probe = wd / "PROBE.DEM"
+            data = probe.read_bytes() if probe.is_file() else b""
+            if len(data) != 411 + 22 or data[:6] != b"DEM\x1a\x15\x01" or int.from_bytes(data[10:14], "little") != 1:
+                return "header", count, "NotBlood did not record one DOS-compatible input"
         names = blood.names(entry[2], entry[1], entry[3])
         blobs, refs, _ = blood.inputs(names, entry[3])
         try:

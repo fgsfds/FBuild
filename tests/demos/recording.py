@@ -18,6 +18,7 @@ MIXED = ((1, 1), (3, 1), (2, 0), (-3, -3), (0, -2), (-7, -9),
 COMMAND = struct.Struct("<9i")
 HEADER = 1382
 WIDTH = 17
+MIXED_DEMOS = ("ONE.DEM", "OUTPUT.DEM", "TWO.DEM")
 
 
 def entries(game):
@@ -35,6 +36,7 @@ def entries(game):
         ):
             yield game, "recording", "508-" + name, dict(issue=508, prefix=prefix, used=used)
         yield game, "recording", "964-input-size", dict(issue=964, count=587)
+        yield game, "recording", "964-mixed-formats", dict(issue=964, count=2, mixed=True)
         for n in (1, 2, 1023, 1024, 1025, 2048, 2049):
             yield game, "recording", f"964-inputs-{n}", dict(issue=964, count=n)
 
@@ -205,11 +207,43 @@ def check(entry, folder, events):
     return "pass", size, ""
 
 
-def playback(entry):
-    """Reopen only the actual output, using the game's normal command-line reader."""
+def playback(entry, folder):
+    """Reopen the actual output through the normal reader or attract loop."""
     if entry[0] == PS:
         return ["-nosound", "-playback"]
+    if entry[3].get("mixed"):
+        import blood
+
+        for i, name in enumerate(MIXED_DEMOS):
+            data = (folder / name).read_bytes() if name == "OUTPUT.DEM" else blood.recording(name)
+            (folder / f"BLOOD{i:03}.DEM").write_bytes(data)
+        # A short header after the native DEM must not inherit its other fields.
+        (folder / "BLOOD001A.DEM").write_bytes(b"EDM\x1a")
+        return []
     return ["-playback", "OUTPUT.DEM"]
+
+
+def mixed_readback(folder, raw, lines, count):
+    import blood
+    from blood_actions import legacy_inputs
+    from porttrace import BTICK, event
+
+    expected, ticks = [], []
+    for i, name in enumerate(MIXED_DEMOS):
+        inputs = list(commands(count) if name == "OUTPUT.DEM" else legacy_inputs(blood.recording(name)))
+        start = event(lines, "start", i)
+        stop = event(lines, "end", i)
+        if start[2].upper() != f"BLOOD{i:03}.DEM" or int(start[4]) != len(inputs):
+            return "header", len(ticks), f"Wrong recording at playlist position {i+1}"
+        if tuple(map(int, stop[2:4])) != (len(inputs), len(inputs)) or stop[5:] != ["0", "last-input"]:
+            return "schedule", len(ticks), f"Incomplete playback of {name}"
+        expected.extend(inputs)
+        ticks.extend((i, t+1) for t in range(len(inputs)))
+    if len(raw) != len(ticks)*BTICK.size or [t[:2] for t in BTICK.iter_unpack(raw)] != ticks:
+        return "schedule", len(raw)//BTICK.size, "Wrong mixed-format input boundaries"
+    if (folder / "decoded.bin").read_bytes() != b"".join(COMMAND.pack(*cmd) for cmd in expected):
+        return "assertion", len(ticks), "Command changed after switching Blood demo formats"
+    return "pass", len(ticks), ""
 
 
 def readback(entry, folder, raw, lines):
@@ -221,6 +255,8 @@ def readback(entry, folder, raw, lines):
         case = next(e for e in catalog.entries(PS) if e[2] == row["case"])
         return compare(case, raw, lines)
     count = row["count"]
+    if row.get("mixed"):
+        return mixed_readback(folder, raw, lines, count)
     start = event(lines, "start", 0)
     stop = event(lines, "end", 0)
     profile = event(lines, "profile", 0)

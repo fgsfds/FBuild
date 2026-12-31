@@ -22,6 +22,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 #include "duke3d.h"
 #include "demo.h"
+#include "vanilla.h"
 //#include "premap.h"  // G_UpdateScreenArea()
 #include "menus.h"
 #include "savegame.h"
@@ -55,12 +56,26 @@ int32_t demoplay_showsync=1;
 
 static int32_t demo_synccompress=1, demorec_seeds=1, demo_hasseeds;
 
-char g_demo_legacy = 0;
+static bool g_demo_legacy = false;
+int32_t gVanilla = 0;
 int32_t demo_reccnt_init = 0;
 
-bool Demo_IsLegacyPlayback(void)
+bool VanillaModeSupported(void)
 {
-    return ud.recstat == 2 && g_demo_legacy && (DUKE || RR || NAM_WW2GI) && !REALITY && !DEER;
+    return (DUKE || RR || NAM_WW2GI) && !REALITY && !DEER;
+}
+
+bool VanillaMode(void)
+{
+    // DMO streams use DOS rules. The native recorder always writes EDM.
+    DemoRules rules = DemoRules::NoDemo;
+    if (ud.recstat == 2)
+        rules = g_demo_legacy ? DemoRules::Dos : DemoRules::Enhanced;
+    else if (ud.recstat == 1)
+        rules = DemoRules::Enhanced;
+
+    bool const singlePlayer = !g_netServer && !g_netClient && numplayers == 1 && ud.multimode < 2;
+    return VanillaModeSupported() && UseVanillaRules(rules, gVanilla, singlePlayer);
 }
 
 #pragma pack(push,1)
@@ -234,6 +249,7 @@ static int32_t G_OpenDemoRead(int32_t g_whichDemo) // 0 = mine
 
         totalclock = ototalclock = lockclock = 0;
 
+        ud.recstat = 2;
         G_NewGame(ud.volume_number, ud.level_number, ud.player_skill);
 
         demo_reccnt_init = ud.reccnt = demoHeader.reccnt;
@@ -302,7 +318,7 @@ void G_OpenDemoWrite(void)
     do
     {
         if (demonum == MAXDEMOS)
-            return;
+            goto error_wopen_demo;
 
         if (G_ModDirSnprintf(demofn, sizeof(demofn), DEMOFN_FMT, demonum))
         {
@@ -322,7 +338,7 @@ void G_OpenDemoWrite(void)
 
     g_demo_filePtr = Bfopen(demofn,"wb");
     if (g_demo_filePtr == NULL)
-        return;
+        goto error_wopen_demo;
 
     i=sv_saveandmakesnapshot(g_demo_filePtr, nullptr, -1, demorec_diffs_cvar, demorec_diffcompress_cvar,
                              demorec_synccompress_cvar|(demorec_seeds_cvar<<1));
@@ -1170,6 +1186,8 @@ nextdemo_nomenu:
                 kclose(g_demo_recFilePtr); g_demo_recFilePtr = -1;
             }
 
+            if (ud.recstat == 2)
+                ud.recstat = 0;
             return 0;
         }
     }
@@ -1177,6 +1195,7 @@ nextdemo_nomenu:
     ud.multimode = numplayers;  // fixes 2 infinite loops after watching demo
     kclose(g_demo_recFilePtr); g_demo_recFilePtr = -1;
 
+    ud.recstat = 0;
     Demo_FinishProfile();
 
     // if we're in the menu, try next demo immediately

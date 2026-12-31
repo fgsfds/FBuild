@@ -161,6 +161,12 @@ def layout(g, q):
     return keys, fields
 
 
+def gameplay_digests(keys, values):
+    """Use the DOS trace representation for compound fields in both kinds of run."""
+    lines = [tuple("/".join(map(str, v)) if isinstance(v, tuple) else v for v in r) for r in values]
+    return signatures(keys, lines)["full"]
+
+
 def check_part(entry, j, name, raw, events, shortcuts=False, filename="TEST.DMO"):
     g, kind, label, info = entry
     is_list = kind == "sequences"
@@ -281,8 +287,7 @@ def check_part(entry, j, name, raw, events, shortcuts=False, filename="TEST.DMO"
         if first != ref["power_key_tick"]:
             return "assertion", f"Power Key acquired at tick {first}, expected {ref['power_key_tick']}"
     # Only one-tick truncation has a separately verified reference prefix.
-    lines = [tuple("/".join(map(str, v)) if isinstance(v, tuple) else v for v in r) for r in values]
-    state, rng = signatures(keys, lines)["full"]
+    state, rng = gameplay_digests(keys, values)
     expected = ref["full"] if observed == count else ref["prefix"]
     if state != expected[0]:
         status = "state"
@@ -298,14 +303,6 @@ def check_part(entry, j, name, raw, events, shortcuts=False, filename="TEST.DMO"
     if errors:
         detail += ". " + " / ".join(errors)
     return status, detail
-
-
-def reference_label(entry):
-    """Use the same DOS control in the comparator and saved-trace inspector."""
-    g, kind, name, _ = entry
-    if g == RA and kind == "custom" and name in ("boat-slot-0", "bike-slot-0"):
-        return name[:-1] + "1"
-    return name
 
 
 def compare(entry, raw, events, shortcuts=False, filename="TEST.DMO"):
@@ -351,18 +348,6 @@ def compare(entry, raw, events, shortcuts=False, filename="TEST.DMO"):
                 "DOS and FBuild both selected the attract demo over the requested file",
             )
         return "pass", samples, ""
-    # In the original RA executable sprite slot zero also denotes a cheat
-    # mount. #372 intentionally fixes that ambiguity. The identical input
-    # and map with the two sprite records reversed is the healthy DOS control.
-    # Require its complete player, RNG, loose vehicle and ammo traces. Restoring
-    # the DOS slot-zero duplication must fail even if it matches the raw DOS run.
-    counterpart = reference_label(entry)
-    paired = counterpart != label
-    if paired:
-        source, control = (catalog.authored(g)[key] for key in (label, counterpart))
-        require(source.files()[0] == control.files()[0] and source.room.sprites == control.room.sprites[::-1]
-                and source.room.sectors == control.room.sectors, "Unpaired vehicle controls")
-        label = counterpart
     names = row["steps"] if kind == "sequences" else [label]
     samples = len(raw) // STRIDE
     groups = list(segments(raw))
@@ -376,6 +361,6 @@ def compare(entry, raw, events, shortcuts=False, filename="TEST.DMO"):
         if status != "pass":
             issues.append((status, f"{j + 1} {name}: {status} {detail}"))
     if not issues:
-        return "pass", samples, "Matched the slot-one DOS control for #372" if paired else ""
+        return "pass", samples, ""
     order = ["header", "schedule", "state", "rng", "assertion", "overrun", "truncated", "length"]
     return min((s for s, _ in issues), key=order.index), samples, " | ".join(d for _, d in issues)

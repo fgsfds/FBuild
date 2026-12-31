@@ -262,7 +262,7 @@ static int A_FindTargetSprite(const spritetype *pSprite, int projAng, int projec
                 if (A_CheckEnemySprite(&sprite[spriteNum]) || PN(spriteNum) == APLAYER)
                 {
                     if (PN(spriteNum) == APLAYER && pSprite->picnum == APLAYER && pSprite != &sprite[spriteNum] &&
-                        ((GTFLAGS(GAMETYPE_PLAYERSFRIENDLY) && !(RR && Demo_IsLegacyPlayback() && ud.ffire)) ||
+                        ((GTFLAGS(GAMETYPE_PLAYERSFRIENDLY) && !(RR && VanillaMode() && ud.ffire)) ||
                          (GTFLAGS(GAMETYPE_TDM) && g_player[P_Get(spriteNum)].ps->team == g_player[playerNum].ps->team)))
                         continue;
 
@@ -564,7 +564,7 @@ static int Proj_WallDecalAngle(uwalltype const *hitWall)
     // DOS stored the unwrapped wall normal for both bullet holes and blood.
     auto const &end = wall[hitWall->point2];
     int const angle = getangle(hitWall->x - end.x, hitWall->y - end.y) + 512;
-    return Demo_IsLegacyPlayback() ? angle : (angle & 2047);
+    return VanillaMode() ? angle : (angle & 2047);
 }
 
 int A_Shoot(int const spriteNum, int projecTile)
@@ -747,7 +747,7 @@ growspark_rr:
                 }
                 // DOS checks the kick direction, independent of the water surface height.
                 else if (playerNum >= 0 && sector[hitData.sect].lotag == ST_1_ABOVE_WATER
-                         && (Demo_IsLegacyPlayback() ? Zvel : hitData.z) > 0)
+                         && (VanillaMode() ? Zvel : hitData.z) > 0)
                 {
                     int splashSprite = A_Spawn(pPlayer->i, WATERSPLASH2);
                     sprite[splashSprite].x = hitData.x;
@@ -1333,7 +1333,7 @@ growspark_rr:
                                        : safeldist(target, pSprite);
 
                 // DOS shoot() used a signed short for enemy RPG and freeze blast ranges.
-                if (Demo_IsLegacyPlayback())
+                if (VanillaMode())
                     distance = (int16_t)distance;
 
                 Zvel = tabledivide32_noinline((g_player[otherSprite].ps->opos.z - startPos.z) * vel, distance ? distance : 1);
@@ -1487,7 +1487,7 @@ growspark_rr:
             pReturn->cstat    = 128;
             pReturn->clipdist = (projecTile2 == RPG) ? 4 : (REALITY ? 80 : 40);
 
-            if (RRRA && (projecTile == RPG2 || (projecTile == RRTILE1790 && !Demo_IsLegacyPlayback())))
+            if (RRRA && (projecTile == RPG2 || (projecTile == RRTILE1790 && !VanillaMode())))
                 pReturn->clipdist = 4;
 
             return returnSprite;
@@ -1938,7 +1938,7 @@ static void P_FireWeapon(int playerNum)
 
     // The Colt occupies the Devastator slot but fires a single bullet in DOS.
     auto shots = PWEAPON(playerNum, pPlayer->curr_weapon, ShotsPerBurst);
-    if (WW2GI && Demo_IsLegacyPlayback() && pPlayer->curr_weapon == DEVISTATOR_WEAPON
+    if (WW2GI && VanillaMode() && pPlayer->curr_weapon == DEVISTATOR_WEAPON
         && !g_weaponOverridden[pPlayer->curr_weapon].ShotsPerBurst && shots == 2)
         shots = 1;
 
@@ -6930,7 +6930,7 @@ static void P_ProcessWeapon(int playerNum)
                     if (NAM)
                     {
                         // DOS counts the firing tick only once in the sniper rifle's reload cycle.
-                        if (!Demo_IsLegacyPlayback())
+                        if (!VanillaMode())
                             (*weaponFrame)++;
                         if (pPlayer->ammo_amount[GROW_WEAPON] <= 1)
                             (*weaponFrame) = 0;
@@ -7438,8 +7438,6 @@ static void P_HandlePal(DukePlayer_t *const pPlayer)
 {
     pPlayer->pals.f--;
 }
-
-extern char g_demo_legacy;
 
 void P_ProcessInput(int playerNum)
 {
@@ -8097,7 +8095,7 @@ void P_ProcessInput(int playerNum)
         }
     }
 
-    if (ud.recstat == 2 && g_demo_legacy)
+    if (VanillaMode())
     {
         int horizoff = fix16_to_int(pPlayer->q16horizoff);
         if (horizoff > 0)
@@ -8341,8 +8339,8 @@ check_enemy_sprite:
         return;
     }
 
-    bool const legacyDemo = Demo_IsLegacyPlayback();
-    if (legacyDemo)
+    bool const vanilla = VanillaMode();
+    if (vanilla)
         pPlayer->rotscrnang -= pPlayer->rotscrnang / 2 + ksgn(pPlayer->rotscrnang);
     else
     {
@@ -8354,7 +8352,7 @@ check_enemy_sprite:
 
     // DOS leaves the last 1-3 units of right lean in the recorded view.
     pPlayer->look_ang -= (pPlayer->look_ang >> 2);
-    if (!legacyDemo && pPlayer->look_ang && !(pPlayer->look_ang >> 2))
+    if (!vanilla && pPlayer->look_ang && !(pPlayer->look_ang >> 2))
         pPlayer->look_ang -= ksgn(pPlayer->look_ang);
 
     if (TEST_SYNC_KEY(playerBits, SK_LOOK_LEFT) && (!RRRA || !pPlayer->on_motorcycle))
@@ -8765,7 +8763,7 @@ check_enemy_sprite:
     {
         fix16_t const inputAng  = g_player[playerNum].inputBits->q16avel;
 
-        if (ud.recstat == 2 && g_demo_legacy)
+        if (VanillaMode())
             pPlayer->q16angvel = (sectorLotag == ST_2_UNDERWATER) ? ((fix16_to_int(inputAng) - (fix16_to_int(inputAng) >> 3))*fix16_from_int(ksgn(velocityModifier)))
                                                                : (fix16_to_int(inputAng) * fix16_from_int(ksgn(velocityModifier)));
         else
@@ -9278,7 +9276,7 @@ HORIZONLY:;
 
     if (pPlayer->cursectnum >= 0 && ud.noclip == 0)
     {
-        int const pushDist = RR && pSprite->clipdist != 64 ? 16 : (RR && legacyDemo ? 128 : 164);
+        int const pushDist = RR && pSprite->clipdist != 64 ? 16 : (RR && vanilla ? 128 : 164);
         int const squishPlayer = (pushmove((vec3_t *)pPlayer, &pPlayer->cursectnum, pushDist, (4L << 8), (4L << 8), CLIPMASK0) < 0 &&
                                  A_GetFurthestAngle(pPlayer->i, 8) < 512);
 
@@ -9354,7 +9352,7 @@ HORIZONLY:;
     else if (pPlayer->return_to_center > 0 && !TEST_SYNC_KEY(playerBits, SK_LOOK_UP) && !TEST_SYNC_KEY(playerBits, SK_LOOK_DOWN))
     {
         pPlayer->return_to_center--;
-        if (ud.recstat == 2 && g_demo_legacy)
+        if (VanillaMode())
             pPlayer->q16horiz += F16(33-fix16_to_int(pPlayer->q16horiz) / 3);
         else
             pPlayer->q16horiz += F16(33)-fix16_div(pPlayer->q16horiz, F16(3));
@@ -9381,9 +9379,9 @@ HORIZONLY:;
 
     const fix16_t horiz_max = REALITY ? F16(228) : F16(HORIZ_MAX);
     const fix16_t horiz_min = REALITY ? F16(-28) : F16(HORIZ_MIN);
-    pPlayer->q16horiz = fix16_clamp(pPlayer->q16horiz + ((ud.recstat == 2 && g_demo_legacy && !pPlayer->aim_mode) ? 0 : g_player[playerNum].inputBits->q16horz), horiz_min, horiz_max);
+    pPlayer->q16horiz = fix16_clamp(pPlayer->q16horiz + ((VanillaMode() && !pPlayer->aim_mode) ? 0 : g_player[playerNum].inputBits->q16horz), horiz_min, horiz_max);
 
-    if (ud.recstat == 2 && g_demo_legacy) centerHoriz = !pPlayer->aim_mode;
+    if (VanillaMode()) centerHoriz = !pPlayer->aim_mode;
 
     if (centerHoriz && (!RR || !pPlayer->recoil))
     {
@@ -9547,7 +9545,7 @@ void P_DHProcessInput(int playerNum)
     pPlayer->oq16horiz            = pPlayer->q16horiz;
     pPlayer->oq16horizoff         = pPlayer->q16horizoff;
 
-    if (ud.recstat == 2 && g_demo_legacy)
+    if (VanillaMode())
     {
         int horizoff = fix16_to_int(pPlayer->q16horizoff);
         if (horizoff > 0)
@@ -9871,7 +9869,7 @@ void P_DHProcessInput(int playerNum)
     {
         fix16_t const inputAng  = g_player[playerNum].inputBits->q16avel;
 
-        if (ud.recstat == 2 && g_demo_legacy)
+        if (VanillaMode())
             pPlayer->q16angvel = (sectorLotag == ST_2_UNDERWATER) ? ((fix16_to_int(inputAng) - (fix16_to_int(inputAng) >> 3))*fix16_from_int(ksgn(velocityModifier)))
                                                                : (fix16_to_int(inputAng) * fix16_from_int(ksgn(velocityModifier)));
         else
@@ -10043,7 +10041,7 @@ HORIZONLY:;
     else if (pPlayer->return_to_center > 0 && !TEST_SYNC_KEY(playerBits, SK_LOOK_UP) && !TEST_SYNC_KEY(playerBits, SK_LOOK_DOWN))
     {
         pPlayer->return_to_center--;
-        if (ud.recstat == 2 && g_demo_legacy)
+        if (VanillaMode())
             pPlayer->q16horiz += F16(33-fix16_to_int(pPlayer->q16horiz) / 3);
         else
             pPlayer->q16horiz += F16(33)-fix16_div(pPlayer->q16horiz, F16(3));
@@ -10056,9 +10054,9 @@ HORIZONLY:;
         pPlayer->q16horiz -= fix16_from_int(pPlayer->hard_landing<<4);
     }
 
-    pPlayer->q16horiz = fix16_clamp(pPlayer->q16horiz + ((ud.recstat == 2 && g_demo_legacy && !pPlayer->aim_mode) ? 0 : g_player[playerNum].inputBits->q16horz), F16(HORIZ_MIN), F16(HORIZ_MAX));
+    pPlayer->q16horiz = fix16_clamp(pPlayer->q16horiz + ((VanillaMode() && !pPlayer->aim_mode) ? 0 : g_player[playerNum].inputBits->q16horz), F16(HORIZ_MIN), F16(HORIZ_MAX));
 
-    if (ud.recstat == 2 && g_demo_legacy) centerHoriz = !pPlayer->aim_mode;
+    if (VanillaMode()) centerHoriz = !pPlayer->aim_mode;
 
     if (centerHoriz && (!RR || !pPlayer->recoil))
     {

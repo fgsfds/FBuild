@@ -1825,7 +1825,7 @@ void ProcessInput(PLAYER *pPlayer)
             playerDropHand(pPlayer);
         pInput->keyFlags.action = 0;
     }
-    if (gDemo.VanillaDemo())
+    if (VanillaMode())
     {
         if (pInput->keyFlags.lookCenter && !pInput->buttonFlags.lookUp && !pInput->buttonFlags.lookDown)
         {

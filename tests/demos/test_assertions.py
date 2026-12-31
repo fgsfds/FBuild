@@ -98,6 +98,30 @@ class RecorderTests(unittest.TestCase):
             decoded.write_bytes(data[:-36])
             self.assertEqual(recording.readback(entry, folder, ticks, events)[0], "schedule")
 
+    def test_mixed_dem_playlist_checks_order_boundaries_and_commands(self):
+        entry = next(e for e in recording.entries("blood") if e[2] == "964-mixed-formats")
+        events, ticks = [], bytearray()
+        for i, count in enumerate((1, 2, 2)):
+            events.append(f"start {i} BLOOD00{i}.DEM 0 {count} 1 0 0")
+            events.append(f"end {i} {count} {count} 0 0 last-input")
+            for t in range(count):
+                ticks.extend(porttrace.BTICK.pack(i, t+1, 1, 16, 2, 3, 4))
+        commands = [
+            *blood_actions.legacy_inputs(blood.recording("ONE.DEM")),
+            *recording.commands(2),
+            *blood_actions.legacy_inputs(blood.recording("TWO.DEM")),
+        ]
+        with tempfile.TemporaryDirectory(dir=kit.BASE) as tmp:
+            folder = Path(tmp)
+            decoded = folder / "decoded.bin"
+            decoded.write_bytes(b"".join(recording.COMMAND.pack(*cmd) for cmd in commands))
+            self.assertEqual(recording.readback(entry, folder, ticks, events), ("pass", 5, ""))
+            wrong = [s.replace("BLOOD001", "BLOOD002") for s in events]
+            self.assertEqual(recording.readback(entry, folder, ticks, wrong)[0], "header")
+            self.assertEqual(recording.readback(entry, folder, ticks[:-1], events)[0], "schedule")
+            decoded.write_bytes(decoded.read_bytes()[:-1])
+            self.assertEqual(recording.readback(entry, folder, ticks, events)[0], "assertion")
+
 
 class PlaybackTests(unittest.TestCase):
     def test_missing_map_guard_preserves_the_command_stream(self):
@@ -260,17 +284,16 @@ class PlaybackTests(unittest.TestCase):
     def test_inspector_uses_the_same_vehicle_reference_as_the_runner(self):
         import inspect_demo
 
-        for vehicle in ("boat", "bike"):
+        for vehicle, options in (("boat", []), ("bike", ["--raw-dos"])):
             key = f"ra/custom/{vehicle}-slot-0"
-            for flags, slot in (([], "1"), (["--raw-dos"], "0")):
-                with (
-                    patch("sys.argv", ["inspect_demo.py", key, *flags]),
-                    patch.object(inspect_demo, "find_run", side_effect=[Path("."), None]) as find,
-                    patch.object(inspect_demo, "show_result"),
-                    patch("builtins.print"),
-                ):
-                    inspect_demo.main()
-                self.assertEqual(find.call_args.args, ("dos", None, key[:-1]+slot, "trace.bin"))
+            with (
+                patch("sys.argv", ["inspect_demo.py", key, *options]),
+                patch.object(inspect_demo, "find_run", side_effect=[Path("."), None]) as find,
+                patch.object(inspect_demo, "show_result"),
+                patch("builtins.print"),
+            ):
+                inspect_demo.main()
+            self.assertEqual(find.call_args.args, ("dos", None, key, "trace.bin"))
 
     def test_every_goal_has_a_source_in_the_port_trace(self):
         for game in catalog.COUNTS:
@@ -400,7 +423,10 @@ class PlaybackTests(unittest.TestCase):
                     tagged.setdefault(info["issue"], set()).add((game, kind, name))
         self.assertEqual(tagged[372], {
             (RA, "custom", f"{vehicle}-slot-{slot}") for vehicle in ("bike", "boat") for slot in (0, 1)
-        } | {(RA, "controls", "cheat-bike"), (RA, "controls", "cheat-boat")})
+        } | {
+            (RA, "controls", name) for vehicle in ("bike", "boat")
+            for name in (f"cheat-{vehicle}", f"native-edm-{vehicle}-slot-0")
+        })
         self.assertEqual(tagged[711], {
             (RR, "controls", name) for name in ("silent-attract", "music-episode-1", "music-episode-2")
         })
@@ -409,15 +435,15 @@ class PlaybackTests(unittest.TestCase):
             for key in ("last", "alternate") for state in ("empty", "after-pickup")
         })
 
-    def test_slot_zero_cannot_reintroduce_the_dos_duplicate(self):
+    def test_vanilla_slot_zero_requires_the_original_dos_duplicate(self):
         for vehicle in ("bike", "boat"):
             zero, one = (f"{vehicle}-slot-{i}" for i in range(2))
             e = next(entry for entry in catalog.entries(RA) if entry[2] == zero)
             self.assertNotEqual(catalog.baselines(RA)[zero]["full"], catalog.baselines(RA)[one]["full"])
-            for result in (("pass", ""), ("state", "two parked vehicles")):
+            for result in (("pass", ""), ("state", "missing DOS duplicate")):
                 with patch.object(porttrace, "check_part", return_value=result) as check:
                     verdict = porttrace.compare(e, bytes(porttrace.STRIDE), [])
-                self.assertEqual(check.call_args.args[2], one)
+                self.assertEqual(check.call_args.args[2], zero)
                 self.assertEqual(verdict[0], result[0])
 
     def test_vehicle_ammo_and_sentinel_are_independent_of_the_cheat(self):

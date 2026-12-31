@@ -1050,7 +1050,7 @@ void ctrlRadialWeaponMenu(const ControlInfo *pInput, const bool bReset)
         gWeaponRadialMenuState = -1;
         if ((gWeaponRadialMenuChoice != -1) || (gMe->curWeapon == gWeaponRadialMenuChoice)) // don't bother re-equipping same weapon
         {
-            if (!VanillaMode(true))
+            if (!VanillaMode())
                 gInput.newWeapon = gWeaponRadialMenuChoice+kWeaponMax; // adding kWeaponMax will flag the new weapon selection to ignore the TNT/remote/proxy cycling behavior
             else
                 gInput.newWeapon = gWeaponRadialMenuChoice;

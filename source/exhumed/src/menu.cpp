@@ -2068,6 +2068,7 @@ static void menu_Page(const char *title, Option const (&items)[N])
 static void menu_GameSetup()
 {
     Option const items[] = {
+        toggle("VANILLA MODE", gVanilla),
         toggle("ALWAYS RUN", auto_run),
         toggle("RUN KEY", runkey_mode, "REVERSE", "RUN"),
         toggle("AUTOLOAD MODS", gSetup.noautoload, "ON", "OFF"),

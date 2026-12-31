@@ -248,11 +248,18 @@ int32_t A_CheckInventorySprite(spritetype *s)
     }
 }
 
+static bool G_ShouldConsumeVehicleSprite(int spriteNum)
+{
+    // DOS used zero for a cheat mount, leaving a real vehicle in slot zero
+    // behind. Enhanced play reserves only -1 for the cheat (#372).
+    return spriteNum >= 0 && (spriteNum != 0 || !VanillaMode());
+}
+
 void G_OnMotorcycle(DukePlayer_t *pPlayer, int spriteNum)
 {
     if (!pPlayer->on_motorcycle && !(sector[pPlayer->cursectnum].lotag == 2))
     {
-        if (spriteNum >= 0)
+        if (G_ShouldConsumeVehicleSprite(spriteNum))
         {
             pPlayer->pos.x = sprite[spriteNum].x;
             pPlayer->pos.y = sprite[spriteNum].y;
@@ -317,7 +324,7 @@ void G_OnBoat(DukePlayer_t *pPlayer, int spriteNum)
 {
     if (!pPlayer->on_boat)
     {
-        if (spriteNum >= 0)
+        if (G_ShouldConsumeVehicleSprite(spriteNum))
         {
             pPlayer->pos.x = sprite[spriteNum].x;
             pPlayer->pos.y = sprite[spriteNum].y;
@@ -1622,7 +1629,7 @@ static int32_t G_InitActor(int32_t i, int32_t tilenum, int32_t set_movflag_uncon
     {
         SH(i) = tile.execPtr[0];
         AC_ACTION_ID(actor[i].t_data) = tile.execPtr[1];
-        AC_MOVE_ID(actor[i].t_data) = tile.legacyMove && Demo_IsLegacyPlayback() ? tile.legacyMove : tile.execPtr[2];
+        AC_MOVE_ID(actor[i].t_data) = tile.legacyMove && VanillaMode() ? tile.legacyMove : tile.execPtr[2];
 
         if (set_movflag_uncond || (tile.execPtr[3] && SHT(i) == 0))  // AC_MOVFLAGS
             SHT(i) = tile.execPtr[3];
@@ -1794,7 +1801,7 @@ int A_Spawn(int spriteNum, int tileNum)
                         pSprite->xrepeat = pSprite->yrepeat = 0;
                         pSprite->lotag = pSprite->hitag = 0;
                         // DOS disabled multiplayer switches by clearing their flags and size.
-                        pSprite->cstat = Demo_IsLegacyPlayback() ? 0 : 32768;
+                        pSprite->cstat = VanillaMode() ? 0 : 32768;
                         goto SPAWN_END;
                     }
                 }
@@ -2188,7 +2195,7 @@ default_case:
             {
                 pSprite->xrepeat = 31;
                 pSprite->yrepeat = 1;
-                pSprite->z = sector[sprite[spriteNum].sectnum].floorz - (Demo_IsLegacyPlayback() ? (40 << 8) : PHEIGHT);
+                pSprite->z = sector[sprite[spriteNum].sectnum].floorz - (VanillaMode() ? (40 << 8) : PHEIGHT);
             }
             else
             {
@@ -2344,7 +2351,7 @@ rrbloodpool_fallthrough:
             pSprite->yrepeat = 7 + (krand2() & 7);
             pSprite->z -= ZOFFSET2;
 
-            if (pSprite->picnum == BLOODPOOL && !Demo_IsLegacyPlayback())
+            if (pSprite->picnum == BLOODPOOL && !VanillaMode())
                 pSprite->cstat |= 32768;
 
             if (spriteNum >= 0 && (sprite[spriteNum].pal == 6 || (REALITY && sprite[spriteNum].picnum == NEWBEAST)))
@@ -2971,7 +2978,7 @@ rrbloodpool_fallthrough:
                     pSprite->cstat |= 8;
             }
 
-            if (!Demo_IsLegacyPlayback())
+            if (!VanillaMode())
                 pSprite->cstat |= CSTAT_SPRITE_RESERVED4;
 
             if (spriteNum >= 0)
@@ -8921,7 +8928,7 @@ int G_DoMoveThings(void)
         if (g_gametypeFlags[ud.coop] & GAMETYPE_TDM)
             g_player[i].ps->palookup = g_player[i].pcolor = G_GetTeamPalette(g_player[i].ps->team);
 
-        if (!Demo_IsLegacyPlayback() && sprite[g_player[i].ps->i].pal != 1)
+        if (!VanillaMode() && sprite[g_player[i].ps->i].pal != 1)
             sprite[g_player[i].ps->i].pal = g_player[i].pcolor;
 
         if (!DEER)
@@ -8964,7 +8971,7 @@ int G_DoMoveThings(void)
     //if (g_netClient)   //Slave
     //    Net_SendClientUpdate();
 
-    if (RR && ud.recstat == 0 && ud.multimode < 2 && g_torchCnt)
+    if (RR && !VanillaMode() && ud.multimode < 2 && g_torchCnt)
         G_DoTorch();
 
     if (REALITY && ud.pause_on == 0)

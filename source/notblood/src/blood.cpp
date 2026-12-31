@@ -41,6 +41,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "controls.h"
 #include "credits.h"
 #include "demo.h"
+#include "vanilla.h"
 #include "dude.h"
 #include "endgame.h"
 #include "eventq.h"
@@ -133,9 +134,6 @@ int gStatsPicnum = kLoadScreen;
 char gStatsColor = 0;
 
 char gGameTitle[32] = "BLOOD";
-
-char bVanilla = 0;
-char bDemoState = 0;
 
 bool gNetPortOverride = false;
 char gNetMapOverride[BMAX_PATH] = "";
@@ -670,7 +668,6 @@ void StartLevel(GAMEOPTIONS *pOpt)
     if (gDemo.bRecording && gGameStarted)
         gDemo.Close();
     netWaitForEveryone(0);
-    VanillaModeUpdate();
     r_mirrorOverride = -1;
     if (pOpt->nGameType == kGameTypeSinglePlayer)
     {
@@ -1212,7 +1209,6 @@ bool gRestartGame = false;
 void ProcessFrame(void)
 {
     char buffer[128];
-    VanillaModeUpdate();
     for (int i = connecthead; i >= 0; i = connectpoint2[i])
     {
         if (gDemo.bRecording) // quantize to demo formatted input
@@ -2220,7 +2216,6 @@ RESTART:
     viewSetCrosshairColor(CrosshairColors.r, CrosshairColors.g, CrosshairColors.b);
     gQuitGame = 0;
     gRestartGame = 0;
-    VanillaModeUpdate();
     if (gGameOptions.nGameType != kGameTypeSinglePlayer)
     {
         KB_ClearKeysDown();
@@ -2444,7 +2439,6 @@ RESTART:
         gQuitRequest = 0;
         gRestartGame = 0;
         gGameStarted = 0;
-        VanillaModeUpdate();
         levelSetupOptions(0,0);
         while (gGameMenuMgr.m_bActive)
         {
@@ -3144,17 +3138,11 @@ void LoadExtraArts(void)
     }
 }
 
-void VanillaModeUpdate(void)
+bool VanillaMode(void)
 {
-    const bool bSinglePlayer = (gGameOptions.nGameType == kGameTypeSinglePlayer) && (numplayers == 1);
-
-    bVanilla = 0;
-    bDemoState = gDemo.bPlaying || gDemo.bRecording;
-
-    if (gVanilla == 2) // vanilla mode override, always return true (except for multiplayer)
-        bVanilla = bSinglePlayer ? 2 : 0;
-    else  // fallback on single-player global vanilla mode settings
-        bVanilla = bDemoState || (gVanilla && bSinglePlayer);
+    // NotBlood reads and writes Blood 1.21 DEM files.
+    DemoRules const rules = gDemo.bPlaying || gDemo.bRecording ? DemoRules::Dos : DemoRules::NoDemo;
+    return UseVanillaRules(rules, gVanilla, gGameOptions.nGameType == kGameTypeSinglePlayer && numplayers == 1);
 }
 
 bool WeaponsNotBlood(void) {

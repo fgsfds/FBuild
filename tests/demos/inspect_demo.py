@@ -9,7 +9,7 @@ from pathlib import Path
 import blood_actions
 import catalog
 from kit import BASE, GAMES
-from porttrace import BTICK, HEADER, STRIDE, convert, layout, reference_label, segments
+from porttrace import BTICK, HEADER, STRIDE, convert, layout, segments
 from reference import core, observation_keys, require
 from states import Trace
 
@@ -141,9 +141,9 @@ def main():
     parser.add_argument(
         "--ports", type=Path, help="FBuild report folder name. Default uses latest retained trace"
     )
-    parser.add_argument(
-        "--raw-dos", action="store_true", help="Show the original slot-zero vehicle bug instead of the #372 control"
-    )
+    # Older commands requested this explicitly for #372. The original DOS
+    # trace is now the reference for every vanilla case.
+    parser.add_argument("--raw-dos", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--blood-port", choices=("nblood", "notblood"), default="nblood")
     args = parser.parse_args()
     g = args.id.split("/", 1)[0]
@@ -162,15 +162,7 @@ def main():
     mode = "notblood" if args.blood_port == "notblood" else "ports"
     port = find_run(mode, args.ports, args.id, "port-trace.bin")
     show_result(args.id, port)
-    reference = reference_label(entry)
-    dos_id = args.id
-    if reference != entry[2]:
-        if args.raw_dos:
-            print("Showing the original DOS slot-zero duplication for diagnosis only.")
-        else:
-            dos_id = "/".join((*entry[:2], reference))
-            print(f"Using {dos_id} for #372. Pass --raw-dos to inspect the original duplication.")
-    dos = find_run("dos", args.dos, dos_id, "trace.bin")
+    dos = find_run("dos", args.dos, args.id, "trace.bin")
     if dos is None:
         print(
             "Only the reference digests are available for this case. A per-step comparison needs an existing trace."
@@ -179,7 +171,7 @@ def main():
     detailed = g == "blood" and all((p / "player.bin").is_file() for p in (dos, port))
     if g == "blood" and not detailed:
         print("At least one trace predates weapon and target sampling. Comparing the common player fields.")
-    prev, a, b = difference(dos_rows(entries[dos_id], dos, detailed), port_rows(entry, port, detailed))
+    prev, a, b = difference(dos_rows(entry, dos, detailed), port_rows(entry, port, detailed))
     if prev:
         print("Last equal sample", prev[0], prev[1])
     if not a and not b:

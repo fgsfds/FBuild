@@ -797,9 +797,9 @@ inline float ClipRangeF(float a, float b, float c)
 
 inline int interpolate(int a, int b, int c, char bOrigCal = 0)
 {
-    extern char bVanilla;
+    extern bool VanillaMode(void);
     extern int32_t gViewInterpolateMethod;
-    if (bOrigCal || !gViewInterpolateMethod || bVanilla)
+    if (bOrigCal || !gViewInterpolateMethod || VanillaMode())
         return a+mulscale16(b-a,c);
     if (a == b)
         return b;

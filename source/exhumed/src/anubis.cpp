@@ -279,7 +279,7 @@ void FuncAnubis(int a, int nDamage, int nRun)
 
                                 // A drummer can recover from a hit without a target. DOS
                                 // then checked visibility to the origin in sector zero.
-                                if (nTarget < 0 && !IsDemoActive())
+                                if (nTarget < 0 && !VanillaMode())
                                     break;
 
                                 static spritetype const noTarget = {};

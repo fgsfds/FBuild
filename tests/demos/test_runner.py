@@ -252,7 +252,7 @@ class ReportedTests(unittest.TestCase):
                 catalog.audit(e)
 
     def test_issue_selection_includes_retail_and_skips_recorder_for_reference(self):
-        for mode, n in [("ports", 27), ("audit", 27), ("dos", 11)]:
+        for mode, n in [("ports", 28), ("audit", 28), ("dos", 11)]:
             with patch.object(
                 sys, "argv", ["run.py", mode, "--issues", "425", "508", "678", "964", "965", "986"]
             ):
@@ -503,6 +503,25 @@ class EditionTests(unittest.TestCase):
 
 
 class SuiteTests(unittest.TestCase):
+    def test_keep_retains_both_live_vehicle_traces_without_game_data(self):
+        def make_traces(args, entry, stage, wd):
+            for mode in ("vanilla", "enhanced"):
+                folder = wd / mode
+                folder.mkdir()
+                (folder / "port-trace.bin").write_text(mode)
+                (folder / "game.grp").write_text("private data")
+            return "pass", 2, ""
+
+        entry = (RA, "controls", "native-edm-bike-slot-0", {})
+        with tempfile.TemporaryDirectory(dir=kit.BASE) as tmp, patch.object(run, "play", make_traces):
+            work = Path(tmp)
+            report = work / "report"
+            run.run_one(SimpleNamespace(keep=True), entry, None, work, report)
+            for mode in ("vanilla", "enhanced"):
+                folder = report.joinpath(*entry[:3], mode)
+                self.assertEqual((folder / "port-trace.bin").read_text(), mode)
+                self.assertFalse((folder / "game.grp").exists())
+
     def test_inspection_needs_only_a_fast_fbuild_report(self):
         import inspect_demo
 
@@ -609,8 +628,8 @@ class SuiteTests(unittest.TestCase):
         self.assertEqual(
             {k: len(v) for k, v in groups.items()},
             dict(
-                duke=297, rr=247, ra=300, ps=189, blood=256, nam=287, ww2gi=282,
-                vaca=277, nwinter=299, wh1=15, wh2=15, tw=15,
+                duke=298, rr=248, ra=303, ps=189, blood=257, nam=288, ww2gi=283,
+                vaca=278, nwinter=300, wh1=15, wh2=15, tw=15,
             ),
         )
         counts = Counter(e[1] for group in groups.values() for e in group.values())
@@ -624,8 +643,8 @@ class SuiteTests(unittest.TestCase):
                 batches=63,
                 scripted=45,
                 reported=10,
-                recording=16,
-                controls=63,
+                recording=17,
+                controls=72,
             ),
         )
         self.assertEqual(
@@ -645,7 +664,7 @@ class SuiteTests(unittest.TestCase):
             self.assertEqual(args.mode, "ports")
             self.assertTrue(args.fast)
             self.assertEqual(set(groups), set(kit.GAMES))
-            self.assertEqual(sum(map(len, groups.values())), 2434)
+            self.assertEqual(sum(map(len, groups.values())), 2444)
 
     def test_notblood_reuses_only_blood_playback(self):
         with patch.object(sys, "argv", ["run.py", "--games", "blood"]):

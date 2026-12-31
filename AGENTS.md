@@ -46,10 +46,14 @@ These notes cover changes since the upstream base `af094bfa6`. Use `git log --on
 - Route 66 is selectable using original files. Preserve Linux map and artwork lookup, incompatible demo suppression, and ending playback even with a silent or damaged VOC.
 - Redneck music can stream from `REDNECK.gog` and `RRRAGAIN.gog`. Replacement tracks take priority. Keep read-ahead and stop the radio for ending dialogue.
 - With music enabled, automatic Redneck demos start silent. After a fresh launch, starting either episode or loading a save starts track 02. Starting another game advances the track. Loading while the radio is playing keeps the current track, independent of what played when the save was written.
-- Rednukem hides multiplayer-only episodes in single player and restores the loaded map's best time. Check Billy Ray's fullbright firing frames and texture preload progress. Rides Again fixes cover difficulty names in saves and vehicle duplication when mounting sprite index zero.
+- Rednukem hides multiplayer-only episodes in single player and restores the loaded map's best time. Check Billy Ray's fullbright firing frames and texture preload progress. Rides Again fixes cover difficulty names in saves and vehicle duplication in enhanced mode.
 - Witchaven's final boss must drop the exit pentagram on difficulty four. Shared display timing falls back to 60 Hz when SDL reports an unknown refresh rate.
 
 ### Demo compatibility
+
+- Use [the shared mode policy](source/build/include/vanilla.h) and each port’s `VanillaMode()` for simulation changes. Keep file I/O, playback controls, attract screens and save protection tied to actual recording or playback. Never write a demo override back to the profile.
+- A DOS Blood DEM, Rednukem DMO or PowerSlave VCR forces vanilla rules. A native NBlood DEM or Rednukem EDM forces enhanced rules. NBlood’s DEM formats have different header signatures. NotBlood and PCExhumed record DOS formats. Apply the same rules to playback, recording, rewind and initialization.
+- Ordinary single-player games use **Options → Game Setup → Vanilla Mode**. The Blood ports store `VanillaMode` in Game Options. Both nonzero legacy NotBlood values enable the same DOS rules. Rednukem and PCExhumed save `cl_vanilla` in the profile. The setting does not override live multiplayer rules or apply to Duke Nukem 64.
 
 - Duke Atomic playback processes the last complete input, including after rewind. Keep projectiles, blast damage, lean, underwater kicks and respawn positions in sync. Run all six reported recordings for #678 and #986.
 - Multiplayer switches disabled by a DOS demo have zero flags in solo and cooperative play. Check Duke E4L8 and all three switch modes. Deathmatch keeps the switches active.
@@ -58,8 +62,8 @@ These notes cover changes since the upstream base `af094bfa6`. Use `git log --on
 - In NAM demos, keep the 31-tick sniper firing interval and the airstrike bomb's scripted movement. Check right lean, wrapped angles and bottle debris as well.
 - In WWII GI demos, the Colt fires one bullet per shot unless the CON supplies its own burst count. Check right lean, wrapped angles and breakable objects.
 - Check both Redneck games after changing shared legacy playback. Cover friendly fire, projectile speeds, pickups and knockback. In Rides Again, check vehicles on land and water, including the random draws for pitch and debris. In the classic 1996 renderer, let the drawn sky strips determine whether Redneck thunder can advance the random stream. Test all three E2L5 routes.
-- Blood's native recorder must reserve an unused filename, preserve existing demos and store each input in 17 bytes. Check #508 and #964 separately from DOS playback. The damaged #964 attachment cannot recover its missing inputs.
-- Use vanilla mode for Blood DOS playback. Preserve the requested aim setting, the order of enemy decisions after losing a target and the vanilla collision behavior in crowded scenes. Keep non-vanilla gameplay unchanged.
+- Blood's native recorder must reserve an unused filename, preserve existing demos and store each input in 17 bytes. Check #508 and #964 separately from DOS playback. In the mixed DEM playlist, switch from DOS to native and back without leaking the weapon setting from one file to the next. The damaged #964 attachment cannot recover its missing inputs.
+- Test DOS Blood playback separately in NBlood and NotBlood. Preserve the requested aim setting, the order of enemy decisions after losing a target and the vanilla collision behavior in crowded scenes. Check that NotBlood writes a DOS DEM with vanilla disabled in the profile and restores the preference after closing it. Keep non-vanilla gameplay unchanged.
 - In PCExhumed, preserve accumulated turns until the next game tick. The #965 recorder check covers turns between updates and verifies the recorded headings.
 - Check PowerSlave enemy decisions, reused animations, grenade timing and the sector after a fatal fall. The #425 retail demo must acquire the Power Key at tick 1,871 and match the full random stream for all 4,302 updates.
 
@@ -99,18 +103,18 @@ Use [tests/demos](tests/demos/README.md) from the repo root. **Run and validate 
 
 | Game | Inputs and coverage | Checks |
 | --- | --- | ---: |
-| Duke Nukem 3D (`duke`) | Weapons, co-op, force fields on the last wall, level transitions, all four boss deaths, missing-map demo suppression and six reported Atomic demos | 297 |
-| NAM (`nam`) | M16, sniper timing, airstrike trajectory, claymores, Huey flight, officer and exit triggers and 34 installed levels | 287 |
-| WWII GI (`ww2gi`) | Thompson, Colt impacts and CON burst override, TNT, vehicles, prisoners and officers and 30 installed levels | 282 |
-| Duke Caribbean (`vaca`) | Island enemies, beach ball and closing door, all 12 maps and one distinct retail recording | 277 |
-| Duke Nuclear Winter (`nwinter`) | Elves, snow, Santa, inactive enemies, E2L7 scenery, all eight maps and three retail recordings | 299 |
-| Redneck Rampage (`rr`) | Weapons, animals, both boss finales, locks, timed exits, Route 66, music and silent attract mode | 247 |
-| Rides Again (`ra`) | Redneck mechanics, moving rocks, El Peso, Mama’s finale, boats, motorcycles and cheat mounts | 300 |
+| Duke Nukem 3D (`duke`) | Weapons, co-op, force fields on the last wall, level transitions, all four boss deaths, missing-map demo suppression and six reported Atomic demos | 298 |
+| NAM (`nam`) | M16, sniper timing, airstrike trajectory, claymores, Huey flight, officer and exit triggers and 34 installed levels | 288 |
+| WWII GI (`ww2gi`) | Thompson, Colt impacts and CON burst override, TNT, vehicles, prisoners and officers and 30 installed levels | 283 |
+| Duke Caribbean (`vaca`) | Island enemies, beach ball and closing door, all 12 maps and one distinct retail recording | 278 |
+| Duke Nuclear Winter (`nwinter`) | Elves, snow, Santa, inactive enemies, E2L7 scenery, all eight maps and three retail recordings | 300 |
+| Redneck Rampage (`rr`) | Weapons, animals, both boss finales, locks, timed exits, Route 66, music and silent attract mode | 248 |
+| Rides Again (`ra`) | Redneck mechanics, moving rocks, El Peso, Mama’s finale, boats, motorcycles and cheat mounts | 303 |
 | PowerSlave (`ps`) | VCR packet contents and timing, starting equipment, traps, exits, Power Key pickup and rerecorded turns | 189 |
-| Blood (`blood`) | 144 original slots with two DOS-compatible corrections, 13 action and aiming checks, 20 playlists, 63 batches, selection and recorder checks | 256 |
+| Blood (`blood`) | 144 original slots with two DOS-compatible corrections, 13 action and aiming checks, 20 playlists, 63 batches, selection and recorder checks | 257 |
 | Witchaven I and II (`wh1`, `wh2`), TekWar (`tw`) | DOS keyboard replays for idle, wall collision, jump, crouch and opening map movement at three fixed cycle settings | 15 each |
 
-Across the nine native-demo games, **2,434 checks** cover 2,355 DOS-backed playbacks, 16 recorder tests and 63 FBuild controls. The 45 scripted DOS profiles bring the offline total to **2,479**. The scripted profiles use Steam Original Witchaven 1.1a and II 2.0c and TekWar 1.1. They have no FBuild playback yet. Use the offline audit to check their fixtures. Exclude these 45 profiles from the FBuild total.
+Across the nine native-demo games, **2,444 checks** cover 2,355 DOS-backed playbacks, 17 recorder tests and 72 FBuild controls. The 45 scripted DOS profiles bring the offline total to **2,489**. The scripted profiles use Steam Original Witchaven 1.1a and II 2.0c and TekWar 1.1. They have no FBuild playback yet. Use the offline audit to check their fixtures. Exclude these 45 profiles from the FBuild total.
 
 ### From a clean checkout
 
@@ -140,11 +144,12 @@ python tests/demos/run.py --sets controls recording
 ```
 
 - The [four additional Rednukem suites](tests/demos/README.md#nam-wwii-gi-and-duke-expansions) include 1,016 room tests, 84 stock maps and five longer stock routes. Use `--match '/custom/(campaign|deathmatch|route)-'` to select these cases. The eleven `route-` cases across eight games include a complete run of Nuclear Winter E2L1. The two `spawn-e2l5` runs compare fire animation, ammunition and enemy activation in Redneck Rampage with and without monsters. Keep the two Duke expansions in their own folders and their shared Atomic data in `tests/demos/local/duke/`. Keep installed maps and original retail recordings out of Git.
-- The default runs 2,434 checks with NBlood as the Blood port. Run `--blood-port notblood` separately for 243 vanilla playback checks from the same Blood fixtures and DOS references. The 13 NBlood recorder tests only apply to NBlood. Reports use separate `ports-` and `notblood-` prefixes. Pass the same selector to `inspect_demo.py`. Keep validation demos, test maps and test INIs in `tests/demos/fixtures/blood/`. The retail runtime archive contains only game resources. Check enhanced behavior against the pinned NotBlood revision.
+- The default runs 2,444 checks with NBlood as the Blood port. Run `--blood-port notblood` separately for 243 vanilla playback checks from the same Blood fixtures and DOS references. The 14 NBlood recorder tests only apply to NBlood. Reports use separate `ports-` and `notblood-` prefixes. Pass the same selector to `inspect_demo.py`. Keep validation demos, test maps and test INIs in `tests/demos/fixtures/blood/`. The retail runtime archive contains only game resources. Check enhanced behavior against the pinned NotBlood revision.
 - Use `--games duke --sets reported` for the six Duke recordings. `--issues 425 678 986` also includes PowerSlave's installed demo. Keep the two #678 maps in their separate folders. See [reported playback regressions](tests/demos/README.md#reported-playback-regressions) for DOS lengths and the original failure points.
 - Use `--issues` to select all checks tied to a report, including the retail PowerSlave demo. The [issue coverage notes](tests/demos/README.md#additional-local-recording-checks) distinguish original inputs, derived controls and recording tests. Keep #678's maps isolated. The #964 DOS control covers only the complete input prefix and cannot verify the original two kills.
 - Read [what the tests check](tests/demos/README.md#what-the-tests-check) before changing the assertions. Check colored switches in solo, co-op and deathmatch. Check DMO settings and both players’ commands at the 2,520-input refill. A one-player recording also crosses the second refill. Check the actual exit, destination and subsequent spawn separately from reaching the last input. For Blood, compare the queued commands, the player profile at each segment start, and the pre-update weapon, ammunition and targeting data. For PowerSlave, check every packet including zero-step records and multi-step turns.
-- The Rides Again #372 slot-zero demos reproduce a DOS duplication bug. Retain both original DOS results. For FBuild, require the healthy slot-one trace with the same commands and the two starting sprites reversed. A second parked vehicle is a failure.
+- For Rides Again #372, compare both DMO slots with their own DOS traces. Vanilla play must reproduce the original slot-zero duplication. Enhanced play and EDM must consume the vehicle and match the slot-one control with identical commands. Preserve cheat mounts and unrelated sprites in both modes.
+- Run `python tests/demos/run.py --match vanilla-game` to check ordinary single-player games in all seven Rednukem game suites. Apply the normal aiming preferences before the first tick. Compare the commands, scenario goals, game state and random stream with the same DOS references as the DMOs.
 - The [FBuild controls](tests/demos/README.md#fbuild-playback-controls) include pause and rewind, native EDM round trips at 59, 60 and 2,537 ticks with and without compression, seeds and snapshots, map transitions, startup, music and vehicle cheats. The long EDM seeks back to the latest snapshot and then to the initial state. Use `--keep` to retain the second pass as well as the first.
 - Build only the `ports` observer for validation. Rebuild it after editing game or engine sources. The instrumented build uses a private copy of the checkout and records its source fingerprint. The recording tests use the private build to check output files. They never send keystrokes to the desktop.
 - The default command and `run.py ports --fast` both run FBuild in fast-forward. Use the same mode for targeted checks, controls and reruns. Never start an emulator or retry at normal speed when validating demos.
@@ -162,7 +167,7 @@ python tests/demos/inspect_demo.py duke/custom/lean-right
 
 The separate NotBlood suite passed all 243 vanilla playback checks on Windows x64, matching 3,082,043 observations against the DOS references.
 
-The expanded Windows x64 suite passed all 2,434 checks in fast-forward. The 2,355 DOS-backed cases cover 4,259,828 observations. The 16 recorder checks and 63 FBuild controls are separate from the DOS comparison. The latter include compressed and raw EDM snapshots, both rewind paths and both force-field maps.
+The Windows x64 suite passed all 2,444 checks in fast-forward. The 2,355 DOS-backed cases cover 4,259,828 observations. The 17 recorder checks and 72 FBuild controls cover mixed Blood formats, compressed and raw EDM snapshots, both rewind paths, force fields and the two vehicle modes. All seven ordinary vanilla games matched the DOS references for 3,225 updates.
 
 The initial NAM, WWII GI, Caribbean and Nuclear Winter runs matched 974 of 997 checks. The 23 repeatable differences were eight in NAM, 14 in WWII GI and one on Nuclear Winter E2L7. All 242 Caribbean checks passed before and after the fixes.
 

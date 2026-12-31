@@ -4,13 +4,17 @@ import struct
 import wave
 
 import playback
-from formats import DUKE, DUKE_ADDONS, DUKE_GAMES, RA, RR, Room, mapname
+from formats import DUKE, DUKE_ADDONS, DUKE_GAMES, NAM, NWINTER, RA, RR, VACA, WW2GI, Room, mapname
 from live import link_or_copy
 from reference import require
 
 EDM = "edemo001.edm"
 ENTRY = (1930, 870, 384)
 COMMAND = struct.Struct("<5i")
+VANILLA_CASES = {
+    DUKE: "ai-trooper-shooting", RR: "shoot-bottle", RA: "rock-impact",
+    NAM: "airstrike", WW2GI: "colt-1911", VACA: "beach-ball", NWINTER: "gun-elf",
+}
 
 
 def entries(g):
@@ -18,6 +22,7 @@ def entries(g):
         return g, "controls", name, dict(case=case, **opts)
 
     if g in (*DUKE_GAMES, RR, RA):
+        yield control("vanilla-game", VANILLA_CASES[g])
         yield control("pause-rewind", "final-refill")
         # The first default EDM snapshot falls between the 59th and 60th input.
         for count in (59, 60):
@@ -44,6 +49,8 @@ def entries(g):
         yield control("music-episode-2", issue=711)
         yield control("episode-end", "boss-finale")
     if g == RA:
+        for vehicle in ("bike", "boat"):
+            yield control(f"native-edm-{vehicle}-slot-0", f"{vehicle}-slot-0", ticks=1024, issue=372)
         yield control("cheat-bike", issue=372)
         yield control("cheat-boat", issue=372)
 
@@ -63,7 +70,14 @@ def audit(entry):
     catalog.audit(source(entry))
     if "ticks" in entry[3]:
         q = catalog.authored(entry[0])[entry[3]["case"]]
-        require(0 < entry[3]["ticks"] <= len(q.seq), "Missing EDM inputs")
+        # DOS pads these two recordings with idle commands to a full block.
+        if entry[3].get("issue") == 372:
+            paired = catalog.authored(RA)[q.name[:-1]+"1"]
+            require(q.files()[0] == paired.files()[0] and q.room.sprites == paired.room.sprites[::-1]
+                    and q.room.sectors == paired.room.sectors, "Unpaired vehicle controls")
+            require(len(q.seq) <= entry[3]["ticks"] == source(entry)[3]["ticks"], "Missing padded vehicle input")
+        else:
+            require(0 < entry[3]["ticks"] <= len(q.seq), "Missing EDM inputs")
 
 
 def missing_map(demo):
@@ -98,7 +112,7 @@ def audio(wd, args):
         out.writeframes(bytes(22050*2*12))
 
 
-def launch(entry, stage, wd, read=None):
+def launch(entry, stage, wd, read=None, *, vanilla=None):
     import catalog
     import ports
 
@@ -143,7 +157,7 @@ def launch(entry, stage, wd, read=None):
             room.sectors[0].tag = 1
         (wd / "E1L1.MAP").write_bytes(room.serialize(g))
         args += ["-v1", "-l1", "-s2"]
-    elif name.startswith("native-edm"):
+    elif name == "vanilla-game" or name.startswith("native-edm"):
         if read:
             action = "read"
             if row.get("seek"):
@@ -151,13 +165,13 @@ def launch(entry, stage, wd, read=None):
             link_or_copy(read, wd / EDM)
             args.append(f"-d{EDM}:0")
         else:
-            action = "write"
-            env["CC_TICKS"] = str(row["ticks"])
-            if "config" in row:
-                script = "".join(f"demorec_{k} {v}\n" for k, v in row["config"].items())
-                (wd / "autoexec.cfg").write_text(script, encoding="ascii")
-            args += [f"-v{DUKE_ADDONS.get(g, 0)+1}", "-l1", "-s2", "-r"]
-            commands = (COMMAND.pack(*playback.dmo_controls(q.seq, i)) for i in range(row["ticks"]))
+            action = "write" if vanilla is None else "play"
+            ticks = row.get("ticks", base[3]["ticks"])
+            env["CC_TICKS"] = str(ticks)
+            args += [f"-v{DUKE_ADDONS.get(g, 0)+1}", "-l1", "-s2"]
+            if action == "write":
+                args.append("-r")
+            commands = (COMMAND.pack(*playback.dmo_controls(q.seq, i)) for i in range(ticks))
             (wd / "commands.bin").write_bytes(b"".join(commands))
     elif name == "pause-rewind":
         action = "rewind"
@@ -170,6 +184,13 @@ def launch(entry, stage, wd, read=None):
             level = 5 if name == "secret-spawn" else 1
             room = Room(start=ENTRY[:2], angle=ENTRY[2])
             (wd / mapname(g, episode=DUKE_ADDONS.get(g, 0), level=level)).write_bytes(room.serialize(g))
+    if action in ("write", "read") or vanilla:
+        # An EDM must suppress the preference. Ordinary gameplay must honor it.
+        script = "cl_vanilla 1\n"
+        if action == "write":
+            script += "".join(f"demorec_{k} {v}\n" for k, v in row.get("config", {}).items())
+        (wd / "autoexec.cfg").write_text(script, encoding="ascii")
+        env["CC_VANILLA_PREF"] = "1"
     env["CC_CONTROL"] = action
     reason = ports.execute(wd, args, env)
     require(not reason, (action, reason))
@@ -301,6 +322,45 @@ def rewind(entry, stage, wd, raw, lines):
     return status, ticks*2-1, detail
 
 
+def check_live_game(g, label, folder, live, events):
+    """Verify simulation against DOS while the game is neither playing nor recording a demo."""
+    import catalog
+    from porttrace import HEADER, STRIDE, convert, gameplay_digests, goals, layout
+
+    q = catalog.authored(g)[label]
+    ref = catalog.baselines(g)[label]
+    keys, fields = layout(g, q)
+    require(len(live) == STRIDE * ref["ticks"] and not (folder / EDM).exists(), "Expected a full unrecorded game")
+    require(only(events, "newgame")[3] == 4, "Expected normal gameplay")
+    rows = []
+    for t in range(ref["ticks"]):
+        offset = t * STRIDE
+        header = HEADER.unpack_from(live, offset)
+        require(header[1] == t+1 and header[49:54] == playback.dmo_controls(q.seq, t), ("live input", label, t+1))
+        require(header[56] == 1 and header[59] == q.options.get("skill", 2), ("aim or difficulty", label, t+1))
+        rows.append(tuple(convert(header, fields, live, offset, g)))
+    errors = goals(q, keys, rows, ref["observed"])
+    require(not errors, (label, errors))
+    require(gameplay_digests(keys, rows) == ref["full"], ("live state or RNG differs", label))
+    return ref["ticks"]
+
+
+def vehicle_modes(entry, stage, wd, recording):
+    """Compare unrecorded play with the slot-zero DOS behavior and the enhanced EDM."""
+    case = entry[3]["case"]
+    for vanilla in (True, False):
+        folder = wd / ("vanilla" if vanilla else "enhanced")
+        folder.mkdir()
+        live, events = launch(entry, stage, folder, vanilla=vanilla)
+        # The slot-one DOS control has the same inputs, but consumes the
+        # vehicle correctly. Enhanced play should match it even at slot zero.
+        label = case if vanilla else case[:-1]+"1"
+        ticks = check_live_game(RA, label, folder, live, events)
+        if not vanilla:
+            mismatch = compare_state(live, recording, ticks, native=True)
+            require(not mismatch, ("enhanced play vs recording", mismatch))
+
+
 def native(entry, stage, wd, raw, lines):
     from porttrace import HEADER, STRIDE, event
 
@@ -363,6 +423,8 @@ def native(entry, stage, wd, raw, lines):
         if result:
             return result[0], position+result[1], f"input {start+result[1]}, {result[2]}"
         position += stop-start
+    if entry[3].get("issue") == 372:
+        vehicle_modes(entry, stage, wd, raw)
     return "pass", total, ""
 
 
@@ -370,12 +432,19 @@ def run(entry, stage, wd):
     from porttrace import compare
 
     g, _, name, _ = entry
+    if name == "vanilla-game":
+        raw, lines = launch(entry, stage, wd, vanilla=True)
+        return "pass", check_live_game(g, entry[3]["case"], wd, raw, lines), ""
     raw, lines = launch(entry, stage, wd)
     if name.startswith("native-edm"):
         return native(entry, stage, wd, raw, lines)
     if name.startswith("cheat-"):
         check_cheat(name, lines)
-        return "pass", 4, ""
+        folder = wd / "vanilla"
+        folder.mkdir()
+        _, events = launch(entry, stage, folder, vanilla=True)
+        check_cheat(name, events)
+        return "pass", 8, ""
     if name.startswith("music-"):
         game = only(lines, "newgame")
         require(game[:4] == (2, int(name[-1])-1, 0, 4) and game[-1] == 1, ("Wrong new game", game))

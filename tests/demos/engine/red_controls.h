@@ -147,14 +147,14 @@ static void vehicle(bool boat)
     }
 }
 
-static void writeEdm()
+static void playCommands(bool recording)
 {
-    if (ud.recstat != 1 || !g_demo_filePtr)
+    if (ud.recstat != int(recording) || bool(g_demo_filePtr) != recording)
         exit(160);
     FILE *in = fopen("commands.bin", "rb");
     if (!in) exit(161);
     int32_t c[5];
-    start("edemo001.edm", ud.level_number, number("CC_TICKS"), ud.multimode, redGame(), ud.volume_number);
+    start(recording ? "edemo001.edm" : "live", ud.level_number, number("CC_TICKS"), ud.multimode, redGame(), ud.volume_number);
     while (fread(c, sizeof(c), 1, in) == 1)
     {
         input_t a = {};
@@ -168,7 +168,13 @@ static void writeEdm()
         redTick(ud.reccnt, g_demo_cnt, &a);
     }
     fclose(in);
+    if (!recording)
+    {
+        finish("live");
+        return;
+    }
     G_CloseDemoWrite();
+    checkRules(true, 1);
     fprintf(events, "closed %d %d %d\n", g_demo_cnt, ud.recstat, g_demo_filePtr == nullptr);
     finish("record");
 }
@@ -180,8 +186,10 @@ void AuditNewGame()
         return;
     Audit::openFiles();
     Audit::position("newgame", Audit::redGame());
-    if (Audit::control("write"))
-        Audit::writeEdm();
+    if (Audit::control("write") || Audit::control("play"))
+        Audit::playCommands(Audit::control("write"));
+    if (ud.recstat == 0)
+        Audit::checkRules(Audit::number("CC_VANILLA_PREF"), Audit::number("CC_VANILLA_PREF"));
     if (Audit::control("bike") || Audit::control("boat"))
         Audit::vehicle(Audit::control("boat"));
     exit(0);

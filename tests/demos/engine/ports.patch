@@ -52,7 +52,17 @@
  
  int nBuild = 0;
  
-@@ -385,6 +395,7 @@
+@@ -249,4 +259,9 @@
+     at0 = 0;
+     at1 = 0;
+     m_bLegacy = false;
++    if (Audit::segment >= 0)
++    {
++        int const pref = Audit::number("CC_VANILLA_PREF");
++        Audit::checkRules(pref, pref);
++    }
+ }
+@@ -385,6 +397,7 @@
          gGameMenuMgr.Push(&menuMain, -1);
          at2 = 1;
      }
@@ -139,14 +149,16 @@
  
          besttarget = sPlayerInput[nLocalPlayer].nTarget;
          Ra[nLocalPlayer].nTarget = besttarget;
-@@ -1507,6 +1511,7 @@
-     }
-     else
-     {
+@@ -1549,4 +1553,9 @@
+     kclose(hVCRRead);
+     hVCRRead = buildvfs_kfd_invalid;
+     bInDemo = bPlayback = kFalse;
++    Audit::checkRules(false, 0);
++    if (levelnew > 99)
++        Audit::finish("end-level", levelnew);
++    else
 +        Audit::finish("vcr-eof");
-         kclose(hVCRRead);
-         hVCRRead = buildvfs_kfd_invalid;
-         bPlayback = kFalse;
+ }
 @@ -2416,6 +2421,8 @@
      if (bPlayback)
      {
@@ -156,14 +168,6 @@
          levelnew = GameStats.nMap;
          levelnum = GameStats.nMap;
          forcelevel = GameStats.nMap;
-@@ -2541,6 +2548,7 @@
-     {
-         if (levelnew >= 0)
-         {
-+            if (bPlayback && levelnew>99) Audit::finish("end-level",levelnew);
-             CONTROL_BindsEnabled = 0;
-             goto LOOP1;
-         }
 @@ -2572,6 +2580,22 @@
              if (moveframes > 4)
                  moveframes = 4;
@@ -187,7 +191,7 @@
              if (moveframes != 0)
                  tclocks2 = totalclock;
  
-@@ -2599,5 +2623,18 @@
+@@ -2599,4 +2623,17 @@
              {
                  GetLocalInput();
 +                if (bRecord && Audit::number("CC_RECORD") == 965)
@@ -204,8 +208,7 @@
 +                    sPlayerInput[nLocalPlayer].i = in[9];
 +                }
  
-                 sPlayerInput[nLocalPlayer].xVel = lPlayerXVel;
-                 sPlayerInput[nLocalPlayer].yVel = lPlayerYVel;
+                 SetLocalInput();
 @@ -2645,6 +2682,7 @@
                  }
  
@@ -438,14 +441,18 @@
  void app_crashhandler(void)
  {
      G_CloseDemoWrite();
-@@ -8539,6 +8545,8 @@
-     if (ud.warp_on == 1)
-     {
-         G_NewGame_EnterLevel();
+@@ -8601,6 +8607,12 @@
+         else g_player[myconnectindex].ps->palookup = g_player[myconnectindex].pcolor;
+     }
+ 
++    // The first local command comes after P_SetupMiscInputSettings sets auto-aim.
++    if (ud.warp_on == 1)
++    {
 +        extern void AuditNewGame();
 +        AuditNewGame();
-         // may change ud.warp_on in an error condition
-     }
++    }
+     ud.warp_on = 0;
+     KB_KeyDown[sc_Pause] = 0;   // JBF: I hate the pause key
  
 --- a/source/rr/src/sounds.cpp
 +++ b/source/rr/src/sounds.cpp
@@ -477,7 +484,32 @@
 +#define OBS_NOTBLOOD
 +#include "../../../observer.h"
  #include "view.h"
-@@ -421,2 +427,3 @@
+@@ -280,3 +287,8 @@
+     bRecording = 0;
+     bPlaying = 0;
++    if (Audit::segment >= 0)
++    {
++        int const pref = Audit::number("CC_VANILLA_PREF");
++        Audit::checkRules(pref, pref);
++    }
+ }
+@@ -284,4 +295,15 @@
+ bool CDemo::SetupPlayback(const char *pzFile)
+ {
++    if (Audit::segment < 0 && Audit::number("CC_DOS_RECORD"))
++    {
++        Audit::checkRules(false, 0);
++        if (!Create("PROBE.DEM"))
++            exit(170);
++        Audit::checkRules(true, 0);
++        GINPUT inputs[kMaxPlayers] = {};
++        Write(inputs);
++        Close();
++        Audit::checkRules(false, 0);
++    }
+     bRecording = 0;
+     bPlaying = 0;
+@@ -421,2 +443,3 @@
      }
 +    if (Audit::number("CC_RATE")>1) timerInit(CLOCKTICKSPERSECOND*Audit::number("CC_RATE"));
      gNetFifoClock = totalclock;

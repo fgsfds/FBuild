@@ -20,7 +20,7 @@ def vehicles(g):
             if not index:
                 room.sprites.reverse()
             # The original executable treats slot zero as a cheat mount.
-            # Retain that DOS reference, including the duplicate, for diagnosis.
+            # Vanilla play and DMO playback must reproduce the duplication.
             goals = []
             for i, tick in enumerate((33, 104, 175, 246, 317, 388)):
                 on = 1 - i % 2

@@ -20,6 +20,8 @@ python tests/demos/run.py --jobs 4
 
 The [FBuild harness](README.md) is the only validation path. It checks the command queue, player state and random seed against the saved DOS references in vanilla mode. The [Blood fixtures](fixtures/blood/) include the DOS-compatible TEST097 and TEST117. Keep the fixtures, maps and test INI out of `notblood.pk3`.
 
+The saved Vanilla Mode preference controls ordinary single-player gameplay. Both legacy on values now use DOS mouse look, weapon selection and collision behavior. Playback and recording always use the DOS rules in NotBlood. The playlists load the old `VanillaMode = 2` setting and the batches start with vanilla off and mutators enabled. Both must still match the same DOS results. The `ONE.DEM` check first records one input with the preference off. It verifies the DOS header, the forced recording mode and the restored setting before playing the fixture. Use `--keep` to inspect the resulting `PROBE.DEM`.
+
 ### Differences from the original upstream build
 
 The pinned Windows x64 build used MinGW-w64 GCC 16.2 with `make blood SDLCONFIG= LTO=0`. Its validator passed 140 demos and skipped TEST038, TEST085, TEST096 and TEST098 with these compiler settings. In separate instrumented runs, pinned NotBlood and the initial integration produced identical traces for both differences below. The same recordings accounted for two batch failures.

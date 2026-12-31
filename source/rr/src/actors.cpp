@@ -107,7 +107,7 @@ void A_RadiusDamage(int spriteNum, int blastRadius, int dmg1, int dmg2, int dmg3
 {
     uspritetype const *const pSprite = (uspritetype *)&sprite[spriteNum];
 
-    bool const legacyDemo = Demo_IsLegacyPlayback();
+    bool const vanilla = VanillaMode();
     int16_t damageSector = -1;
     int32_t sectorCount = 0;
     int32_t numSectors = 1;
@@ -162,7 +162,7 @@ void A_RadiusDamage(int spriteNum, int blastRadius, int dmg1, int dmg2, int dmg3
 
             // DOS reuses the last visibility sector. Starting from each wall instead
             // can put the blast behind a mirror in overlapping sectors.
-            if (!legacyDemo)
+            if (!vanilla)
                 damageSector = (nextSector >= 0) ? wall[wall[w].nextwall].nextsector : sectorofwall(w);
 
             vec3_t const vect    = { (((pWall->x + wall[pWall->point2].x) >> 1) + pSprite->x) >> 1,
@@ -174,7 +174,7 @@ void A_RadiusDamage(int spriteNum, int blastRadius, int dmg1, int dmg2, int dmg3
             {
                 // DOS checks visibility halfway to the wall, then breaks glass at the wall's first vertex.
                 vec3_t const wallPos = { pWall->x, pWall->y, pSprite->z };
-                A_DamageWall(spriteNum, w, legacyDemo ? &wallPos : &vect, pSprite->picnum);
+                A_DamageWall(spriteNum, w, vanilla ? &wallPos : &vect, pSprite->picnum);
             }
         }
     }
@@ -457,7 +457,7 @@ int32_t A_MoveSprite(int32_t spriteNum, vec3_t const * const change, uint32_t cl
 
     // DOS keeps the sprite in its old sector when clipmove returns -1, but
     // still uses the raw result in the hit code if vertical movement fails.
-    int const hitSector = (newSectnum < 0 && !Demo_IsLegacyPlayback()) ? pSprite->sectnum : newSectnum;
+    int const hitSector = (newSectnum < 0 && !VanillaMode()) ? pSprite->sectnum : newSectnum;
     if (newSectnum == -1)
     {
         newSectnum = pSprite->sectnum;
@@ -570,7 +570,7 @@ void A_AddToDeleteQueue(int spriteNum)
 void A_SpawnMultiple(int spriteNum, int tileNum, int spawnCnt)
 {
     spritetype *pSprite = &sprite[spriteNum];
-    int const owner = RR && Demo_IsLegacyPlayback() && tileNum == MONEY ? 0 : spriteNum;
+    int const owner = RR && VanillaMode() && tileNum == MONEY ? 0 : spriteNum;
 
     for (; spawnCnt>0; spawnCnt--)
     {
@@ -588,7 +588,7 @@ void A_SpawnMultiple(int spriteNum, int tileNum, int spawnCnt)
 // sprite for debris, which affects conveyor movement and sprite reuse.
 static int A_GutsOwner(int spriteNum, int playerNum)
 {
-    if (!Demo_IsLegacyPlayback())
+    if (!VanillaMode())
         return spriteNum;
 
     return g_player[playerNum < 0 ? myconnectindex : playerNum].ps->i;
@@ -3269,7 +3269,7 @@ default_case:
                         DELETE_SPRITE_AND_CONTINUE(spriteNum);
                 }
                 else if ((pSprite->picnum == RPG || (RRRA && pSprite->picnum == RPG2)) && sector[pSprite->sectnum].lotag == ST_2_UNDERWATER && (REALITY || pSprite->xrepeat >= 10)
-                         && rnd((RR && Demo_IsLegacyPlayback()) ? 184 : 140))
+                         && rnd((RR && VanillaMode()) ? 184 : 140))
                     A_Spawn(spriteNum, WATERBUBBLE);
 
                 goto next_sprite;
@@ -4092,7 +4092,6 @@ static inline int A_ManhattanDistance(int s1, int s2)
 
 ACTOR_STATIC void G_MoveActors(void)
 {
-    extern char g_demo_legacy;
     int spriteNum;
 
     if (!DEER && g_jailDoorCnt)
@@ -6478,7 +6477,7 @@ DETONATEB:
             }
         }
 
-        if (deleteAfterExecute && ud.recstat == 2 && g_demo_legacy)
+        if (deleteAfterExecute && VanillaMode())
         {
             A_DeleteSprite(spriteNum);
             deleteAfterExecute = 0;

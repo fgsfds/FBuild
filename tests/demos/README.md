@@ -35,26 +35,28 @@ The runner reads the loose fixtures directly. For example, [Duke's jump test](fi
 
 ## Coverage
 
-The nine native-demo games have **2,434 checks**. Of these, **2,355** replay DOS-verified recordings, **16** test the Blood and PowerSlave recorders and **63** exercise FBuild controls. The table counts test IDs. A single test can start more than one process.
+The nine native-demo games have **2,444 checks**. Of these, **2,355** replay DOS-verified recordings, **17** test the Blood and PowerSlave recorders and **72** exercise FBuild controls. The table counts test IDs. A single test can start more than one process.
 
 | Game | ID | Generated | Retail | Blood | Sequences | Batches | Reported | Recording | Controls | Total |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Duke Nukem 3D | `duke` | 273 | 3 | | 2 | | 6 | | 13 | 297 |
-| NAM | `nam` | 278 | | | 2 | | | | 7 | 287 |
-| WWII GI | `ww2gi` | 273 | | | 2 | | | | 7 | 282 |
-| Duke Caribbean | `vaca` | 267 | 1 | | 2 | | | | 7 | 277 |
-| Duke Nuclear Winter | `nwinter` | 287 | 3 | | 2 | | | | 7 | 299 |
-| Redneck Rampage | `rr` | 229 | 3 | | 2 | | | | 13 | 247 |
-| Rides Again | `ra` | 287 | 2 | | 2 | | | | 9 | 300 |
+| Duke Nukem 3D | `duke` | 273 | 3 | | 2 | | 6 | | 14 | 298 |
+| NAM | `nam` | 278 | | | 2 | | | | 8 | 288 |
+| WWII GI | `ww2gi` | 273 | | | 2 | | | | 8 | 283 |
+| Duke Caribbean | `vaca` | 267 | 1 | | 2 | | | | 8 | 278 |
+| Duke Nuclear Winter | `nwinter` | 287 | 3 | | 2 | | | | 8 | 300 |
+| Redneck Rampage | `rr` | 229 | 3 | | 2 | | | | 14 | 248 |
+| Rides Again | `ra` | 287 | 2 | | 2 | | | | 12 | 303 |
 | PowerSlave | `ps` | 182 | 1 | | 2 | | 1 | 3 | | 189 |
-| Blood | `blood` | | | 157 | 20 | 63 | 3 | 13 | | 256 |
-| **FBuild** | | **2,076** | **13** | **157** | **36** | **63** | **10** | **16** | **63** | **2,434** |
+| Blood | `blood` | | | 157 | 20 | 63 | 3 | 14 | | 257 |
+| **FBuild** | | **2,076** | **13** | **157** | **36** | **63** | **10** | **17** | **72** | **2,444** |
 
 The [scenario generators](scenarios/) define **6,652 explicit conditions** in addition to the per-tick comparisons. Blood’s 157 standalone checks use 144 original slots, 12 derived recordings and one replay with auto-aim disabled. The 15 pairs, five additional playlists, 63 batches, individual demos and reported cases check all 351 segment starts.
 
-The [keyboard plans](scenarios/keys.py) for Witchaven I, Witchaven II and TekWar cover idle, both wall contacts, jumping, crouching and movement with turn and attack inputs on the original opening map. Each runs at 13,400, 21,300 and 26,800 DOSBox cycles. The offline audit includes these 45 profiles for a total of 2,479 checks. FBuild has no scripted playback for these games yet, so the live run skips them.
+The [keyboard plans](scenarios/keys.py) for Witchaven I, Witchaven II and TekWar cover idle, both wall contacts, jumping, crouching and movement with turn and attack inputs on the original opening map. Each runs at 13,400, 21,300 and 26,800 DOSBox cycles. The offline audit includes these 45 profiles for a total of 2,489 checks. FBuild has no scripted playback for these games yet, so the live run skips them.
 
 ### What the tests check
+
+The test builds check the active simulation rules and the saved preference independently. DOS recordings force vanilla on. Native NBlood DEM and Rednukem EDM recordings force it off, even with vanilla enabled in the test profile. Only the game’s recording and playback code handles the file formats. The observers check the switch again after a recording closes, between Blood demos and at VCR end of file. In the NotBlood check for `ONE.DEM`, the recorder also writes one DOS input with the profile set to enhanced play.
 
 - **DMO playback** checks difficulty, cooperative play, friendly fire, aiming mode and the three respawn switches. [Boundary cases](scenarios/boundaries.py) exercise one- and two-input files, turns at input 1,638, and the final commands at 2,519, 2,520, 2,521 and 5,041. The `switch-solo`, `switch-coop` and `switch-deathmatch` cases test a multiplayer-only switch, a linked switch and a colored lock on the same tag. The pickup cases independently enable item or inventory respawn and return for the refill.
 - **All 151 multiplayer demos** compare both players’ commands, positions, headings, sectors, health, weapons and ammunition. [Paired inputs](scenarios/paired.py) stop at 1,259, 1,260 and 1,261 ticks, bracketing the 2,520-command buffer. Player two also gets a separate viewpoint with independent mouse aim. Death, respawn and friendly fire straddle the refill.
@@ -62,7 +64,7 @@ The [keyboard plans](scenarios/keys.py) for Witchaven I, Witchaven II and TekWar
 - **Installed maps.** Eleven `route-` recordings exercise the original maps without edits. The [longer routes](scenarios/campaigns.py) check the death of an enforcer and a disabled duct switch in Duke E4L8. Nuclear Winter E2L1 checks both key readers, a floor trigger, two chaingun pickups and the exact exit to E2L2. The `spawn-e2l5` pair follows ammunition, fire animation and the first enemy encounter with monsters enabled and disabled in Redneck Rampage. Use `--match '/custom/(route-|spawn-e2l5)'` to select these recordings.
 - **Storm timing.** Thunder on Redneck Rampage E2L5 depends on which frames show the sky. These three tests run the renderer in fast-forward at 320×200 with the original aspect ratio, using display ticks and interpolation fractions captured in DOS. FBuild determines visibility and random state independently. Ordinary DMO files contain no display times, so a different rendering speed can change the weather sequence.
 - **Weapons and actors.** [Weapon cases](scenarios/weapon_checks.py) pair Duke's numbered DOS selections with FBuild's Last Weapon and Alt Weapon commands (#1018). They check weapon history, ammo and depletion. Other cases follow falling bombs, sniper interruptions, Colt impact counts, a two-shot CON override, armor drops, an island dragon, elves and a beach ball at a closing door. Four inherited Nuclear Winter bosses and the inactive Rides Again tornado are negative controls. Nuclear Winter also watches sprites 450, 453 and 454 on E2L7.
-- **Rides Again.** [Vehicle controls](scenarios/riding.py) cover both starting slots, steering while firing, dismount speed, remounts, ownership and reserved ammo. DOS duplicates a vehicle in sprite slot zero. Both DOS results are preserved. FBuild's #372 regression test requires the complete slot-one DOS trace with the same inputs for either slot, including zero parked vehicles while riding and exactly one after dismount. The cheat checks use the real console cheat handler and protect an unrelated sprite in slot zero. A separate slope test follows a moving rock until impact and splitting.
+- **Rides Again.** [Vehicle controls](scenarios/riding.py) cover both starting slots, steering while firing, dismount speed, remounts, ownership and ammunition. In #372, vanilla play and DMO playback match the DOS slot-zero duplication. Two additional controls run the same commands in ordinary play with each setting and record and replay an EDM. Enhanced play must match the healthy slot-one DOS trace even when the map puts the vehicle in slot zero. Both cheats must leave an unrelated sprite in slot zero intact in each mode. A separate slope test follows a moving rock until impact and splitting.
 - **PowerSlave** [VCR cases](scenarios/packets.py) cover zero through seven updates per packet, including zero-step packets at either end, a single packet, target changes, health and inventory headers, item use, motion and held fire. Every packet is checked before use. One sarcophagus test reaches the exit on the last of seven updates. Its six-update counterpart must stay in the level.
 - **Blood** checks the active player’s auto-aim, difficulty, episode and map on every start. A separate decoder checks the command placed in the input queue, including the last command, while respecting the declared length of files with unused trailing bytes. [DOS player traces](expected/blood-actions.json) cover the active weapon, all 12 ammunition counters, the target and the number of candidates before each update. TEST085 and TEST116 must encounter a removed target in vanilla mode. TEST118 must reach the crowded sliding collision.
 - **Blood’s [action controls](fixtures/blood/actions/)** use one and two inputs, bracket the 1,024-command refill and run through a second refill with the player alive or dead. Five playlists check state after restarts. `TRIGGER` ends on a shot. `SHOT` and `IDLE` differ by one trigger bit and allow eight more samples to check ammo use. `SHOT-NOAIM` replays `SHOT.DEM` without acquiring the target. `LAST046` and `LAST100` retain two extra samples. DOS stopped at input 7,190 even with extra inputs appended to TEST058, so its original endpoint remains.
@@ -71,6 +73,7 @@ The [keyboard plans](scenarios/keys.py) for Witchaven I, Witchaven II and TekWar
 
 [The controls](controls.py) reuse verified recordings or generated inputs in isolated profiles. The private observer drives the normal engine APIs. These checks have no separate DOS execution.
 
+- Run `python tests/demos/run.py --match vanilla-game` to start an ordinary single-player game with vanilla mode on in each Rednukem suite. After the player’s aiming preferences take effect, the observer feeds the same commands as the DMO from the first tick. It checks inputs, scenario goals, game state and the random stream against DOS. The cases cover a shooting trooper in Duke, a bottle in Redneck Rampage, a rock impact in Rides Again, an airstrike in NAM, the Colt in WWII GI, a beach ball in Caribbean and a gun elf in Nuclear Winter.
 - All seven Rednukem games pause before the last input, hold position and random state, rewind to tick 2,518 and compare both passes with uninterrupted playback. The final tick must appear exactly once. Each game also writes and reopens native EDMs of 59, 60 and 2,537 inputs. The short pair brackets the first default snapshot. The long case also runs without snapshots. A third configuration writes uncompressed input and snapshots every seven ticks with seeds disabled. The tests check the requested file format, each snapshot and every simulated tick against the original run. The long recording with snapshots seeks back to position 2,524 using the latest snapshot, then to position 3 using the initial state. Both passes must reproduce the recorded commands, player state, map and sprites.
 - **Force fields.** Duke shoots the final wall on maps with 32 and 8,192 walls. The last wall changes on tick 37 and settles on tick 38. Compare both DOS recordings and reopen both native EDMs to check the last field after snapshot restoration. The larger map subdivides two distant edges without changing the player's route. Use `--games duke --match forcefield` to run all four checks.
 - Duke's `-nodemo` test supplies an actual attract DMO referring to a missing map. The guard must skip it before any file open. A valid explicit demo must still play. Route 66 uses the original CON files, a generated room and two one-pixel ART overlays to test automatic suppression and explicit playback.
@@ -78,7 +81,7 @@ The [keyboard plans](scenarios/keys.py) for Witchaven I, Witchaven II and TekWar
 
 ### NAM, WWII GI and Duke expansions
 
-[The four suites](scenarios/editions.py) contain 1,105 generated recordings, four distinct installed demos, eight checks for looping and automatic demo changes and 28 FBuild controls. Each recording has a separate reference from the corresponding DOS game. Both expansions use Duke Nukem 3D Atomic 1.5 with the expansion archive and script. The observer checks the game, episode and level so an accidental launch of the base game fails the test.
+[The four suites](scenarios/editions.py) contain 1,105 generated recordings, four distinct installed demos, eight checks for looping and automatic demo changes and 32 FBuild controls. Each recording has a separate reference from the corresponding DOS game. Both expansions use Duke Nukem 3D Atomic 1.5 with the expansion archive and script. The observer checks the game, episode and level so an accidental launch of the base game fails the test.
 
 - **1,016 test rooms** exercise movement, map logic, inventory, combat and scripted actors. Examples include [planting a claymore](fixtures/cases/nam/plant-claymore/), [firing the Colt 1911](fixtures/cases/ww2gi/colt-1911/), [bouncing a beach ball](fixtures/cases/vaca/beach-ball/) and [spawning snow](fixtures/cases/nwinter/snowmaker/).
 - **84 installed levels** cover all 45 single-player maps and all 39 multiplayer maps in the four releases. The `campaign-` and `deathmatch-` cases use only a DMO, including [Caribbean's secret level](fixtures/cases/vaca/campaign-vacasl/). Five additional `route-` recordings exercise longer runs through these maps. Deathmatch recordings contain two players. Checks account for automatic weapon pickups and starts without ammunition.
@@ -109,7 +112,7 @@ The Final Confrontation demos from `tfc_demos.zip` each load their own map from 
 
 ## Additional local recording checks
 
-Select by upstream NBlood issue number. The first command below selects **11 DOS-verified playback cases** and **16 FBuild recording checks**. PowerSlave's installed demo remains a single retail case.
+Select by upstream NBlood issue number. The first command below selects **11 DOS-verified playback cases** and **17 FBuild recording checks**. PowerSlave's installed demo remains a single retail case.
 
 ```sh
 python tests/demos/run.py --issues 425 508 678 964 965 986
@@ -124,7 +127,7 @@ python tests/demos/inspect_demo.py duke/reported/678-e2l3
 | #425 | The installed `DEMO.VCR` must acquire the Power Key at tick 1,871. The runner also compares all 4,302 updates, including the random state. |
 | #965 | The [turn control](fixtures/reported/ps/965-turn/) checks nine headings. [Mixed turns](fixtures/cases/ps/mixed-turns/) add signed fractional mouse deltas, attacks, movement, inventory and targets. [Catch-up turns](fixtures/cases/ps/catch-up/) produce 14 one-step packets from five controller updates. All three tests feed polls between and during updates to `-1 -record`, compare every saved packet and replay the resulting VCR against DOS. |
 | #508 | Request `TEST046.DEM` as `ONE.DEM` by itself and again with `TEST019.DEM` as `BLOOD000.DEM`. DOS Blood 1.21 plays the requested 262 inputs alone. When both files exist it selects the 823-input attract demo. A match in the second case means the same selection as DOS. The recorder checks an empty directory, occupied slots 000 and 002, a custom INI prefix, a single free slot at 999 and a full directory. It must use the first free slot or decline when full. All existing files must keep their original bytes. |
-| #964 | [TEST.DEM](fixtures/reported/blood/964-e1m1/TEST.DEM) is the unmodified NBlood v108 attachment from `testdemo.zip`. DOS Blood 1.21 rejects its EDM header. The recorder checks all 587 intact commands and generated streams of 1, 2, 1,023, 1,024, 1,025, 2,048 and 2,049 commands. Each must use 17 bytes. An independent decoder checks all nine fields, including last weapon, items, weapon changes and signed fractional turns and mouse look. FBuild then reopens the finalized recording and checks every decoded command. |
+| #964 | [TEST.DEM](fixtures/reported/blood/964-e1m1/TEST.DEM) is the unmodified NBlood v108 attachment from `testdemo.zip`. DOS Blood 1.21 rejects its EDM header. The recorder checks all 587 intact commands and generated streams of 1, 2, 1,023, 1,024, 1,025, 2,048 and 2,049 commands. Each must use 17 bytes. An independent decoder checks all nine fields, including last weapon, items, weapon changes and signed fractional turns and mouse look. FBuild reopens the finalized recording and checks every decoded command. A mixed playlist plays a native recording between two DOS demos, skips a truncated header and checks the rules, weapon settings and queued inputs at each transition. |
 
 The #964 attachment declares 592 commands. Each needs 137 bits, while the file reserves 136. Only 587 complete commands and 93 bits of the next survive. [PREFIX.DEM](fixtures/reported/blood/964-e1m1/PREFIX.DEM) is a separate DOS control. [The converter](blood_964.py) preserves complete inputs and rounds the accumulated heading to whole Build angles. It supplies no missing commands. Both zombies survived the DOS run, so this control cannot verify the reporter's two kills. The original file and the control have independent checksums.
 
@@ -169,7 +172,7 @@ The build requires a Git checkout. It reads the working files, including local e
 ## Run the tests
 
 ```powershell
-# Run the 2,434 default FBuild checks in fast-forward
+# Run the 2,444 default FBuild checks in fast-forward
 python tests/demos/run.py --jobs 4
 
 # Run the same 243 Blood playback checks separately in NotBlood
@@ -186,7 +189,7 @@ python tests/demos/run.py --issues 372 711 1018
 python tests/demos/run.py --match 'route-|spawn-e2l5|switch-|objective|finale|pair-|peer-|solo-|pause-rewind|native-edm'
 ```
 
-Use `--blood-port notblood` with the same observer build and `local/blood/` files. It selects only Blood playback and skips NBlood's 13 native recording checks. The 243 checks reuse existing fixtures and DOS references, so the offline audit count stays at 2,479. Both games play these files in vanilla mode. The harness stages loose tests from `fixtures/blood/`. No test data is read from `notblood.pk3`. See [NotBlood verification](NOTBLOOD.md) for separate enhanced-mode and release checks.
+Use `--blood-port notblood` with the same observer build and `local/blood/` files. It selects only Blood playback and skips NBlood's 14 native recording checks. The 243 checks reuse existing fixtures and DOS references, so the offline audit count stays at 2,489. Both games play these files in vanilla mode. The harness stages loose tests from `fixtures/blood/`. No test data is read from `notblood.pk3`. See [NotBlood verification](NOTBLOOD.md) for separate enhanced-mode and release checks.
 
 The default command and the explicit `ports --fast` form are equivalent. Rednukem uses its untimed demo profiler. Blood and PowerSlave use accelerated timers. The runner compares playback with the verified DOS references and checks recorder output separately. Always use fast-forward for reruns. Do not run DOS to confirm failures.
 
@@ -210,9 +213,9 @@ python tests/demos/run.py --blood-port notblood --match '^blood/blood/TEST046[.]
 python tests/demos/inspect_demo.py blood/blood/TEST046.DEM --blood-port notblood
 ```
 
-The inspector shows the retained FBuild verdict and sample count. For recording and control checks it reports the assertions directly. A retained run keeps secondary traces under `replay/`, `shortcuts/` or `uninterrupted/` when applicable. If a matching DOS trace was saved previously, it also reports the first unequal step or earlier end. Use `--ports` and `--dos` with folder names under `tests/demos/_work/reports/` to select existing reports. When both Blood traces include `player.bin`, the inspector also identifies weapon, ammo and targeting differences. It never starts a game.
+The inspector shows the retained FBuild verdict and sample count. For recording and control checks it reports the assertions directly. A retained run keeps secondary traces under `replay/`, `shortcuts/`, `uninterrupted/`, `vanilla/` or `enhanced/` when applicable. If a matching DOS trace was saved previously, it also reports the first unequal step or earlier end. Use `--ports` and `--dos` with folder names under `tests/demos/_work/reports/` to select existing reports. When both Blood traces include `player.bin`, the inspector also identifies weapon, ammo and targeting differences. It never starts a game.
 
-For `ra/custom/bike-slot-0` and `ra/custom/boat-slot-0`, the inspector uses the same slot-one reference as the runner. Add `--raw-dos` to see when the original game duplicates a vehicle in slot zero. This changes only the diagnostic display.
+The inspector uses each Rides Again recording’s original DOS trace. Run `--issues 372 --keep` to retain the ordinary vanilla and enhanced traces alongside the two vehicle EDM round trips.
 
 ## Fixture provenance
 
