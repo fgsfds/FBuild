@@ -4193,28 +4193,26 @@ static void Menu_EntryLinkActivate(MenuEntry_t *entry)
 
         r_borderless = newborderless;
 
-        if (videoSetGameMode(n.flags, n.xdim, n.ydim, n.bppmax, upscalefactor) < 0)
-        {
-            r_borderless = pborderless;
-
-            if (videoSetGameMode(p.flags, p.xdim, p.ydim, p.bppmax, upscalefactor) < 0)
-            {
-                videoSetRenderMode(prend);
-                G_GameExit("Failed restoring old video mode.");
-            }
-            else
-            {
-                onvideomodechange(p.bppmax > 8);
-                vsync = videoSetVsync(pvsync);
-            }
-        }
-        else
+        bool accepted = videoSetGameMode(n.flags, n.xdim, n.ydim, n.bppmax, upscalefactor) >= 0;
+        if (accepted)
         {
             videoSetRenderMode(newrendermode);
             vsync = videoSetVsync(newvsync);
-            onvideomodechange(n.bppmax > 8);
+            onvideomodechange(bpp > 8);
+            if (p.xdim != xres || p.ydim != yres || p.flags != fullscreen || p.bppmax != bpp ||
+                prend != videoGetRenderMode() || pvsync != vsync || pborderless != r_borderless)
+                accepted = videoConfirmMode();
         }
-
+        if (!accepted)
+        {
+            if (r_borderless != pborderless) videoResetMode();
+            r_borderless = pborderless;
+            if (videoSetGameMode(p.flags, p.xdim, p.ydim, p.bppmax, upscalefactor) < 0)
+                G_GameExit("Failed restoring old video mode.");
+            videoSetRenderMode(prend);
+            vsync = videoSetVsync(pvsync);
+            onvideomodechange(bpp > 8);
+        }
         g_restorePalette = -1;
         G_UpdateScreenArea();
         ud.setup.fullscreen = fullscreen;

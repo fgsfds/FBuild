@@ -1824,20 +1824,25 @@ struct VideoOptions
         VideoOptions const old;
         int const renderer = videoGetRenderMode();
         int const upscale = upscalefactor;
-        bool const success = videoSetGameMode(fs, w, h, depth, upscale) >= 0;
+        bool success = videoSetGameMode(fs, w, h, depth, upscale) >= 0;
+        if (success)
+        {
+            videoSetRenderMode(bpp > 8 ? REND_POLYMOST : REND_CLASSIC);
+            vsync = videoSetVsync(sync);
+            onvideomodechange(bpp > 8);
+            if (old.w != xres || old.h != yres || old.fs != fullscreen || old.depth != bpp || old.sync != vsync)
+                success = videoConfirmMode();
+        }
         if (!success)
         {
             if (videoSetGameMode(old.fs, old.w, old.h, old.depth, upscale) < 0)
                 bail2dos("Could not restore video mode");
             videoSetRenderMode(renderer);
+            vsync = videoSetVsync(old.sync);
+            onvideomodechange(bpp > 8);
         }
         else
-        {
-            videoSetRenderMode(bpp > 8 ? REND_POLYMOST : REND_CLASSIC);
             r_maxfps = limit;
-        }
-        vsync = videoSetVsync(success ? sync : old.sync);
-        onvideomodechange(bpp > 8);
         UpdateScreenSize();
         videoSetViewableArea(0, 0, xdim - 1, ydim - 1);
         gSetup.xdim = xres;
@@ -1902,7 +1907,7 @@ static void menu_Video()
             }
             case Apply:
                 if (input == Select && pending.changed())
-                    status = pending.apply() ? "CHANGES APPLIED" : "MODE FAILED   RESTORED";
+                    status = pending.apply() ? "CHANGES APPLIED" : "PREVIOUS MODE RESTORED";
                 break;
         }
     }

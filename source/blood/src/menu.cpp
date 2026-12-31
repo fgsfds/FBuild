@@ -1981,26 +1981,28 @@ void SetVideoMode(CGameMenuItemChain *pItem)
     resolution_t n = { gResolution[nResolution].xdim, gResolution[nResolution].ydim,
                        (gResolution[nResolution].flags & RES_FS) ? itemOptionsDisplayModeFullscreen.at20 : 0,
                        (nRendererValues[itemOptionsDisplayModeRenderer.m_nFocus] == REND_CLASSIC) ? 8 : gResolution[nResolution].bppmax, 0 };
-    int32_t UNUSED(nrend) = nRendererValues[itemOptionsDisplayModeRenderer.m_nFocus];
+    int32_t nrend = nRendererValues[itemOptionsDisplayModeRenderer.m_nFocus];
     int32_t nvsync = nVSyncValues[itemOptionsDisplayModeVSync.m_nFocus];
 
-    if (videoSetGameMode(n.flags, n.xdim, n.ydim, n.bppmax, upscalefactor) < 0)
+    bool accepted = videoSetGameMode(n.flags, n.xdim, n.ydim, n.bppmax, upscalefactor) >= 0;
+    if (accepted)
+    {
+        videoSetRenderMode(nrend);
+        vsync = videoSetVsync(nvsync);
+        onvideomodechange(bpp > 8);
+        if (p.xdim != xres || p.ydim != yres || p.flags != fullscreen || p.bppmax != bpp ||
+            prend != videoGetRenderMode() || pvsync != vsync)
+            accepted = videoConfirmMode();
+    }
+    if (!accepted)
     {
         if (videoSetGameMode(p.flags, p.xdim, p.ydim, p.bppmax, upscalefactor) < 0)
-        {
-            videoSetRenderMode(prend);
             ThrowError("Failed restoring old video mode.");
-        }
-        else
-        {
-            onvideomodechange(p.bppmax > 8);
-            vsync = videoSetVsync(pvsync);
-        }
+        videoSetRenderMode(prend);
+        vsync = videoSetVsync(pvsync);
+        onvideomodechange(bpp > 8);
     }
-    else onvideomodechange(n.bppmax > 8);
-
     viewResizeView(gViewSize);
-    vsync = videoSetVsync(nvsync);
     gSetup.fullscreen = fullscreen;
     gSetup.xdim = xres;
     gSetup.ydim = yres;
