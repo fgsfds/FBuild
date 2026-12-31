@@ -94,7 +94,7 @@ NBlood reads the header to tell the two kinds of `.dem` files apart.
 
 ## Demo tests
 
-The [local demo suite](tests/demos/README.md) compares fast-forward playback with verified DOS recordings and checks native demo recording. It includes a data-free audit. Live playback uses your own game data.
+The [local demo suite](tests/demos/README.md) runs all four released ports in fast-forward. The DOS suite compares vanilla play with fixed results from the original games. The enhanced suite checks port-specific gameplay against separately reviewed results. Run `python tests/demos/run.py audit` without game data. Live playback requires your own game files.
 
 ## Credits and licenses
 

@@ -37,14 +37,21 @@ def stage(g, folder):
         blood.stage(folder, False)
 
 
-def prepare(entry, stage, wd, shortcuts=False, reopen=False, *, blood_port="nblood"):
-    g, kind, name, row = entry
-    app = blood_port if g == "blood" else APPS[g]
+def runtime(stage, wd, app):
     exe = app + ".exe"
     for path in stage.iterdir():
         link_or_copy(path, wd / path.name)
-    for filename in [exe, app + ".pk3"] if g in ("blood", PS) else [exe]:
+    for filename in [exe, app + ".pk3"] if app in ("nblood", "notblood", "pcexhumed") else [exe]:
         link_or_copy(BASE / "ports" / filename, wd / filename)
+    return [str(wd / exe), "-usecwd", "-nosetup", "-noautoload", "-quick"] + (
+        [] if app == "nblood" else ["-noinstancechecking"]
+    )
+
+
+def prepare(entry, stage, wd, shortcuts=False, reopen=False, *, blood_port="nblood"):
+    g, kind, name, row = entry
+    app = blood_port if g == "blood" else APPS[g]
+    args = runtime(stage, wd, app)
     size = (320, 200) if "frames" in row else (640, 480)
     config = CONFIG.format(width=size[0], height=size[1])
     # Challenge the format override with the opposite saved preference.
@@ -57,12 +64,9 @@ def prepare(entry, stage, wd, shortcuts=False, reopen=False, *, blood_port="nblo
     elif app == "notblood" and kind == "sequences":
         config += "[Game Options]\nVanillaMode = 2\n"  # legacy DOS Mouse + On setting
     (wd / (app + ".cfg")).write_text(config, encoding="ascii")
-    args = [str(wd / exe), "-noinstancechecking", "-usecwd", "-nosetup", "-noautoload", "-quick"]
     focus = 0
     extra = {}
     if kind == "recording":
-        if g == "blood":
-            args.remove("-noinstancechecking")
         if row.get("mixed"):
             extra["CC_MIXED_DEMOS"] = 1
         if reopen:
@@ -73,10 +77,8 @@ def prepare(entry, stage, wd, shortcuts=False, reopen=False, *, blood_port="nblo
         rate = 400 if g == "blood" else 100
         segments = len(recording.MIXED_DEMOS) if reopen and row.get("mixed") else 1
     elif g == "blood":
-        if app == "nblood":
-            args.remove("-noinstancechecking")
         names = blood.names(name, kind, row)
-        if app == "notblood" and name == "ONE.DEM":
+        if app == "notblood" and row.get("probe"):
             extra["CC_DOS_RECORD"] = 1
         extra["CC_PLAYER"] = 1
         extra["CC_READBACK"] = 1
@@ -206,21 +208,13 @@ def replay(entry, stage, wd, blood_port="nblood"):
     if entry[1] == "controls":
         return controls.replay(entry, stage, wd)
     status, count, detail = single(entry, stage, wd, blood_port=blood_port)
-    g, kind, name, _ = entry
+    g, kind, _, _ = entry
     if kind == "recording" and status == "pass" and entry[3]["issue"] in (964, 965):
         second = wd / "replay"
         second.mkdir()
         filename = "OUTPUT.DEM" if g == "blood" else "DATA.VCR"
         link_or_copy(wd / filename, second / filename)
         return single(entry, stage, second, reopen=True)
-    if kind != "custom" or not catalog.authored(g)[name].shortcuts:
-        return status, count, detail
-    # Replay both the literal DOS stream and the equivalent FBuild shortcut.
-    second = wd / "shortcuts"
-    second.mkdir()
-    result, ticks, reason = single(entry, stage, second, shortcuts=True)
-    if result != "pass":
-        return result, ticks, f"shortcut: {reason}" + (f" / numbered: {detail}" if status != "pass" else "")
     return status, count, detail
 
 

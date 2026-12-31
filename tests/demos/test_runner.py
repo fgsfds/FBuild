@@ -25,6 +25,7 @@ import ports
 import porttrace
 import run
 import scripted
+import suites
 from formats import DUKE, FIRE, NAM, NWINTER, PS, RA, RR, VACA, WW2GI, demo, inp, mapname
 from kit import ile, sha
 from reference import (
@@ -252,7 +253,7 @@ class ReportedTests(unittest.TestCase):
                 catalog.audit(e)
 
     def test_issue_selection_includes_retail_and_skips_recorder_for_reference(self):
-        for mode, n in [("ports", 28), ("audit", 28), ("dos", 11)]:
+        for mode, n in [("ports", 32), ("audit", 29), ("dos", 11)]:
             with patch.object(
                 sys, "argv", ["run.py", mode, "--issues", "425", "508", "678", "964", "965", "986"]
             ):
@@ -343,7 +344,7 @@ class ReportedTests(unittest.TestCase):
 
 class CheckoutTests(unittest.TestCase):
     def test_paths_are_relative_to_the_checkout(self):
-        for g in run.ALL:
+        for g in (*kit.GAMES, *scripted.GAMES):
             self.assertEqual(kit.home(g), kit.PACKAGE / "local" / g)
         self.assertEqual(blood.INPUTS, kit.PACKAGE / "fixtures/blood")
         self.assertTrue(build.ARCHIVE.is_relative_to(kit.PACKAGE))
@@ -351,12 +352,11 @@ class CheckoutTests(unittest.TestCase):
 
     def test_offline_checks_do_not_read_private_data(self):
         with patch.object(kit, "LOCAL", kit.BASE / "empty"):
-            for g in kit.GAMES:
-                for entry in catalog.entries(g):
-                    if entry[1] in ("retail", "sequences", "reported", "recording", "controls"):
-                        catalog.audit(entry)
-            for entry in scripted.entries():
-                scripted.audit(entry[3])
+            args = SimpleNamespace(mode="audit", with_data=False)
+            for g in suites.ALL:
+                for entry in suites.entries(g):
+                    if entry[1] in ("retail", "sequences", "reported", "recording", "controls", "scripted"):
+                        self.assertEqual(run.play(args, entry, None, None)[0], "checked", entry[:3])
             catalog.audit(next(catalog.entries("blood")))
 
     def test_loose_files_are_checked_before_playback(self):
@@ -628,23 +628,24 @@ class SuiteTests(unittest.TestCase):
         self.assertEqual(
             {k: len(v) for k, v in groups.items()},
             dict(
-                duke=298, rr=248, ra=303, ps=189, blood=257, nam=288, ww2gi=283,
-                vaca=278, nwinter=300, wh1=15, wh2=15, tw=15,
+                duke=317, rr=259, ra=315, ps=216, blood=278, notblood=25, nam=298, ww2gi=293,
+                vaca=288, nwinter=310, wh1=15, wh2=15, tw=15,
             ),
         )
         counts = Counter(e[1] for group in groups.values() for e in group.values())
         self.assertEqual(
             counts,
             dict(
-                custom=2076,
+                custom=2092,
                 retail=13,
                 sequences=36,
-                blood=157,
+                blood=161,
                 batches=63,
                 scripted=45,
                 reported=10,
-                recording=17,
-                controls=72,
+                recording=18,
+                controls=96,
+                gameplay=110,
             ),
         )
         self.assertEqual(
@@ -654,7 +655,7 @@ class SuiteTests(unittest.TestCase):
                 for e in group.values()
                 if e[1] == "custom"
             ),
-            6652,
+            6782,
         )
 
     def test_default_playback_is_always_fast_fbuild(self):
@@ -663,21 +664,25 @@ class SuiteTests(unittest.TestCase):
                 args, groups = run.arguments()
             self.assertEqual(args.mode, "ports")
             self.assertTrue(args.fast)
-            self.assertEqual(set(groups), set(kit.GAMES))
-            self.assertEqual(sum(map(len, groups.values())), 2444)
+            self.assertEqual(set(groups), set(suites.PORTS))
+            self.assertEqual(sum(map(len, groups.values())), 2846)
 
-    def test_notblood_reuses_only_blood_playback(self):
-        with patch.object(sys, "argv", ["run.py", "--games", "blood"]):
+    def test_notblood_reuses_blood_references_but_has_its_own_gameplay(self):
+        with patch.object(sys, "argv", ["run.py", "--games", "blood", "--suite", "dos"]):
             _, original = run.arguments()
         with patch.object(sys, "argv", ["run.py", "--blood-port", "notblood"]):
             args, selected = run.arguments()
         self.assertTrue(args.fast)
         self.assertEqual(args.mode, "ports")
-        self.assertEqual(set(selected), {"blood"})
-        expected = {k for k, e in original["blood"].items() if e[1] != "recording"}
-        self.assertEqual(expected, set(selected["blood"]))
-        self.assertEqual(len(expected), 243)
-        for option in (["dos"], ["audit"], ["--games", "duke"], ["--sets", "recording"]):
+        self.assertEqual(set(selected), {"notblood"})
+        self.assertEqual(len(original["blood"]), 247)
+        self.assertEqual(original["notblood"].keys(), {"not" + key for key in original["blood"]})
+        self.assertEqual(original["notblood"], {key: e for key, e in selected["notblood"].items()
+                                               if e[1] in suites.DOS})
+        self.assertEqual(len(selected["notblood"]), 272)
+        for key, entry in original["notblood"].items():
+            self.assertEqual(suites.source(entry), original["blood"][key.removeprefix("not")])
+        for option in (["dos"], ["--games", "duke"], ["--suite", "dos", "--sets", "recording"]):
             with (
                 patch.object(sys, "argv", ["run.py", *option, "--blood-port", "notblood"]),
                 patch("sys.stderr"),

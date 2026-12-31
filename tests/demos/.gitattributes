@@ -1,3 +1,4 @@
+.gitattributes text eol=lf
 # Keep whitespace on context lines of unified patches.
 *.patch text eol=lf whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab
 *.py text eol=lf
@@ -12,4 +13,5 @@ fixtures/**/*.DMO binary
 fixtures/**/*.DEM binary
 fixtures/**/*.MAP binary
 fixtures/**/*.INI binary
+fixtures/**/*.CON text eol=crlf
 vendor/*.tar.xz binary

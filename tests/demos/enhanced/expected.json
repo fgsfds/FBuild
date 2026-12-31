@@ -1,0 +1,1166 @@
+{
+  "cases": {
+    "blood/gameplay/alt-fire": {
+      "blocks": [
+        "a9c1f6b4f593a4f3bc09925a",
+        "aa24fcfdba91bdf6b62821a8"
+      ],
+      "inputs": "d79560d82882a12f29aa0c1291ce1fb7c057ab16e5a36bb74d45397e1c2f91fc",
+      "rng": "e277d9c497344758d698638cf8f23fe3c67daa884e122f9a74b5f960fb750d65",
+      "state": "46361bdaf6a10d87cd5f7148e8934c24a3779eb006d533075e4c562c70870a8f",
+      "ticks": 227
+    },
+    "blood/gameplay/last-shot": {
+      "blocks": [
+        "a9c1f6b4f593a4f3bc09925a",
+        "f5e06fc26a8718962e777a97"
+      ],
+      "inputs": "a035d2329665a326ac86c911c567acd50b44bb7c2c418dd9aa4162296db6e66e",
+      "rng": "0d13b3a690aee7afc6e660e9fded3771ca498ca1ba9726835aa2968baa819ca8",
+      "state": "9e2a5cd578e34b4cb60744bc0bbe4b4585ff4dd479af6fc0c6f7c93828040182",
+      "ticks": 140
+    },
+    "blood/gameplay/napalm-alt": {
+      "blocks": [
+        "02799b0a890bd9788968a693",
+        "91e42a94fdd907f027f401e9"
+      ],
+      "inputs": "c12d646695334a26b454cb16f6a3ebc06583dec4dcd312acb3105eaec3ce17ed",
+      "rng": "ebca2629237015e57d1a387379bf1be21442f00a87708282820e817ebf8e2cdc",
+      "state": "55c3f8b0c24480a4403e73e3b8ceb7eae4f7e75a49d455abebb08d0dd59457b0",
+      "ticks": 169
+    },
+    "blood/gameplay/napalm-v10x": {
+      "blocks": [
+        "a001f32be4148481efe136f8",
+        "b8660863d9e417e588dae4a0"
+      ],
+      "inputs": "1c0266c31387fca6bce8dd1e876e9a9a405b93983b94532298fa2075f5f117a7",
+      "rng": "e1708456a633895391b6112f4d282a0f56f4c58f4c5d474a04a8ffbfaf64e525",
+      "state": "d55f939425666766f706eaa0421d0e1ff614c59c242bdf8fa3c34ad32b59dda4",
+      "ticks": 169
+    },
+    "blood/gameplay/quarter-turns": {
+      "blocks": [
+        "a9c1f6b4f593a4f3bc09925a",
+        "972bcf448f21a91f0f2c55f4"
+      ],
+      "inputs": "b37e307e29d6bfd3cab258e29205c9e96677a5370045e91c9b07bf14f047018b",
+      "rng": "74b01dfc91714a02bbff3a13b4cb8904cc81d4b97766fd166f31d762b9ba5984",
+      "state": "0d354bbfd582c7c509822d3290b1958b95c3fb29373d48f321c053034a268ca3",
+      "ticks": 211
+    },
+    "blood/gameplay/recoil": {
+      "blocks": [
+        "a9c1f6b4f593a4f3bc09925a",
+        "b88468f4e52d4c807cb921c4"
+      ],
+      "inputs": "cec01ccd1c93d7509b05e80c14bd2fcbc1e7bc751f389f65e76d2cd373c1aa1b",
+      "rng": "1e1bd96aacb56120c85a8d83c0173318c9877c00898be142ecbde022206e2431",
+      "state": "5cfe0d994667fd059793214494f5c4bc2fabf8a7041e48be7d91b618a40d4dd9",
+      "ticks": 222
+    },
+    "blood/gameplay/refill": {
+      "blocks": [
+        "12cd05aefff77122937048dc",
+        "a6a22653905a35e320628bff",
+        "fa2aa97b3a9008b3fdf1065d",
+        "a30ce397eeabb3fd63f99775",
+        "014d072b8970f61d4e3038f5",
+        "ab0bd8f01636a676bba6713e",
+        "2105b7a9bea697de2201be64",
+        "eb99254254468ac5f1a42cc7",
+        "99953729519d876dd00d64a1"
+      ],
+      "inputs": "61f2bf51f3da6a528adea03e21efe3f31d73f33fb2c77e06aa4c1d488d40cbd4",
+      "rng": "ffa6da1aa0a3288cca1bb862cecce61ac52859eb7ba2a9e87ba0aff3d1141be9",
+      "state": "d9930beea10c606adf760f24312ffde8a1d01c47d2ad609e4ef4ec8328cc8dfd",
+      "ticks": 1025
+    },
+    "blood/gameplay/shot": {
+      "blocks": [
+        "a9c1f6b4f593a4f3bc09925a",
+        "d4d85145ad8dd1672ff24b0f"
+      ],
+      "inputs": "6dd265814d1dadaf0814e81d66652f2b54f2f6f5219a8645d653feaa48ca3aa2",
+      "rng": "21bc1e8bf4133de4fc633251952dc0665491ccd4c688c25529886f62e2cc0217",
+      "state": "3f1a40f56f75ca1520116ba20947aacae7c850cceca2b33ed0ada97b6a2e8f5f",
+      "ticks": 146
+    },
+    "blood/gameplay/switch": {
+      "blocks": [
+        "a9c1f6b4f593a4f3bc09925a",
+        "ef1e08d63490ed88c7683d60"
+      ],
+      "inputs": "ac89fb9aa5e83c20b311edbfc5b65f5efc3b4fff5cb4a5b05000518f32f561af",
+      "rng": "38fc114b48c883f05226e593ea8a0d65e2220a7ce1feb6252f00e83925abd92b",
+      "state": "93083efa6c6abe06dfebc1773a0db5bb7d11a55b788e16df8d89d4f7850bd9e9",
+      "ticks": 250
+    },
+    "blood/gameplay/turnback": {
+      "blocks": [
+        "a9c1f6b4f593a4f3bc09925a",
+        "f62e4f6e1a9119a581499ba2"
+      ],
+      "inputs": "b40bb2b216e947c34f5c6851e7fec58835ec05d077c9989875ec0715d4616775",
+      "rng": "6e36ee83d99c39650e0a7e8bbd767b506b813d0c65ffe70ca4ac5751eb7b570d",
+      "state": "621da10c7a140a2f72ff43385fed8ca02b1ea1c72c998527a68df76645c4e028",
+      "ticks": 211
+    },
+    "blood/gameplay/voodoo-alt": {
+      "blocks": [
+        "fe73130d30d164f78a8e3a2d",
+        "b478f2e1bb75929fbe36d2f9"
+      ],
+      "inputs": "506beebdf5a5b197b5a4902ade495cc1b999a499f1d63d454a3e1b6afd55a813",
+      "rng": "8c0a48707895d9c2004d3a6063c07229c72ab6cd7d7309e58bff90d7f98ab66d",
+      "state": "0b08deff34ac368942ae3ed09c8b7b533d2ef8151bc76f9023be64fcb4b83d4e",
+      "ticks": 145
+    },
+    "blood/gameplay/voodoo-v10x": {
+      "blocks": [
+        "32637a474984aa4bea9e235d",
+        "b7ff1f5091560ae2e45e42fd"
+      ],
+      "inputs": "0150154781f4b82426aff4d70d045a0d729432368d1ac1a75a29d5ee2c76c9c3",
+      "rng": "5663dbc9fe4c423b79e288df93b46e4e21ee01e4d734e27d0b2e82a2bf8ed787",
+      "state": "2efa8b56efc969ea5bbc5220b09d0c75407ed7d0bd853681218d546c7a8b503d",
+      "ticks": 145
+    },
+    "duke/gameplay/ai-trooper-shooting": {
+      "blocks": [
+        "9019e955b3df768f39fee963",
+        "3613aedd3ab817112f74fa7b",
+        "873e5b64c221523150da2b4b"
+      ],
+      "inputs": "20f5ed527d7ab539bcc9f64db0700f650b5e7e512cf30d57abac69953059054f",
+      "rng": "c990cf38740f802945e18ec5c87418759f8e3b26d23650231c3f433a070ff924",
+      "state": "99878dfa2510e16cb7b2b522a51014a7e69ea1c2bead34a3b08244f90806f6c4",
+      "ticks": 290
+    },
+    "duke/gameplay/alternate-after-pickup": {
+      "blocks": [
+        "1a28e33f32f795d15e2ac7b7",
+        "8a7f2440884687ff2dc12e3a"
+      ],
+      "inputs": "f9c0fcf588683c93399510702d83bf7a40ec0fd6cc7853945ff2943ffd5646ef",
+      "rng": "56c3bcb447d12a3abda1f650686f234ab5e7869f3c629df73835afb44a5eac49",
+      "state": "29dc9da63d7ed02ffd0b8ac0d8c928030d6e1ba547a975ebd070600a4caabddc",
+      "ticks": 221
+    },
+    "duke/gameplay/alternate-empty": {
+      "blocks": [
+        "a7c90a095b42495d483021dc",
+        "b819f039d3eab723fa9cfea9",
+        "92643011f16dfb56a20be5b6"
+      ],
+      "inputs": "1e98d852cee423b960b222538a23b45f4b10a41361f6b7b63d458a59e183fd1b",
+      "rng": "0669f0ef6f2e63eeb9bf62707d083565d22d9ca51c4024df7905fd2565471cbc",
+      "state": "94230515d4f7ce46688f8d7efa2b9a4f508549d1379a9950ade9d03058fe8031",
+      "ticks": 378
+    },
+    "duke/gameplay/barrel-knockback": {
+      "blocks": [
+        "af34143a722e4c039e28c2ff",
+        "b451e479ddc833d810a9b714"
+      ],
+      "inputs": "5c7b3c8dabcbf4aaa6257e9c262fbfe2858afd035e0eae599bf61c63e5291d15",
+      "rng": "b6641da06110da2e4bf71638be7c58d0f1e3b55ad7fd1b7c2054c0fbea50bc01",
+      "state": "45e2f2cbe1ecb8f3128c5d27e66888536dd4624e2488196a8c47ddf95ed569e6",
+      "ticks": 180
+    },
+    "duke/gameplay/forcefield-32": {
+      "blocks": [
+        "cf55f9300ff7308277cc81a4"
+      ],
+      "inputs": "34eea963fcb315b9824c129854e6936335c9123f10c69e5fb093ffbeea75395e",
+      "rng": "2fd80c54f43e2c1eff4d1df706d3b097a2aaf6a4be0e654c2044f5620b27e53a",
+      "state": "ae81eb4102b4e7c63271e27388be57774b808094c4bf6bd75fecc6434c2b3f4f",
+      "ticks": 60
+    },
+    "duke/gameplay/forcefield-8192": {
+      "blocks": [
+        "08664b77db6d7858cfbcad95"
+      ],
+      "inputs": "be26875d614e0216c8bd19118ba4b70d4fe1a0899e5fc27176cf4c92e1c5ca87",
+      "rng": "2fd80c54f43e2c1eff4d1df706d3b097a2aaf6a4be0e654c2044f5620b27e53a",
+      "state": "420e7cd4d83913e5b46e85d59e4e8c873bdfd46ead556655c908e027a367540b",
+      "ticks": 60
+    },
+    "duke/gameplay/last-after-pickup": {
+      "blocks": [
+        "3cbdc598e5154c9996248c92",
+        "23257124282a6be42cf66fed"
+      ],
+      "inputs": "c3327ac37f6884a4fec5072cb6c6708eff94b9332209e51c2c1243d6d51831f3",
+      "rng": "b49aba05ad80290b643cff9523a41a1dbce9b0209fbc7c431870829ce5782710",
+      "state": "92faf578379cd5ab3b05bcc2a24181f9a31b7c7c5a88fdd7823bd3766d476281",
+      "ticks": 226
+    },
+    "duke/gameplay/last-empty": {
+      "blocks": [
+        "4191f1b27dedb59813ee02cb",
+        "5358bdefce498584495107f5",
+        "f35822dc2fff5daeba0f95bc",
+        "c216238d04b34a5427a8fe12",
+        "50e33f47e4619dffaab0fe0b",
+        "507154efb5a74c8393d239fe"
+      ],
+      "inputs": "d7f5676383e617b1ba84eee0777df4c4484fe34305eef48cdfdf15788abb6f80",
+      "rng": "649226c1e43d7c5a73ad0bd0a0422e840c33dfc439a3c3ebc79cb6a7baa450a9",
+      "state": "34fa85184824d047c11a4d5b88ebd7ea6bbe39f093425ca0e9165c3c89a4d5cc",
+      "ticks": 651
+    },
+    "duke/gameplay/lean-right": {
+      "blocks": [
+        "1c432258db9e3e0c343aaf9f"
+      ],
+      "inputs": "f77caa5a0545a33e10407aeed0fbcdefdaba5960982f6c1f1f22e9e5be237b69",
+      "rng": "f762d03ef1a306b1b3bd8c2983bf453e79219a1fb7b48441e79d853647ba79fa",
+      "state": "93c94f72473dd3343b31facdb9afe733a3e015cbad404b229c57afc0cda4dbcc",
+      "ticks": 69
+    },
+    "duke/gameplay/shoot-bottle": {
+      "blocks": [
+        "1c4212acb7628ff03c394d23",
+        "517dd9c2677c381b219edcf4"
+      ],
+      "inputs": "ae6ab0ce0dd54c9395911980da80632dc193c124dff9d72ce58d8e6d3fe6c352",
+      "rng": "9cbb941c95fb52b5ecaea4eed9062e39c832cc5127917f74d3ac555514503c16",
+      "state": "24668f2023f31c14f8b28dc8d0ba55e62ccd6863c0bed8af21689ed2bc5bb5f0",
+      "ticks": 180
+    },
+    "duke/gameplay/submerged-rocket": {
+      "blocks": [
+        "c561dbc18e8335e197027ff4",
+        "2585ca2a9dc9e031a8860234"
+      ],
+      "inputs": "dd48d0a5f63f4100f29031866163755b358a46b71819fd5f1f51558dfbfbf1d0",
+      "rng": "95b00e9314736c7fec78f4fd35ba4fd4da2c8c06b646cbd0849a22dec9a461ae",
+      "state": "892ccfe0731230959d1fee94c665e309c61d5b7861d2331d1af2121f362f4e30",
+      "ticks": 133
+    },
+    "duke/gameplay/switch-solo": {
+      "blocks": [
+        "cd3dd251e7ef4fd3b9026d87"
+      ],
+      "inputs": "bff18cc47e2159280d6cca237d1bea5e41050dd7623ec41adbfae970f91e9306",
+      "rng": "0991aaac50ff62b871d964563e9dce554e2a335522fc67b0de52d3daf2eb4843",
+      "state": "2e21d2e25c5519c6a8ee40bc294e36a3d90749a04b5d1abdd3a5c9c1723bce2e",
+      "ticks": 56
+    },
+    "duke/gameplay/turn-in-flight": {
+      "blocks": [
+        "6b1a9653daa424b97a6e7087"
+      ],
+      "inputs": "99568bb07839161b9473eeaaf0bed1fa6a40c43fca28487b0691521afd428c70",
+      "rng": "3ef2b5caf913d9240c24e211c7335e2447519587861bdff7163cfec57eafbf81",
+      "state": "92593ec99dd323dceb2cb61533ac5ff10ab53f1f85cc4f3f84c84d3b7fb27b2c",
+      "ticks": 119
+    },
+    "nam/gameplay/airstrike": {
+      "blocks": [
+        "073e7a92b08a49aaab5046b8"
+      ],
+      "inputs": "c043116bcdf0295b31163b75d47b40875eef7b32e937210d1ffe876080461ac1",
+      "rng": "e0b6d7c3ddba2fc0b54b9c473060dec1dc130ea26be327d3469e76b59b6f7942",
+      "state": "22ed1b9fec81e292716dcafa9ac8d94a8362efb1aa1a061089ebba733e76e009",
+      "ticks": 45
+    },
+    "nam/gameplay/lean-right": {
+      "blocks": [
+        "8aba0aab3e761ae505ab8032"
+      ],
+      "inputs": "24adfc54462d64211ee65cb9a4b427cd943413c268650d4c34c41e92221c8255",
+      "rng": "f762d03ef1a306b1b3bd8c2983bf453e79219a1fb7b48441e79d853647ba79fa",
+      "state": "7c36bba411d214680786e80d8761e6a569e46f8a588b986d22d61ca3f42f81bf",
+      "ticks": 69
+    },
+    "nam/gameplay/shoot-bottle": {
+      "blocks": [
+        "53f50d543941a625ca098a87",
+        "2547f5cb103903ad4529492b"
+      ],
+      "inputs": "83808aa0583e2c9b85a4c6780c31b1b10cdb94cbc305720fb1049fbf9a6b6ebb",
+      "rng": "9cbb941c95fb52b5ecaea4eed9062e39c832cc5127917f74d3ac555514503c16",
+      "state": "6f9d68995ede909e6b819ac5ce59c9302ef95eb82cb81167fd8ddc216807297b",
+      "ticks": 180
+    },
+    "nam/gameplay/sniper-depleted": {
+      "blocks": [
+        "e85f0d392e845ecfef38d61b",
+        "e31b8226547e09545c21859b",
+        "1dca09e2e90a700d79318245",
+        "cdac8a5bc51eff566be8cccf",
+        "a9a6c274fcaefc6ad7e5311e",
+        "1e99afb15e532594e673b915",
+        "0c571291f418f41151bfde6a"
+      ],
+      "inputs": "02903128d00abce4c4b5725e07e71e477b252178dac3737057a9ac05cef81048",
+      "rng": "907c7fc5dd98d784049f1d41f48a373998038e7fb9a63ea9b69e47d144994a92",
+      "state": "640987cf3693f4d491183f42d6865ec3299e8059ee5ead62776be9fb6621f70e",
+      "ticks": 805
+    },
+    "nam/gameplay/sniper-interrupt": {
+      "blocks": [
+        "087243b6dda91c83c6b53289",
+        "b424244002e65b78596a82ac"
+      ],
+      "inputs": "71c7185283045a5a91b28b0b0648b2bc14409780d2c92f6a96a7bbd47388cf56",
+      "rng": "14b00c3f3407b87c2ebc0c044d8eb5cdcab62f76290177073cf8ac82209639ce",
+      "state": "042cac54819fa4f33985a31d5ecc8a5e95312fcbddf25fdb73f8c185021d1587",
+      "ticks": 251
+    },
+    "nam/gameplay/sniper-rifle": {
+      "blocks": [
+        "e85f0d392e845ecfef38d61b",
+        "b45e4c567220a020ba61928d"
+      ],
+      "inputs": "5105b5f0c646755e5204a7add2d4209f5e6e24f8e0e9b8e5687b91e0bc1357d2",
+      "rng": "1079090ae3d6ca5cb330824c8b37aba013e34a9fd3f1274fbf5d41ba0ce716cb",
+      "state": "8c445a5751c66e6a75e7ea3c36237128ecf02c8f38700dd60315b893624188b2",
+      "ticks": 245
+    },
+    "nam/gameplay/switch-solo": {
+      "blocks": [
+        "0ddf25f6569411b5a2ce7537"
+      ],
+      "inputs": "5ebbf75eadd107124bb1d38f841ccecc14e3f0bd6456cdd055a566a4b32705ac",
+      "rng": "0991aaac50ff62b871d964563e9dce554e2a335522fc67b0de52d3daf2eb4843",
+      "state": "895326426cbb3890621287aadfe90cb139e04ce7906d1aa7fafcd6003a59a62b",
+      "ticks": 56
+    },
+    "nam/gameplay/turn-in-flight": {
+      "blocks": [
+        "560bc43543ba2c30c82a1b45"
+      ],
+      "inputs": "7eec42bbaf595878103c304b393d03365a02b4f397d48180f6145a169a3ca80e",
+      "rng": "3ef2b5caf913d9240c24e211c7335e2447519587861bdff7163cfec57eafbf81",
+      "state": "3fe08824aa64b4353d35180dfd0e9a8b033a5283f10b28be1cdf10b4a620cdec",
+      "ticks": 119
+    },
+    "notblood/gameplay/alt-fire": {
+      "blocks": [
+        "a9c1f6b4f593a4f3bc09925a",
+        "aa24fcfdba91bdf6b62821a8"
+      ],
+      "inputs": "1a0dc78b900f47045bd12fa227c3f32dd5e277dd74cf413bf87964a349170e6f",
+      "rng": "e277d9c497344758d698638cf8f23fe3c67daa884e122f9a74b5f960fb750d65",
+      "state": "46361bdaf6a10d87cd5f7148e8934c24a3779eb006d533075e4c562c70870a8f",
+      "ticks": 227
+    },
+    "notblood/gameplay/collision": {
+      "blocks": [
+        "fc13ee2c5f718556580029cd",
+        "e4d87f59731f3b841072972a",
+        "480fadab2c323305d1dce4bf",
+        "911844ce849c381f4a532320",
+        "7ae858fbb4f750c6d1c70f55",
+        "dc9d492cd279d455c91df277",
+        "c1e95fb95f25c94bf7378fe2",
+        "a535b917399930cc4d4d2abd",
+        "d726f29fbcbb03c508ad17cd",
+        "ba7ae3ddde72838187e8507c"
+      ],
+      "inputs": "0c114f07fde6355dceccbd8d75f7fe2bb7e24a762d5c90094caed044c5b6d3e0",
+      "rng": "8879c7f048bcd16979777f7ceca24f067d23a764a3024b41e2437680e6b343dd",
+      "state": "07844596dfb4bf7424c1267d4024ecdc6260df329519a11440691fd2ea65c40a",
+      "ticks": 1200
+    },
+    "notblood/gameplay/combined": {
+      "blocks": [
+        "a3e7a9d4e2eb951aaf8a46ae",
+        "379782254eaf5a992600509e"
+      ],
+      "inputs": "0f1c4918f35131170de64ce13dd3cb93f474d474852bbb9675ff8473872dc792",
+      "rng": "d40d48c72719a810d2085d543aebd0b4ddedd04bcbde4a62c84f3f47cbc9f3e6",
+      "state": "940ec844ee882514593effc2073423fdd77d617c12ff0ef54fd116ba45e63540",
+      "ticks": 250
+    },
+    "notblood/gameplay/encounter": {
+      "blocks": [
+        "e929bed48a88e9374582beed",
+        "c606a4de287bc045db9cc8d0",
+        "fdae916c7160a4c472b69896",
+        "333103b712f32e6c7248c792",
+        "addb27ce18e677b686e484ed",
+        "3cccf9fee378d7770b98a7c6",
+        "f32b995984b74faa1189fc8f",
+        "129bb54672222bd6d0f7f37d",
+        "08e43564d4c2e70343f128f6",
+        "10c4fb173d7e316733ebec12"
+      ],
+      "inputs": "59c0abfa58f27a742974e1f6cf1d1991f33b5667f4b2be9dd25f4d7303f10b72",
+      "rng": "676a50dbba2484b99d06435fa23b4f070210158d11ab6628d432fc82836e9114",
+      "state": "38976bcb82d1ed99221b611587b91fdaac5b7e3401980300b6af953fdd0b808e",
+      "ticks": 1200
+    },
+    "notblood/gameplay/enemy-behavior": {
+      "blocks": [
+        "e929bed48a88e9374582beed",
+        "18eb89615f06b059373c298e",
+        "4be41f99b6da1e8f0d685345",
+        "b478ecd9cb23726a40eb9211",
+        "039fd8b4efc664ad05416c9a",
+        "6ac22e0be15ac91b322a41d8",
+        "f5365880db09b52255f3affe",
+        "c411896de89ee9423d350fa5",
+        "5df4c68c69b4407b89b3a838",
+        "f8e096814fb95c13289fef60"
+      ],
+      "inputs": "74b9746f717eb95d086ca365652181a291bf6f1f58c93fea81d885fd7678b7e9",
+      "rng": "94c51edece0143e0f0aa861e8456ad4f540d0ad88e4141c0485fbe7813a90121",
+      "state": "f618037dc71c0b5beccd5eea2fd50c05aa37fba9e175aeb126fc1837d1f5b0ac",
+      "ticks": 1200
+    },
+    "notblood/gameplay/enhanced-weapons": {
+      "blocks": [
+        "8d2bf3131332ae9b2cc31239",
+        "2719285de48b55a787296dc3"
+      ],
+      "inputs": "8023e643614178665485512a6ed7d6e7b51c0e14bfab8957e22376a85a59c8a2",
+      "rng": "6e346e11643163db07ef1c4b21b2f42639ae885847ce96a9f5be17cb5805acaa",
+      "state": "ca6a421475d334d81c31d65d45a1a1c3406dd27c31f0c19659a00787bd0bf756",
+      "ticks": 227
+    },
+    "notblood/gameplay/fast-player": {
+      "blocks": [
+        "a3e7a9d4e2eb951aaf8a46ae",
+        "249e888059e91557f60477ff"
+      ],
+      "inputs": "1ba1b0c061e1df9374877df79451243e958d2baa320a9971b95907107bb707dc",
+      "rng": "01ba279e87a02e50d4bfb6f41bc78246d92596482b4999c0817a6cc25c84fd3d",
+      "state": "644f5520d4485970226afdb5f614eb13cff8913445c8e0a1a12a70bb61c153b3",
+      "ticks": 211
+    },
+    "notblood/gameplay/fast-switch": {
+      "blocks": [
+        "a9c1f6b4f593a4f3bc09925a",
+        "0ba8820a7f132458c9c8f98d"
+      ],
+      "inputs": "3b102e093e8b6fb0ed629c0090a32bf4b9e1d59fef72a73e284681400946aa62",
+      "rng": "9905698ac9ae799d4707fcdfd8d412b4bc4b624be3e91dcb57601822d01cab4b",
+      "state": "dc9de6b35e290ecc0516ee188c19f8bdcf0ff28add08b577fa9265ac65abf91e",
+      "ticks": 250
+    },
+    "notblood/gameplay/last-shot": {
+      "blocks": [
+        "a9c1f6b4f593a4f3bc09925a",
+        "f5e06fc26a8718962e777a97"
+      ],
+      "inputs": "93db3026f640dd9774c8d914c4cff895b085ef26e4c1c9e13d5c8adff5768e84",
+      "rng": "0d13b3a690aee7afc6e660e9fded3771ca498ca1ba9726835aa2968baa819ca8",
+      "state": "9e2a5cd578e34b4cb60744bc0bbe4b4585ff4dd479af6fc0c6f7c93828040182",
+      "ticks": 140
+    },
+    "notblood/gameplay/normal-switch": {
+      "blocks": [
+        "a9c1f6b4f593a4f3bc09925a",
+        "ef1e08d63490ed88c7683d60"
+      ],
+      "inputs": "b69a440de043fa99f8d84d608b9cce7730f933b956e54fd030649f6677026a24",
+      "rng": "38fc114b48c883f05226e593ea8a0d65e2220a7ce1feb6252f00e83925abd92b",
+      "state": "93083efa6c6abe06dfebc1773a0db5bb7d11a55b788e16df8d89d4f7850bd9e9",
+      "ticks": 250
+    },
+    "notblood/gameplay/original-weapons": {
+      "blocks": [
+        "a9c1f6b4f593a4f3bc09925a",
+        "53338dbcb6a52801309b84cc"
+      ],
+      "inputs": "141c8df34d6c0184dc42a607859cc66528b336168f80fb296b5e2c2244b2292d",
+      "rng": "6eda280723dcc44ea0e09e74c09aa3f1162ba38a93e1b7e012064d509d268789",
+      "state": "126c751a9cf04ddddfa2cde21b7e1a685ebdcbe47a1d3cd0051d927f63d325e5",
+      "ticks": 227
+    },
+    "notblood/gameplay/projectiles": {
+      "blocks": [
+        "55ee86760b22eacf2b58fa31",
+        "01e6611801d87175f3ceb0f2",
+        "90f5a19afe9d0930721b4ad3",
+        "47b8b6f7d07588338c2e898d",
+        "8a715251bcc783e5e41d7abe",
+        "675f67a3d5504d9677593679",
+        "d8552b438fb2bc483bc17cd3",
+        "7a79a53ac3e8dfd067157824",
+        "88e8597d06f80b6616f8ec76",
+        "5ea0e093d5a3b90f50c82ac8"
+      ],
+      "inputs": "74419e8bdd62e8c508f62a96cc38915d68b9cdb7088540bfa532b19ba0eefeff",
+      "rng": "11cad98c063d3b46e66f3f1cbb7c734cad7f3b81f0c23659560b0499b2733192",
+      "state": "34ceeb056083bbec35bd97385ea39f9935d19ffb0ebf02c7aaf6a52add061350",
+      "ticks": 1200
+    },
+    "notblood/gameplay/projectiles-raze": {
+      "blocks": [
+        "e929bed48a88e9374582beed",
+        "c606a4de287bc045db9cc8d0",
+        "fdae916c7160a4c472b69896",
+        "667761c1587d32a8e2d893e6",
+        "0680f79584118369f9631f5a",
+        "4ac3d9e3c6d4e3ee75df009c",
+        "962d4b82d62bef3a28b60344",
+        "c0718a24621455e5788f38d7",
+        "462b4e48b3e2c2ca74c70917",
+        "dd355cb02b26f457008ef158"
+      ],
+      "inputs": "f676b35b63f0ab6ca59a0b3628a25f67ecd2d144e43ad3b6f5b0010077636cab",
+      "rng": "c8879f054f7519aeedcd3e38621c702a5b58f9b10384f051e03c86c2f49891b1",
+      "state": "e0c5a1e6fd279d49b146d631561018893193a9d6331d877a5202a97c36b158dc",
+      "ticks": 1200
+    },
+    "notblood/gameplay/quarter-turns": {
+      "blocks": [
+        "a9c1f6b4f593a4f3bc09925a",
+        "972bcf448f21a91f0f2c55f4"
+      ],
+      "inputs": "5d0b38eeaa0acf54649790ea7d8c626c01182362f872f8f842cbf5ff532bc4a8",
+      "rng": "74b01dfc91714a02bbff3a13b4cb8904cc81d4b97766fd166f31d762b9ba5984",
+      "state": "0d354bbfd582c7c509822d3290b1958b95c3fb29373d48f321c053034a268ca3",
+      "ticks": 211
+    },
+    "notblood/gameplay/recoil": {
+      "blocks": [
+        "a9c1f6b4f593a4f3bc09925a",
+        "b88468f4e52d4c807cb921c4"
+      ],
+      "inputs": "6a9d55268387c101ca43d788f8c6546aea5f9357178bf4e6a8791413716b60f7",
+      "rng": "1e1bd96aacb56120c85a8d83c0173318c9877c00898be142ecbde022206e2431",
+      "state": "5cfe0d994667fd059793214494f5c4bc2fabf8a7041e48be7d91b618a40d4dd9",
+      "ticks": 222
+    },
+    "notblood/gameplay/refill": {
+      "blocks": [
+        "12cd05aefff77122937048dc",
+        "a6a22653905a35e320628bff",
+        "fa2aa97b3a9008b3fdf1065d",
+        "a30ce397eeabb3fd63f99775",
+        "014d072b8970f61d4e3038f5",
+        "2871d7ba7250d41b4c341978",
+        "1a8122bb137293afc7eeb753",
+        "ac44de9f2c839f5ec07d57c7",
+        "7f3fde75e31f83f594b7657d"
+      ],
+      "inputs": "41fbe26cca7ed747e23109a9b63ef3f27313d6e15e38653f85f6a391af8f364c",
+      "rng": "3d5570247bb2cb84f378b383319d8cff1dd13154e5106a56e60abe7ec0266173",
+      "state": "c1dd70065a29a9865afddb821db2e091afdb33d7420105748526545cb5710014",
+      "ticks": 1025
+    },
+    "notblood/gameplay/shot": {
+      "blocks": [
+        "a9c1f6b4f593a4f3bc09925a",
+        "d4d85145ad8dd1672ff24b0f"
+      ],
+      "inputs": "a10d0db1c5a18f2a94497c5a4f816961f4531fa737bddcda44c6a9a5b0b43afa",
+      "rng": "21bc1e8bf4133de4fc633251952dc0665491ccd4c688c25529886f62e2cc0217",
+      "state": "3f1a40f56f75ca1520116ba20947aacae7c850cceca2b33ed0ada97b6a2e8f5f",
+      "ticks": 146
+    },
+    "notblood/gameplay/switch": {
+      "blocks": [
+        "a9c1f6b4f593a4f3bc09925a",
+        "ef1e08d63490ed88c7683d60"
+      ],
+      "inputs": "423226bc9a39c6df937b1fa4bcd7e00e90b8a9844efde58ec117d92ef6c3b4da",
+      "rng": "38fc114b48c883f05226e593ea8a0d65e2220a7ce1feb6252f00e83925abd92b",
+      "state": "93083efa6c6abe06dfebc1773a0db5bb7d11a55b788e16df8d89d4f7850bd9e9",
+      "ticks": 250
+    },
+    "notblood/gameplay/turnback": {
+      "blocks": [
+        "a9c1f6b4f593a4f3bc09925a",
+        "f62e4f6e1a9119a581499ba2"
+      ],
+      "inputs": "220fdb48cbb75d5aa1bcaecaec4da56c64c3f186a40e9891fbd1650020cff7de",
+      "rng": "6e36ee83d99c39650e0a7e8bbd767b506b813d0c65ffe70ca4ac5751eb7b570d",
+      "state": "621da10c7a140a2f72ff43385fed8ca02b1ea1c72c998527a68df76645c4e028",
+      "ticks": 211
+    },
+    "nwinter/gameplay/defeat-gun-elf": {
+      "blocks": [
+        "2e6a709d7f9865787ac19471",
+        "2b87d4a6fa1867ac131eb450",
+        "36c1edd4243de1f4dc62c3f4",
+        "3013740ef03745bd37d2ad25",
+        "1ad2b4d30343283c6f99dbf9"
+      ],
+      "inputs": "1cdc60280f400f005039b9685d9b62322c0ee794bdd1cc11c3cd036b82ee89ea",
+      "rng": "e7415d83fec0811ddd1021633050be191afd08939d325ac5114a2811633685ae",
+      "state": "f7e355196f65c17a904b97c476f4ca79927edbca73a9afd13cfc98758a367c31",
+      "ticks": 601
+    },
+    "nwinter/gameplay/gun-elf": {
+      "blocks": [
+        "17aed66acd9a4c4259e4043f",
+        "d01186f0cbdbe3b171681f56"
+      ],
+      "inputs": "8f56cd56a3a6c3f02b2e0bd036ac38bd43940836b49309a15cef8ac6e824a5bc",
+      "rng": "9a891dbf6b4cb2ecae22d421051f869bb0c6ad85bef37b297ac953295638f79f",
+      "state": "820754bb1225423eeaddaebf46087b96397b7296c07deb5fe233071c29a290f5",
+      "ticks": 174
+    },
+    "nwinter/gameplay/lean-right": {
+      "blocks": [
+        "1c432258db9e3e0c343aaf9f"
+      ],
+      "inputs": "6de2dff2ffaac1fd9f9448a1b825822747bb28fa457eca899fa78fdd5b65b844",
+      "rng": "f762d03ef1a306b1b3bd8c2983bf453e79219a1fb7b48441e79d853647ba79fa",
+      "state": "93c94f72473dd3343b31facdb9afe733a3e015cbad404b229c57afc0cda4dbcc",
+      "ticks": 69
+    },
+    "nwinter/gameplay/shoot-bottle": {
+      "blocks": [
+        "1c4212acb7628ff03c394d23",
+        "517dd9c2677c381b219edcf4"
+      ],
+      "inputs": "244be8be0fbd305aee795efdf696c48691a6ddf7650aa2dbfaad9e163458416d",
+      "rng": "9cbb941c95fb52b5ecaea4eed9062e39c832cc5127917f74d3ac555514503c16",
+      "state": "24668f2023f31c14f8b28dc8d0ba55e62ccd6863c0bed8af21689ed2bc5bb5f0",
+      "ticks": 180
+    },
+    "nwinter/gameplay/snowball": {
+      "blocks": [
+        "17d3a74f71c5001bf4f1f036",
+        "73ec0b60159673988ee74f77"
+      ],
+      "inputs": "d701e977c752132375d80aabc8bf1694db2fad0cd0db120ecae2a6fc4870c893",
+      "rng": "e5fd8df7b48659b0e0715a162aa6fc2b75930d899fdf47bb644d79329188ffa4",
+      "state": "9146fa85626eddcb506d06bfda67cfc649078218df81077c6a9923fd0e6cbfa5",
+      "ticks": 235
+    },
+    "nwinter/gameplay/switch-solo": {
+      "blocks": [
+        "cd3dd251e7ef4fd3b9026d87"
+      ],
+      "inputs": "0b91d04705ea33f8dd4bb0ea2d46ea9f4054bf9b6380592dc76236b23b94a7ba",
+      "rng": "0991aaac50ff62b871d964563e9dce554e2a335522fc67b0de52d3daf2eb4843",
+      "state": "2e21d2e25c5519c6a8ee40bc294e36a3d90749a04b5d1abdd3a5c9c1723bce2e",
+      "ticks": 56
+    },
+    "nwinter/gameplay/turn-in-flight": {
+      "blocks": [
+        "6b1a9653daa424b97a6e7087"
+      ],
+      "inputs": "bf3163b970ea0bcf7311fae5242526a1e8c55ab9aa5b0cd4f61abce6eee92043",
+      "rng": "3ef2b5caf913d9240c24e211c7335e2447519587861bdff7163cfec57eafbf81",
+      "state": "92593ec99dd323dceb2cb61533ac5ff10ab53f1f85cc4f3f84c84d3b7fb27b2c",
+      "ticks": 119
+    },
+    "nwinter/gameplay/uzi-elf": {
+      "blocks": [
+        "2bf1aae95ff791a9731f0818"
+      ],
+      "inputs": "b38c4d07924c6f5bfea8c8ed6289145b58f85ade284843cdd6c70255a78148b7",
+      "rng": "6a55014f4c7845b62abe7a81c54249025aecea07fb8e8e766cd415787e877903",
+      "state": "a99d5707cd6d82d2c90c4686f3e5beaf8ba93465aabceac5a96e42f05e9b81b7",
+      "ticks": 128
+    },
+    "ps/gameplay/ai-anubis": {
+      "blocks": [
+        "8ee0d9c3b691b1d6ab81a522",
+        "a075d757a68a200c294fb808"
+      ],
+      "inputs": "a98efdb9586d578f2a83f669e973c571d59a7d785adc19d9b3243438a067f4f0",
+      "rng": "455db82ab63f2650d00ded125865336f9adaf125f5163001ec065305f6566bb6",
+      "state": "5459020bceb3be499e2c8f45add59be14e818b2085b74dabff76be4744757e2b",
+      "ticks": 242
+    },
+    "ps/gameplay/fall-large": {
+      "blocks": [
+        "f1452bb1ab874da421db0d76",
+        "332ee3b924c9560f45ab3c9b"
+      ],
+      "inputs": "36c0509abcd05e2dbb83239d9249ffe2474af45d81dcf7920731e47151eddc7e",
+      "rng": "7d6153708e3abe8b9093e4a0bb435822b487e8eb902c42e82db72ccbb7375f56",
+      "state": "7d50547648fce44c05e4a81c7011d339fdfba98f9740db87a3a66cd56a37bf44",
+      "ticks": 195
+    },
+    "ps/gameplay/fire-grenade": {
+      "blocks": [
+        "7ddf89f337ec2252475ffbe5",
+        "6dfae8a5d694337833825cfc"
+      ],
+      "inputs": "cc677eae037715ed09cd55af1a2006bbc90f3c365c03497979b2c262bb2a7f02",
+      "rng": "127ab5b115850b918a8deb0c91d16a1e2cc8aed5608246543c849770ceb7864f",
+      "state": "66cec7503135cab8a14ab18714cbbb135e4d9bf6eca570df448d42be36bdace3",
+      "ticks": 209
+    },
+    "ps/gameplay/fire-m60": {
+      "blocks": [
+        "b3b7535644584cfdc0b1f670",
+        "82a37a7df4e81d49481dd0dd"
+      ],
+      "inputs": "4d3d3c875e0afa9e01991fe27d94fe47e8178dfb4ce5fc8211b16d9bc5cf0851",
+      "rng": "edcd7dc62a5d9cd4a32d81908d7cffe50e17eba65068335f13c3ab6f250c9989",
+      "state": "ec7fea5231ff59ba373fc51c651bf05632ace9f68b0c880bf500edb1cd5e415d",
+      "ticks": 170
+    },
+    "ps/gameplay/fire-magnum": {
+      "blocks": [
+        "94caff5f930dc3a6c5c2fc39",
+        "cb46affdeec424f8450721ac"
+      ],
+      "inputs": "269ff09e7aea54d3f2fb9edd818bdb314557393c8d23c7a122b3ce5df2503103",
+      "rng": "799d24a5766425c94fb88c795b345484d255d56d5ce33526c5bf62c2dc67fd16",
+      "state": "2961f3cc9de549522759890aa14743a36689ade1cb54ccb47357b64013b5a407",
+      "ticks": 170
+    },
+    "ps/gameplay/fractional-turns": {
+      "blocks": [
+        "e81fe386f98ff7e2f5591cc9"
+      ],
+      "inputs": "ec87c25b12b0775cbff89495740c6c8e393b1cb38ec365823e8bf075e061624b",
+      "rng": "e98764dd8bc0877322bca5da7b8ea75377e9ad78db3869615ecb1f3d03477303",
+      "state": "f2a5293fc21c3f519cb5aaed1accfbb5912580866dfa01fcd41fe2d698fe8bae",
+      "ticks": 5
+    },
+    "ps/gameplay/grenade-cook": {
+      "blocks": [
+        "2e14c45951828ab362edabbe",
+        "ec9c874dc6f9c2648aab4736",
+        "634ef279290a88e4511370c9"
+      ],
+      "inputs": "46b735a54e75d4572e4f1d40b680cbe509c06311536b0bb96bd84fea3a0f45b6",
+      "rng": "f741978185af046bef4680dd387efa0581ddf9e8628675be1a0519a781a158a2",
+      "state": "52c7f289193c4e3a3fa883c7f5450909595e83891988926e7a33122cb3e0bd19",
+      "ticks": 296
+    },
+    "ps/gameplay/item-twice": {
+      "blocks": [
+        "cad00ac3e5932ae8c0c87b27",
+        "b547e9e9bbab69b733ae50da"
+      ],
+      "inputs": "f811825da9451f64bd088d4dd2647b61f43fbfb0a7627a845254e02a6a8a50df",
+      "rng": "e645bf27a5ba7adf9e5adb3bbe4932f16354a8dc1477d1b81208efa61da072a2",
+      "state": "bf9171cfb76052d5407aa5f22a01ca3b591b59398297a56161553030c1fce105",
+      "ticks": 182
+    },
+    "ps/gameplay/key-power": {
+      "blocks": [
+        "fd06a0fe2601d7c2366911dd"
+      ],
+      "inputs": "8d5de8e5e1aadde0742db0b1dc769a17e5965f8df458ec8a6cdf75e08c0cad0e",
+      "rng": "0e32f4da25494d25440aa60710e81e239ec889814c589a229046ea7ccd76c156",
+      "state": "e08d1c0ce9f795d8b25dfa87bb9815fd5da086700acb2c2cd19053b31b46e99a",
+      "ticks": 70
+    },
+    "ps/gameplay/machine-gun-reload": {
+      "blocks": [
+        "8b6692db322d201efa953234",
+        "abb8f25c9832d0565e9aa005",
+        "6224ff889d6b82511f444e9c"
+      ],
+      "inputs": "fe29f8778441c373a9023b38d65522130c07e381efa8f31086638ac58e7b79db",
+      "rng": "09ec59cee6ca281c21f6ca41366e0dfcb05f7c6300ef8309df3ad9207aae24e1",
+      "state": "6533e0eab8ad720680639e0dfa31c5ad9e55463e81ae2db898fa96d064aee5d9",
+      "ticks": 313
+    },
+    "ps/gameplay/pan-horizon": {
+      "blocks": [
+        "5cc08f5ebfdb96d6089fa9ce"
+      ],
+      "inputs": "9527c4a505495f40d06bfc6fbbfb2ee0b16ec735ce735d0084b12ad737390fb9",
+      "rng": "923b319ab79ebc133dd8f9fc2409324f0759cc8ccc31c61bc6f73522a4cc8b73",
+      "state": "b3a2657ce32d73ee710e8dec0dd04f421949bc58f47a4a9c0c69ce5e2b576e53",
+      "ticks": 83
+    },
+    "ps/gameplay/pressure-pad": {
+      "blocks": [
+        "5ac51a5356859d73ba68de34"
+      ],
+      "inputs": "c37ab4a7bca3effe252ac66c2e0afd2bb9d1e3e70780dfa15088cc89831cba3c",
+      "rng": "04812283c1bb015f399a39e1ec55adb70d1ac8445726a3aa8fde25652f0c9037",
+      "state": "7911dfeadf21346cba7b130c944cbbad879f8cb016bfc80948750f4696a8252b",
+      "ticks": 126
+    },
+    "ps/gameplay/submerged-flame": {
+      "blocks": [
+        "307e0996251baf547f768926",
+        "ce0de1ec90fdd0e90a70f228"
+      ],
+      "inputs": "0c2f2a32efc53cff8223fb9293ee861ebe6cb6d6f7f5ee1df72ef936657d73dd",
+      "rng": "3ae671ecfb6833398c3e24e984ba145242b3548d18dfa62968294cddf8bcff9f",
+      "state": "29af3fce378323edf6cfb7a95063eaa5d2994e8f1e7beacd24a0647799ba262e",
+      "ticks": 237
+    },
+    "ps/gameplay/trap-fireball": {
+      "blocks": [
+        "cfc0512ea73a08378b982381",
+        "e864fb1c3c11d239d2a2398c"
+      ],
+      "inputs": "9d8642fd29f7812f2f919db99ede26c6c8403ec4752d9d15f0f748e0466c6b49",
+      "rng": "6aa7508d5f7ea9d63519e4add14bccaf05ad8d531270f7c14e624cd19280ce8b",
+      "state": "57e44a1b683e7449c4f0e6fe349a1176717475561baf1805c20ec553926a6cfe",
+      "ticks": 252
+    },
+    "ps/gameplay/turn-in-flight": {
+      "blocks": [
+        "2d321c29ee0807acbfdc78fd"
+      ],
+      "inputs": "1802a92bdeffe35bfdb66a13ca77374faf2ffd30a347aca11df6114fbcc2fbaf",
+      "rng": "e7e3a77fa2c5b1f19aca772c8992c1034ffddf15c171797128ecc669320a4489",
+      "state": "6a9aef3cb1e7e1f4aa8fb3fd06c40d3577512da1746349ef37197b289707ac48",
+      "ticks": 119
+    },
+    "ra/gameplay/bike-slot-0": {
+      "blocks": [
+        "86d01d4a7843e2614a6dd1e3",
+        "7b4729c627184f3e4bcacadc",
+        "58b61af07121cdba69debc5a",
+        "03ad3ae090a2b0373233093c"
+      ],
+      "inputs": "718581cb1a74808a3ff11403e3df5c7002b35908f0c6d5d15f649859a6c53f2d",
+      "rng": "6e7f74bec4b19659ecb48a029f68deddb770c1c040418f82500ac5408bc472ad",
+      "state": "e43869839210f9c4a0f68fa78110202941ec63e44a0afd2a15dc266cb374e025",
+      "ticks": 458
+    },
+    "ra/gameplay/bike-slot-1": {
+      "blocks": [
+        "2dfc5b21669a6522213e34d8",
+        "02fafc9d5d2ca5e47a15c579",
+        "b65aa2c29eb0bfe323e59a10",
+        "d7a89245905e44217dcb63c7"
+      ],
+      "inputs": "7e5f49b2a1691d3e7e062ff93622b48c2dd2752ef8ccdbf35742d2befa729827",
+      "rng": "6e7f74bec4b19659ecb48a029f68deddb770c1c040418f82500ac5408bc472ad",
+      "state": "ae04b77ca38f70bf8f05aaca0d6a24252b09d5ca62c1e8e48269a98dab465522",
+      "ticks": 458
+    },
+    "ra/gameplay/boat-slot-0": {
+      "blocks": [
+        "33479db7b01f72de78e3f09c",
+        "4e853ad600a5c8d39f6c56f3",
+        "94487cb39a6f8078fdc54752",
+        "0f403ba4e9065d079162fe32"
+      ],
+      "inputs": "298bb2375e1ed921992fb996ede688d326cfe10bc5a009537652fde628e3c57e",
+      "rng": "8f19bbc1680f4866e632ae480157701736885d87a05daf4bfaed15dc348bd514",
+      "state": "d34db23537d04828a6f97927be22483436d4aae4cb79605e1612cd131380f4b3",
+      "ticks": 458
+    },
+    "ra/gameplay/boat-slot-1": {
+      "blocks": [
+        "412b1c4bbb92d36bd8ba89f8",
+        "8d2e8be9b82e8cb3c279d1de",
+        "a0d183d33c601d33ab121cde",
+        "1e5ea6e374294d5b6634a567"
+      ],
+      "inputs": "d93addb4d1543fdf79b59ab535bf95f304841f0b8a1ad29e3a00a6a6ae116c4f",
+      "rng": "8f19bbc1680f4866e632ae480157701736885d87a05daf4bfaed15dc348bd514",
+      "state": "b92f35e74adc36342e4b48d4695eca022e1b0378fc64b4fe4127fdeb7f714f55",
+      "ticks": 458
+    },
+    "ra/gameplay/fire-shotgun": {
+      "blocks": [
+        "4779f7c1104222400437dbbc",
+        "2f019bcc9db9d448bb3d06a8"
+      ],
+      "inputs": "9897faa83fdb11b098c999f237c672e4d4afc9d723c87d542b1d84d95ca25fda",
+      "rng": "28379fa1985a08cf69fe4e494fd42cd4ed09af1f07f88c87d01b1bb5f53dd1c2",
+      "state": "ef593980bfb4b27317196835c71f79e86327ab3ae85d72cfa9736ddcecac3c99",
+      "ticks": 170
+    },
+    "ra/gameplay/lean-right": {
+      "blocks": [
+        "b115bbf3be455f386647256c"
+      ],
+      "inputs": "ab3d0d4e4075b9a7e6259fe980fda0586d18b99f028f9971c63ab3e51fbd6fc3",
+      "rng": "c71281face82f233a75c687412c500b75f59d6cd168a52567f128693df5f47b8",
+      "state": "14d5c1e7766915c5a97e482e839a2fb2b7442753190e8fbd8cd3e405784c8840",
+      "ticks": 69
+    },
+    "ra/gameplay/rock-impact": {
+      "blocks": [
+        "8987b5ad9707a3fd76fa0a75",
+        "d00fe374c8b2f44383f2ec64"
+      ],
+      "inputs": "a5cca9f8f1a7022e5b4c95b1eb06f91e7ffc994b0c88ef7105260645da3732f2",
+      "rng": "f2de26b6954dc923af26adeab3be21c8497e3cce195d3299262150aee54131cb",
+      "state": "073da4d66d4cb281dc46498ad78e0bbe436e780adb19bf7c501de71cbbadbfb7",
+      "ticks": 181
+    },
+    "ra/gameplay/shoot-bottle": {
+      "blocks": [
+        "f625b47414e082ded27e5e78",
+        "71aa8d652f6e501d47ef9469"
+      ],
+      "inputs": "ea0014a09372ce2fec0ce3da22c242c279d9ae2b6c9f24cc5a114d4d2dbdb438",
+      "rng": "57f453ecbc8f1b8058304f3ffd579e8e4417d0452d08350921af0a8caeb9efcf",
+      "state": "dc37892ecb5612c345319cbd7e08ab1dfe4996f59ec6cb00403f4ec426d39224",
+      "ticks": 180
+    },
+    "ra/gameplay/switch-solo": {
+      "blocks": [
+        "2a4b38d7ffa9318cabb0307a"
+      ],
+      "inputs": "8ba296b3b0eb289b480355a574925a2b1db2f34149bb4d72e6b38e7ebae7a526",
+      "rng": "2788df491c5dfe95e6fc08b93957d523272607d50fb44dabd4613da8122e98d1",
+      "state": "e92e120f8332f8a05af64cc0c1279a6a366c32512891a3f0a32323b9720093d1",
+      "ticks": 56
+    },
+    "ra/gameplay/turn-in-flight": {
+      "blocks": [
+        "00f09f2222240deadea054c2"
+      ],
+      "inputs": "a18720821719b30338fb90b8d8577a0d519942f2fc6e8dbc7ac3362a5d16ac9a",
+      "rng": "1c401aa3e17ba0a2de9c35ab6b565fcdb964a5d3055c295967cf921ff517178f",
+      "state": "feca3aebcc662146220fb5593440c91d697b76efb25fbf6412c218c2c9eb9545",
+      "ticks": 119
+    },
+    "rr/gameplay/drink-beer": {
+      "blocks": [
+        "7d24db6f6f9cc1ef788635f9",
+        "4a81e042d2fb7c30325d04ff",
+        "f0b0db65299d48e305f7bce6"
+      ],
+      "inputs": "c27cc0762a9451434b3ea1d307761d61998a6296b43d45fe41cbaae72db6ecb4",
+      "rng": "727a439f37cfed7702ad983878aa3e881be2bd98502c00664c97d2ea47a5036a",
+      "state": "cfacb57b9eb87e818737f3e51d7b52d2b926ab8788d70d401af0cbb8795558a7",
+      "ticks": 269
+    },
+    "rr/gameplay/fire-dynamite": {
+      "blocks": [
+        "d4c027f6698e2a01644d5b02",
+        "935af98068e0d8c4cf2eaae2",
+        "c2287cfd4bb31d3e1a865605"
+      ],
+      "inputs": "f2875396e4bfd527624a5e8a370fc48cff2702cb88301d0bf4a4ad785a5ba966",
+      "rng": "10a3c5d1170bf094d45af312156412d83096cf164a5bde10edf5784c90a3bd17",
+      "state": "9b30ee56c9991a654862ece863a3456305677142c12ae825151e0daf2d31da18",
+      "ticks": 274
+    },
+    "rr/gameplay/fire-powder-keg": {
+      "blocks": [
+        "4dbc98c694ddf10888504365",
+        "1992c82851747faf58d90982"
+      ],
+      "inputs": "dce49319eb17615d9592c6660825b8522e40309535ca5fe462c8e9ab26820724",
+      "rng": "34e9b5aae598c2a9cf84b0219c831e81ba3a9f514b29614612913023e8c5ecf7",
+      "state": "1b956b792bedec8bb34807ae89f4d10ae58ff2d41a4a0ced8d2b926a29f72a7a",
+      "ticks": 170
+    },
+    "rr/gameplay/lean-right": {
+      "blocks": [
+        "df2269e9f3912cd3637446b0"
+      ],
+      "inputs": "46f9cab4e42ae03c6ff09352bd2ce49c88e5bd929c4d509278b3251d1ba84f37",
+      "rng": "f762d03ef1a306b1b3bd8c2983bf453e79219a1fb7b48441e79d853647ba79fa",
+      "state": "735186618ff28d55abcff4db47159180b3e007292dbab3795af4d48c2b7bd48f",
+      "ticks": 69
+    },
+    "rr/gameplay/saw-alternate": {
+      "blocks": [
+        "29c5d5711af7af9499233015",
+        "ef0b5d294b00239402abaefa"
+      ],
+      "inputs": "7bcc5cf5d6861114c3c76f1428ee61f4b931a646791d0494e6e74f4dff5528bd",
+      "rng": "8a0f0495664be19c742c93d3dc499d161c0d09d83a638072d7491e3455d855f5",
+      "state": "3817414cff89194bbcae96089bed008885a24e395e59bf3c1dcfd80c5dcaf3b9",
+      "ticks": 167
+    },
+    "rr/gameplay/shoot-bottle": {
+      "blocks": [
+        "aa022073abc50a1629b5dad3",
+        "6b5713467736d8d36ee86624"
+      ],
+      "inputs": "efd496f5ee1e154f644028f405a93af63c22fbc1fd44d6b9d1d3457a1ea59caf",
+      "rng": "5d5913491e43f4d6b15cbfa92946cdcef06012da1ebb5ea8539de8685a3bf68c",
+      "state": "c5802e49af2351ed1b962766afd872860f2f142866b491ddda20b1d01ab459d5",
+      "ticks": 180
+    },
+    "rr/gameplay/switch-solo": {
+      "blocks": [
+        "39c790b102d042648447b619"
+      ],
+      "inputs": "dad8bad159681d95f535ad8106f2c98c678ceaddc3cfbdd07a58ac92bfed4b5a",
+      "rng": "0991aaac50ff62b871d964563e9dce554e2a335522fc67b0de52d3daf2eb4843",
+      "state": "985cbadff6c72a3228a0edd533910e4dda38d670e997f5732cc3e31049bdaa1f",
+      "ticks": 56
+    },
+    "rr/gameplay/turn-in-flight": {
+      "blocks": [
+        "73c028cc503bafd9e55b120d"
+      ],
+      "inputs": "736bd22921be415f10ab71a89076401c94b02a7cabbf09fc008f0e7bcaf7bd3c",
+      "rng": "3ef2b5caf913d9240c24e211c7335e2447519587861bdff7163cfec57eafbf81",
+      "state": "b1c1ca63770c40f4785e541b4e0e6456d2fdb311c42bca7aca34d2e4b0d37f20",
+      "ticks": 119
+    },
+    "rr/gameplay/whiskey-beer": {
+      "blocks": [
+        "b820a75c196222a0ea30c053",
+        "61442ea3dc87743a8482010f",
+        "c0f0310f0d951c2ef5e3cbc5"
+      ],
+      "inputs": "e0506f1fe1268db1e13e0bbbc4da1fc1039552853afba89a4a53a185bf2a3cfe",
+      "rng": "d70a88a3ca98329865b575c4f923b5feaec3b3748a42af5b83a03ffb90fd55e3",
+      "state": "1d0a2e724fa331bbf6b16f727ffbecd2358bc5c871443d40299bee01381105d8",
+      "ticks": 325
+    },
+    "vaca/gameplay/ball-blocked": {
+      "blocks": [
+        "3e69a3bab611f5b3d5fd1a4e",
+        "fafc696a85322fade5a57ce6",
+        "563cd41907bd2a86343a31cd"
+      ],
+      "inputs": "3b0bb1134bc9dd805abc9e7e91001f1b9ebfb1fb37f542644033462eb9ca4d20",
+      "rng": "40344cb0a3330a88250c85f87ffe31230022c5f533f58e552b179fc941342f09",
+      "state": "2a682ceb356f268bff144512362c1dec66f610a629e7f926fe7f8d82996ed14f",
+      "ticks": 292
+    },
+    "vaca/gameplay/ball-through-door": {
+      "blocks": [
+        "a9d854f39114614a966c2327",
+        "aa9df3883ebbcb345648e896",
+        "5746fc60d5cace321eb817b3"
+      ],
+      "inputs": "bf6db049d1e6b6378294c0f8457405657666f7ec4da35688c7f74949c3b51893",
+      "rng": "dd9720ec171bfcde671da7bb6b574c06b9ebd0138424e346622cc85e8802e5c9",
+      "state": "d3196cd16345e36497dc90f18d1d54d23170f8e6a52a961bd357c5bb90dac21c",
+      "ticks": 281
+    },
+    "vaca/gameplay/beach-ball": {
+      "blocks": [
+        "c3aeb5af7c343dd811345534",
+        "4d107a486bc17491d90550aa"
+      ],
+      "inputs": "69a010d26abae6a619fb3fbfa2ca4ce9ad1463914f2c899a449576d30bf0e934",
+      "rng": "c3535ec3d64c8b8175898ea4a4ad3d351ebc3449cbcbe0626de261fb37cc24f2",
+      "state": "60c13648f1ae3c240e1227f04c1e2cc390fe026fc34b4cdb58caf4d26d29f0df",
+      "ticks": 160
+    },
+    "vaca/gameplay/island-dragon": {
+      "blocks": [
+        "4f99486c4a0c20faa6869e47",
+        "44510439e6656b785214eab3"
+      ],
+      "inputs": "4753bc130b4a4da3d1afd9c58aab42e6915ab144728ac38804efc9ef91847920",
+      "rng": "84a92df260c7d6172ebc67073fb421bfa62b5f6d31050466f2590df105f69e6a",
+      "state": "db7765d916a5666b6b1a5eac65c22679d46156d63028e7499da6e2e98c9e6886",
+      "ticks": 235
+    },
+    "vaca/gameplay/lean-right": {
+      "blocks": [
+        "1c432258db9e3e0c343aaf9f"
+      ],
+      "inputs": "ceba4be133235fd30c1ddc308f1387e4ecda28b7bbd1dcae23ff6c55908bd851",
+      "rng": "f762d03ef1a306b1b3bd8c2983bf453e79219a1fb7b48441e79d853647ba79fa",
+      "state": "93c94f72473dd3343b31facdb9afe733a3e015cbad404b229c57afc0cda4dbcc",
+      "ticks": 69
+    },
+    "vaca/gameplay/shoot-bottle": {
+      "blocks": [
+        "1c4212acb7628ff03c394d23",
+        "517dd9c2677c381b219edcf4"
+      ],
+      "inputs": "b80f7fc30c6869dc27f2da2ec0e8a92418bbade6c4ab9ebbcc4980b7a2f8d23d",
+      "rng": "9cbb941c95fb52b5ecaea4eed9062e39c832cc5127917f74d3ac555514503c16",
+      "state": "24668f2023f31c14f8b28dc8d0ba55e62ccd6863c0bed8af21689ed2bc5bb5f0",
+      "ticks": 180
+    },
+    "vaca/gameplay/switch-solo": {
+      "blocks": [
+        "cd3dd251e7ef4fd3b9026d87"
+      ],
+      "inputs": "82f9db1028bb45adfd34967874c3ad091bdd4176c66f9a9285091821425d0538",
+      "rng": "0991aaac50ff62b871d964563e9dce554e2a335522fc67b0de52d3daf2eb4843",
+      "state": "2e21d2e25c5519c6a8ee40bc294e36a3d90749a04b5d1abdd3a5c9c1723bce2e",
+      "ticks": 56
+    },
+    "vaca/gameplay/turn-in-flight": {
+      "blocks": [
+        "6b1a9653daa424b97a6e7087"
+      ],
+      "inputs": "bc2ed76dc13081fb5afd451caadba00f80aacb5903d2b96a16477bb86dd1396d",
+      "rng": "3ef2b5caf913d9240c24e211c7335e2447519587861bdff7163cfec57eafbf81",
+      "state": "92593ec99dd323dceb2cb61533ac5ff10ab53f1f85cc4f3f84c84d3b7fb27b2c",
+      "ticks": 119
+    },
+    "ww2gi/gameplay/colt-default-damage": {
+      "blocks": [
+        "e765b36e759809010f28d95f",
+        "8aad6e3043d826767c1048dc",
+        "2a2a1b80c7db3be27cc4f25a",
+        "c84dd868228c1a2356b84993"
+      ],
+      "inputs": "e8aa91ab63e28f2dc75a3aceacc341c7d7199893736b53cce5378bc35c393604",
+      "rng": "61e5ddf0887ed25721e6f0e501f3149ea50c08f67bfe19e482c79b785582631b",
+      "state": "7f4e37026620819806582d8c2e941bda0bd9e04fffeca936b56ab974b5cf760a",
+      "ticks": 385
+    },
+    "ww2gi/gameplay/colt-default-reload": {
+      "blocks": [
+        "feb15a0f1b6600fbef90cc95",
+        "cc8c3cd5f6279ced7bddd70d",
+        "a04a3a3fc606d2ee2cf82e13",
+        "f978fe0d111de623da399df2"
+      ],
+      "inputs": "832ef56ee8b6ea1bfa74a1529b6f795748a887b8bd1eda5bdea842a13254d586",
+      "rng": "50b74b12f39ee54928546b74ef7b3f21093a521b4e3abb75123d8b0bf5e16e69",
+      "state": "25aecaee78ae7d4f081f0a800ad709215291cf78617329c2221198e81da51bfe",
+      "ticks": 385
+    },
+    "ww2gi/gameplay/colt-single-damage": {
+      "blocks": [
+        "1b4fdcc68503e9af48500334",
+        "fef19e1e6a2136d47a67df28",
+        "47c4149a166295acaafc809d",
+        "0acb2ea1fec16123e5ee2521"
+      ],
+      "inputs": "89922b7853cfc4b8095c27cb60176f3fc837b4bc4579175b3f544508de2da156",
+      "rng": "b080bb4d904461509711caf60b0f6301b1c20b9801b0c36462b11bc715ba7a8b",
+      "state": "4f4ca0fb008a2889d0c9ae64ef8b9a2617757820fb0367cc9a96e3abc6c918a3",
+      "ticks": 385
+    },
+    "ww2gi/gameplay/colt-single-reload": {
+      "blocks": [
+        "2b9d108c65b234b40e3cd567",
+        "4b2f092a6d924cd30f4a8450",
+        "c99fe3361c9cd3d0e8b5c1e8",
+        "1ee8860dfc47388bde55770d"
+      ],
+      "inputs": "a9997fef492463d53fd939fbe53aa1dd121dfe55332254026b64384fbc7e0f45",
+      "rng": "925f426ea5b6775a36cf215aa52f3b2e88302810ddf8468790fbe5bf52eda0a9",
+      "state": "4514d66460793cba70cc4e2e64201f8ad4a453db2b4368b5407d9f752560b926",
+      "ticks": 385
+    },
+    "ww2gi/gameplay/lean-right": {
+      "blocks": [
+        "016e00e7971f5c1667d9b705"
+      ],
+      "inputs": "33cdcfcb8995dfd94407effb483462c4cd23519942dae0b1811cec4d76bc1c1d",
+      "rng": "f762d03ef1a306b1b3bd8c2983bf453e79219a1fb7b48441e79d853647ba79fa",
+      "state": "469105cdf31e2195d3cc56231a8460fa8d34e1fa647208fd2d30c8a7fe88d185",
+      "ticks": 69
+    },
+    "ww2gi/gameplay/shoot-bottle": {
+      "blocks": [
+        "58cbcd6a74816f1a9ec384df",
+        "deecfb0bdb2a0d23ad4b1caf"
+      ],
+      "inputs": "d0da883903d364c6b3c9c7ef38e3c63b1c85789c0b17b42b79b9307e5070c144",
+      "rng": "78cb2a23f51dde249d8925fd8b779e574bbf641aa427a4828e90a29ef1112d46",
+      "state": "04548e14630bb75966ea3cd25ed199c1360294c4364465591c1b13c0fcb01f57",
+      "ticks": 180
+    },
+    "ww2gi/gameplay/switch-solo": {
+      "blocks": [
+        "8dae8522e861a0f98e2727b9"
+      ],
+      "inputs": "73d649588858e4ca9b0139e139aa6effab0b4f5a06f67a6f3acf4da2748b2fed",
+      "rng": "0991aaac50ff62b871d964563e9dce554e2a335522fc67b0de52d3daf2eb4843",
+      "state": "267839ab857ba021c0b86fe3f5897a0cf29c28f05e8f999b9b79acd97e544b44",
+      "ticks": 56
+    },
+    "ww2gi/gameplay/turn-in-flight": {
+      "blocks": [
+        "a506b2a57cfa61f7b7de3f7e"
+      ],
+      "inputs": "39336eadd00b775c71deb38d330cfd9973c535a1b4a6062ed12586e50eba8a2f",
+      "rng": "3ef2b5caf913d9240c24e211c7335e2447519587861bdff7163cfec57eafbf81",
+      "state": "79fa0db1e8ca8c0ae6f0a055232a333dd62c5ed6891606c4771e8bec52ff55d9",
+      "ticks": 119
+    }
+  },
+  "version": 1
+}

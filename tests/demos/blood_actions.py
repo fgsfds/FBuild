@@ -7,6 +7,7 @@ from functools import lru_cache
 
 from kit import EXPECTED, FIXTURES, sha
 from reference import require
+from scenarios.combined import BLOOD_CASES, blood_demo
 
 FOLDER = FIXTURES / "blood" / "actions"
 COMMAND = struct.Struct("<IbhbIIIBb")
@@ -17,7 +18,7 @@ EDGES = {
     "ONE.DEM": 1, "TWO.DEM": 2, "EDGE1023.DEM": 1023, "EDGE1024.DEM": 1024,
     "EDGE1025.DEM": 1025, "DEAD2049.DEM": 2049, "LIVE2049.DEM": 2049,
 }
-NEW = ("TRIGGER.DEM", "SHOT.DEM", "IDLE.DEM", "LAST046.DEM", "LAST100.DEM", *EDGES)
+NEW = ("TRIGGER.DEM", "SHOT.DEM", "IDLE.DEM", "LAST046.DEM", "LAST100.DEM", *EDGES, *BLOOD_CASES)
 NO_AIM = "SHOT-NOAIM"  # Repeat SHOT.DEM byte for byte under -noaim.
 QUEUED = struct.Struct("<9i")  # GINPUT fields in the order written by the observer
 
@@ -25,7 +26,12 @@ QUEUED = struct.Struct("<9i")  # GINPUT fields in the order written by the obser
 @lru_cache(maxsize=1)
 def manifest():
     data = json.loads((EXPECTED / "blood-actions.json").read_text(encoding="utf8"))
-    require(tuple(data["demos"]) == (*NEW, NO_AIM), "Missing terminal-action control")
+    extra = json.loads((EXPECTED / "combined.json").read_text(encoding="utf-8"))["blood"]
+    require(set(extra) == set(BLOOD_CASES), "Missing combined Blood demos")
+    for name in BLOOD_CASES:
+        data["state"][name] = extra[name].pop("state")
+        data["demos"][name] = extra[name]
+    require(set(data["demos"]) == {*NEW, NO_AIM}, "Missing terminal-action control")
     required = {f"TEST{n:03}.DEM" for n in range(144)} | {"PREFIX.DEM", *NEW, NO_AIM}
     require(set(data["state"]) == required, "Missing Blood weapon reference")
     for name, checks in data["state"].items():
@@ -87,6 +93,8 @@ def check_queue(names, blobs, raw):
 
 
 def generate(name):
+    if name in BLOOD_CASES:
+        return blood_demo(name)
     if name in EDGES:
         return command_edge(EDGES[name], both_refills=name == "DEAD2049.DEM")
     # The normal capture point precedes the input. The first pair holds the
@@ -151,6 +159,17 @@ def validate(name, size, raw, events=None, segment=0):
         require(before[-2:] == ((-1, 0) if name == NO_AIM else (313, 1)), (name, "target before trigger"))
         remaining = 9 if name == "IDLE.DEM" else 8
         require(PLAYER.unpack_from(raw, 140 * PLAYER.size)[2] == remaining, (name, "ammo after trigger"))
+    if name in BLOOD_CASES:
+        # Reference weapon and flare ammo at the input after the action.
+        milestones = {
+            "SWITCH.DEM": ((145, 1, 9), (187, 2, 9), (205, 2, 8)),
+            "ALTFIRE.DEM": ((141, 2, 1), (182, 2, 0), (202, 1, 0)),
+            "RECOIL.DEM": ((141, 2, 8), (174, 2, 7)),
+            "TURNBACK.DEM": ((138, 2, 9), (211, 2, 9)),
+        }
+        for tick, weapon, ammo in milestones[name]:
+            detail = PLAYER.unpack_from(raw, (tick-1) * PLAYER.size)
+            require((detail[0], detail[2]) == (weapon, ammo), (name, "weapon or ammo", tick))
     expected = manifest()["state"][name]
     changed = [k for k, v in state(raw).items() if expected[k] != v]
     require(not changed, (name, "Blood player state", changed))

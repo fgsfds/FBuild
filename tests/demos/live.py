@@ -59,7 +59,9 @@ def environment(**options):
 
     background.check_desktop()
     return dict(
-        os.environ,
+        # Ignore inherited observer switches, including the ones that choose
+        # direct input over native playback. Only this case may set them.
+        {k: v for k, v in os.environ.items() if not k.upper().startswith("CC_")},
         SDL_AUDIODRIVER="dummy",
         SDL_VIDEODRIVER="dummy",
         **{k: str(v) for k, v in options.items()},

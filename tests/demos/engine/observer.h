@@ -6,6 +6,7 @@
 #include <stdint.h>
 #ifdef OBS_BLOOD
 #include "config.h"
+void ReadGameOptionsLegacy(GAMEOPTIONS &, GAMEOPTIONSLEGACY &);
 #endif
 namespace Audit
 {
@@ -73,6 +74,31 @@ static void finish(const char *why, int left = 0)
     }
 }
 #ifdef OBS_BLOOD
+static void loadBloodLevel()
+{
+    GAMEOPTIONSLEGACY level;
+    FILE *in = fopen("level.bin", "rb");
+    if (!in || fread(&level, sizeof(level), 1, in) != 1 || fgetc(in) != EOF)
+        exit(176);
+    fclose(in);
+    ReadGameOptionsLegacy(gGameOptions, level);
+}
+
+static GINPUT bloodCommand(int32_t const *fields)
+{
+    GINPUT cmd = {};
+    cmd.syncFlags.byte = fields[0];
+    cmd.forward = fields[1];
+    cmd.q16turn = fields[2];
+    cmd.strafe = fields[3];
+    cmd.buttonFlags.byte = fields[4];
+    cmd.keyFlags.word = fields[5];
+    cmd.useFlags.byte = fields[6];
+    cmd.newWeapon = fields[7];
+    cmd.q16mlook = fields[8];
+    return cmd;
+}
+
 #ifndef OBS_NOTBLOOD
 // Feed the production recorder immediately after it handles -record. Start
 // with a single player on E1M1 and let CDemo write and finalize its own header.
@@ -94,21 +120,14 @@ static void checkRecording(CDemo &demo)
         gGameOptions.nEpisode = gGameOptions.nLevel = 0;
         gGameOptions.nDifficulty = gGameOptions.nDifficultyQuantity = gGameOptions.nDifficultyHealth = 3;
         strcpy(gGameOptions.zLevelName, "e1m1");
-        gGameOptions.weaponsV10x = number("CC_MIXED_DEMOS");
+        if (number("CC_ENHANCED"))
+            loadBloodLevel();
+        gGameOptions.weaponsV10x = number("CC_WEAPONS", number("CC_MIXED_DEMOS"));
         int32_t fields[9];
         int count = 0;
         while (fread(fields, sizeof(fields), 1, commands) == 1)
         {
-            GINPUT cmd = {};
-            cmd.syncFlags.byte = fields[0];
-            cmd.forward = fields[1];
-            cmd.q16turn = fields[2];
-            cmd.strafe = fields[3];
-            cmd.buttonFlags.byte = fields[4];
-            cmd.keyFlags.word = fields[5];
-            cmd.useFlags.byte = fields[6];
-            cmd.newWeapon = fields[7];
-            cmd.q16mlook = fields[8];
+            GINPUT cmd = bloodCommand(fields);
             demo.Write(&cmd);
             ++count;
         }
@@ -142,6 +161,29 @@ static void bloodInput(int input, int total, GINPUT const &cmd)
         fwrite(p.ammoCount, 4, 12, detail);
         fwrite(&p.aimTarget, 4, 1, detail);
         fwrite(&p.aimTargetsCount, 4, 1, detail);
+        if (number("CC_ENHANCED"))
+        {
+            static FILE *angles = fopen("angles.bin", "wb");
+            int32_t values[] = { p.q16ang, p.q16look, p.q16horiz, p.weaponState, p.nextWeapon };
+            if (!angles || fwrite(values, sizeof(values), 1, angles) != 1) exit(177);
+            // Record the simulation lists in update order. Never hash native
+            // structs, object addresses, interpolated state or padding.
+            static FILE *actors = fopen("actors.bin", "wb");
+            int32_t count = 0;
+            for (int stat = kStatThing; stat <= kStatDude; ++stat)
+                for (int s = headspritestat[stat]; s >= 0; s = nextspritestat[s])
+                    if (++count > MAXSPRITES) exit(178);
+            if (!actors || fwrite(&count, sizeof(count), 1, actors) != 1) exit(178);
+            for (int stat = kStatThing; stat <= kStatDude; ++stat)
+                for (int s = headspritestat[stat]; s >= 0; s = nextspritestat[s])
+                {
+                    auto const &a = sprite[s];
+                    if (a.extra >= kMaxXSprites) exit(178);
+                    int const health = a.extra > 0 ? xsprite[a.extra].health : -1;
+                    int32_t actor[] = { s, stat, a.type, a.x, a.y, a.z, a.ang, a.sectnum, health };
+                    if (fwrite(actor, sizeof(actor), 1, actors) != 1) exit(178);
+                }
+        }
         if (input == total)
             fprintf(events, "effects %d %u %u %d\n", segment, auditLostTargets, auditCrowdedSlides, VanillaMode());
     }
@@ -151,10 +193,10 @@ static void bloodInput(int input, int total, GINPUT const &cmd)
     {
         // The mixed playlist puts an enhanced recording between two DOS demos.
         bool const mixed = number("CC_MIXED_DEMOS") != 0;
-        bool const dos = number("CC_PLAYER") || (mixed && segment != 1);
+        bool const dos = !number("CC_ENHANCED") && (number("CC_PLAYER") || (mixed && segment != 1));
         checkRules(dos, number("CC_VANILLA_PREF"));
 #ifndef OBS_NOTBLOOD
-        if (gGameOptions.weaponsV10x != int(mixed && !dos))
+        if (gGameOptions.weaponsV10x != number("CC_WEAPONS", int(mixed && !dos)))
             exit(169); // Neither the profile nor the previous DEM can supply this option.
 #endif
         wasInvalid = false;
@@ -238,7 +280,7 @@ static void powerHeader()
 static int32_t poll[10];
 static void powerTick()
 {
-    if (!tick) checkRules(true, 0);
+    if (!tick) checkRules(!number("CC_ENHANCED"), number("CC_VANILLA_PREF"));
     if (!fp)
         return;
     const auto &p = PlayerList[nLocalPlayer];
@@ -274,6 +316,7 @@ static void powerTick()
     memcpy(v + 49, decoded, 7 * sizeof(int32_t));
     v[56]         = bPlayback;
     v[57]         = p.bIsMummified;
+    v[58]         = nVertPan[nLocalPlayer];
     saveState(v);
 }
 #else

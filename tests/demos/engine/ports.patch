@@ -33,9 +33,21 @@
              break;
          case 8:
              gRobust = 1;
+@@ -1822,6 +1826,11 @@
+     viewSetCrosshairColor(CrosshairColors.r, CrosshairColors.g, CrosshairColors.b);
+     gQuitGame = 0;
+     gRestartGame = 0;
++    if (getenv("CC_BLOOD_GAME"))
++    {
++        extern void AuditBloodGame();
++        AuditBloodGame();
++    }
+     if (gGameOptions.nGameType != kGameTypeSinglePlayer)
+     {
+         KB_ClearKeysDown();
 --- a/source/blood/src/demo.cpp
 +++ b/source/blood/src/demo.cpp
-@@ -45,6 +45,16 @@
+@@ -45,6 +45,17 @@
  #include "player.h"
  #include "screen.h"
  #include "view.h"
@@ -45,6 +57,7 @@
 +extern unsigned auditCrowdedSlides;
 +#define OBS_BLOOD
 +#include "../../../observer.h"
++#include "../../../input_replay.h"
 +void AuditRecording(CDemo &demo)
 +{
 +    if (Audit::number("CC_RECORD")) Audit::checkRecording(demo);
@@ -78,15 +91,31 @@
                  StartLevel(&gGameOptions);
                  for (int i = 0; i < 8; i++)
                  {
-@@ -435,6 +447,7 @@
+@@ -435,6 +448,8 @@
                  memcpy(&gFifoInput[gNetFifoHead[p]&255], &at1aa[v4&1023], sizeof(GINPUT));
                  gNetFifoHead[p]++;
                  v4++;
-+                Audit::bloodInput(v4, atf.nInputCount, gFifoInput[(gNetFifoHead[p] - 1) & 255][p]);
++                if (!Audit::number("CC_ENHANCED"))
++                    Audit::bloodInput(v4, atf.nInputCount, gFifoInput[(gNetFifoHead[p] - 1) & 255][p]);
                  if (v4 >= atf.nInputCount)
                  {
                      ready2send = 0;
-@@ -467,6 +480,7 @@
+@@ -460,4 +475,14 @@
+             gNetFifoClock += kTicsPerFrame;
++            // DOS captures sample the queue before processing. Native
++            // gameplay must include the effects of the very last command.
++            bool const enhanced = Audit::number("CC_ENHANCED") != 0;
++            GINPUT const queued = enhanced ? gFifoInput[(gNetFifoHead[0]-1) & 255][0] : GINPUT{};
++            int const previous = gFrame;
+             if (!gQuitGame)
+                 ProcessFrame();
++            if (enhanced)
++            {
++                if (gFrame != previous + 1 || gNetFifoTail != Audit::tick + 1) exit(174);
++                Audit::bloodInput(Audit::tick + 1, atf.nInputCount, queued);
++            }
+             ready2send = 0;
+@@ -467,6 +492,7 @@
                  quitevent = 0;
              }
              MUSIC_Update();
@@ -159,6 +188,15 @@
 +    else
 +        Audit::finish("vcr-eof");
  }
+@@ -1783,6 +1783,8 @@
+     moveframes--;
+ }
+ 
++#include "../../../input_replay.h"
++
+ #if defined(_WIN32) && defined(DEBUGGINGAIDS)
+ // See FILENAME_CASE_CHECK in cache1d.c
+ static int32_t check_filename_casing(void)
 @@ -2416,6 +2421,8 @@
      if (bPlayback)
      {
@@ -168,6 +206,15 @@
          levelnew = GameStats.nMap;
          levelnum = GameStats.nMap;
          forcelevel = GameStats.nMap;
+@@ -2574,6 +2574,8 @@
+     tclocks2 = totalclock;
+     CONTROL_BindsEnabled = 1;
+ 
++    if (Audit::number("CC_POWER_GAME"))
++        AuditPowerGame();
+     cdSuccess = true;
+     // Game Loop
+     while (1)
 @@ -2572,6 +2580,22 @@
              if (moveframes > 4)
                  moveframes = 4;
@@ -473,9 +520,23 @@
 +    extern unsigned auditLostTargets;
 +    if (VanillaMode() && !xspriRangeIsFine(pTarget->extra)) ++auditLostTargets;
      aiChooseDirection(pSprite, pXSprite, getangle(dx, dy));
+--- a/source/notblood/src/blood.cpp
++++ b/source/notblood/src/blood.cpp
+@@ -2216,6 +2216,11 @@
+     viewSetCrosshairColor(CrosshairColors.r, CrosshairColors.g, CrosshairColors.b);
+     gQuitGame = 0;
+     gRestartGame = 0;
++    if (getenv("CC_BLOOD_GAME"))
++    {
++        extern void AuditBloodGame();
++        AuditBloodGame();
++    }
+     if (gGameOptions.nGameType != kGameTypeSinglePlayer)
+     {
+         KB_ClearKeysDown();
 --- a/source/notblood/src/demo.cpp
 +++ b/source/notblood/src/demo.cpp
-@@ -45,2 +45,8 @@
+@@ -45,4 +45,11 @@
  #include "screen.h"
 +#include "random.h"
 +unsigned auditLostTargets;
@@ -484,6 +545,9 @@
 +#define OBS_NOTBLOOD
 +#include "../../../observer.h"
  #include "view.h"
++#include "../../../input_replay.h"
+ 
+ int nBuild = 0;
 @@ -280,3 +287,8 @@
      bRecording = 0;
      bPlaying = 0;

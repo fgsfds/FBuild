@@ -1,26 +1,30 @@
 # Verifying NotBlood in FBuild
 
-Use the [shared test setup](README.md#local-setup). Keep game data in `tests/demos/local/blood/`, use disposable profiles and run games on a private desktop or a headless display. Run demos in fast-forward only. The checked-in DOS results are the reference.
+Use the [shared test setup](README.md#local-setup). Keep game data in `tests/demos/local/blood/`, use disposable profiles and run games on a private desktop or a headless display. Run demos in fast-forward only. DOS and enhanced gameplay use separate references.
 
 ## What to compare
 
 | Check | Reference | Pass condition |
 | --- | --- | --- |
-| Vanilla demo playback | Stored Blood 1.21 traces | All 243 checks match across the full input stream, including transitions and batches. |
-| Enhanced play, mutators, saves and network | [NotBlood 06207b139](https://github.com/clipmove/NotBlood/tree/06207b1393dcc89b045f30a5546775c3f199b5e9) | Match the pinned build with the same data and settings. |
+| Vanilla demo playback | Stored Blood 1.21 traces | All 247 checks match across the full input stream, including transitions and batches. |
+| Enhanced gameplay | [FBuild enhanced results](enhanced/expected.json) | All 19 gameplay cases match, including fast switching, enemy behavior, player speed and projectile collision. |
+| Additional mutators, saves and network | [NotBlood 06207b139](https://github.com/clipmove/NotBlood/tree/06207b1393dcc89b045f30a5546775c3f199b5e9) | Match the pinned build with the same data and settings. |
 | Other ports | Default local suite and existing save files | Preserve the default test selection, recorded outcomes and player files. |
 
-Build the private observers once for both ports. The NotBlood selector reuses the same fixtures and writes separate reports. NBlood's native `-record` probes do not apply to NotBlood.
+Build the private observers once for both ports. The default run exercises both ports and writes distinct `blood/...` and `notblood/...` entries in one report. NBlood's native `-record` probes do not apply to NotBlood.
 
 ```powershell
 python tests/demos/build.py ports -j 4
-python tests/demos/run.py --blood-port notblood --jobs 4
-python tests/demos/run.py --jobs 4
+python tests/demos/run.py --games notblood --suite dos --jobs 4
+python tests/demos/run.py --games notblood --suite enhanced --jobs 4
+python tests/demos/run.py --games blood --jobs 4
 ```
 
 The [FBuild harness](README.md) is the only validation path. It checks the command queue, player state and random seed against the saved DOS references in vanilla mode. The [Blood fixtures](fixtures/blood/) include the DOS-compatible TEST097 and TEST117. Keep the fixtures, maps and test INI out of `notblood.pk3`.
 
-The saved Vanilla Mode preference controls ordinary single-player gameplay. Both legacy on values now use DOS mouse look, weapon selection and collision behavior. Playback and recording always use the DOS rules in NotBlood. The playlists load the old `VanillaMode = 2` setting and the batches start with vanilla off and mutators enabled. Both must still match the same DOS results. The `ONE.DEM` check first records one input with the preference off. It verifies the DOS header, the forced recording mode and the restored setting before playing the fixture. Use `--keep` to inspect the resulting `PROBE.DEM`.
+The saved Vanilla Mode preference controls ordinary single-player gameplay. Both legacy on values now use DOS mouse look, weapon selection and collision behavior. Playback and recording always use the DOS rules in NotBlood. The playlists load the old `VanillaMode = 2` setting and the batches start with vanilla off and mutators enabled. Both must still match the same DOS results. The separate `notblood/recording/dos-writer` check records one input with the preference off. It verifies the DOS header, the forced recording mode and the restored setting before playing the fixture. Use `--keep` to inspect the resulting `PROBE.DEM`.
+
+With vanilla disabled, [scripted commands](enhanced/cases.py) enter the normal single-player queue. No DEM is open. The harness checks that each requested setting took effect and observes the player and actors after every update. Five additional controls run ordinary vanilla gameplay with the same commands as DOS demos. The [enhanced review procedure](README.md#updating-enhanced-references) applies only to intentional gameplay changes.
 
 ### Differences from the original upstream build
 
@@ -29,7 +33,7 @@ The pinned Windows x64 build used MinGW-w64 GCC 16.2 with `make blood SDLCONFIG=
 | Recording | First difference from the matching NBlood trace | Resolution |
 | --- | --- | --- |
 | TEST038 | The seed diverged at input 11,197 after a fire pod lost its target. | Use the shared vanilla lost-target check after choosing a direction. |
-| TEST118 | The seed diverged at input 6,697 and recovered before the final check. | Request the existing DOS crowded-collision behavior during NotBlood demo playback. |
+| TEST118 | The seed diverged at input 6,697 and recovered before the final check. | Use DOS crowded collisions in both vanilla play and demos. |
 
 The Linux reference comparison with GCC 15.2 and link-time optimization exposed two more lost targets in recordings that the pinned validator skips. The first differing random seeds occurred at input 5,711 in TEST096 (a butcher) and 8,484 in TEST098 (a gill beast). Using the same vanilla check for these enemies restored agreement with the Windows trace for all 26,280 inputs across the two recordings.
 

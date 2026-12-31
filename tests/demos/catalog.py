@@ -17,8 +17,8 @@ from verify import comparisons
 
 # Number of authored scenarios and distinct retail recordings per release.
 COUNTS = {
-    "duke": (273, 3), "rr": (229, 3), "ra": (287, 2), "ps": (182, 1),
-    "nam": (278, 0), "ww2gi": (273, 0), "vaca": (267, 1), "nwinter": (287, 3),
+    "duke": (275, 3), "rr": (231, 3), "ra": (289, 2), "ps": (184, 1),
+    "nam": (280, 0), "ww2gi": (275, 0), "vaca": (269, 1), "nwinter": (289, 3),
 }
 
 REPORTS = {
@@ -39,6 +39,7 @@ def authored(g):
 def baselines(g):
     with (EXPECTED / (g + ".jsonl")).open(encoding="utf-8") as f:
         rows = [json.loads(line) for line in f]
+    rows.extend(json.loads((EXPECTED / "combined.json").read_text(encoding="utf-8"))[g].values())
     table = {r["id"]: r for r in rows}
     expected = set(authored(g)) | {f"demo{i + 1}" for i in range(COUNTS[g][1])}
     expected |= REPORTS.get(g, set())
@@ -47,8 +48,7 @@ def baselines(g):
 
 
 def entries(g):
-    yield from recording.entries(g)
-    yield from controls.entries(g)
+    """Original recordings only. Port-specific checks live in suites.py."""
     if g == "blood":
         tests = list(blood.entries())
         require(

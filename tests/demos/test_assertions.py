@@ -15,6 +15,7 @@ import kit
 import playback
 import porttrace
 import recording
+import suites
 from formats import DUKE, PS, RA, RR, demo, inp
 from reference import observation_keys
 
@@ -418,11 +419,12 @@ class PlaybackTests(unittest.TestCase):
     def test_tagged_regressions_remain_selectable(self):
         tagged = {}
         for g in (DUKE, RR, RA):
-            for game, kind, name, info in catalog.entries(g):
+            for game, kind, name, info in suites.entries(g):
                 if info.get("issue") in (372, 711, 1018):
                     tagged.setdefault(info["issue"], set()).add((game, kind, name))
         self.assertEqual(tagged[372], {
-            (RA, "custom", f"{vehicle}-slot-{slot}") for vehicle in ("bike", "boat") for slot in (0, 1)
+            (RA, kind, f"{vehicle}-slot-{slot}") for vehicle in ("bike", "boat") for slot in (0, 1)
+            for kind in ("custom", "gameplay")
         } | {
             (RA, "controls", name) for vehicle in ("bike", "boat")
             for name in (f"cheat-{vehicle}", f"native-edm-{vehicle}-slot-0")
@@ -431,8 +433,9 @@ class PlaybackTests(unittest.TestCase):
             (RR, "controls", name) for name in ("silent-attract", "music-episode-1", "music-episode-2")
         })
         self.assertEqual(tagged[1018], {
-            (DUKE, "custom", f"{key}-{state}")
+            (DUKE, kind, f"{prefix}{key}-{state}")
             for key in ("last", "alternate") for state in ("empty", "after-pickup")
+            for kind, prefix in (("custom", ""), ("gameplay", ""), ("controls", "shortcut-"))
         })
 
     def test_vanilla_slot_zero_requires_the_original_dos_duplicate(self):

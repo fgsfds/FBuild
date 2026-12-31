@@ -8,30 +8,44 @@ from pathlib import Path
 
 import blood_actions
 import catalog
-from kit import BASE, GAMES
+import suites
+from kit import BASE
 from porttrace import BTICK, HEADER, STRIDE, convert, layout, segments
 from reference import core, observation_keys, require
 from states import Trace
 
 
 def find_run(mode, provided, key, filename):
+    prefixes = ("notblood-", "ports-") if mode == "notblood" else (mode + "-",)
+    reports = (BASE / "reports").resolve()
     if provided is not None:
-        reports = (BASE / "reports").resolve()
         folder = (reports / provided).resolve()
-        if folder.parent != reports or not folder.name.startswith(mode + "-"):
+        if folder.parent != reports or not folder.name.startswith(prefixes):
             raise ValueError(f"Select a {mode} run by its directory name in tests/demos/_work/reports")
         folders = [folder]
     else:
-        folders = sorted((BASE / "reports").glob(mode + "-*"), reverse=True)
+        folders = sorted((folder for prefix in prefixes for folder in reports.glob(prefix + "*")),
+                         key=lambda path: path.name.partition("-")[2], reverse=True)
     for folder in folders:
         path = folder / key
         summary = folder / "summary.json"
-        if not summary.is_file() or not (path / filename).is_file():
+        if not summary.is_file():
             continue
         if mode in ("ports", "notblood"):
             meta = json.loads(summary.read_text(encoding="utf-8"))
-            if not meta.get("fast") or (mode == "notblood") != (meta.get("blood_port") == "notblood"):
+            if not meta.get("fast"):
                 continue
+            if mode == "notblood":
+                # Older single-port reports used blood/... for both executables.
+                if meta.get("blood_port") == "notblood":
+                    if not path.exists():
+                        path = folder / key.removeprefix("not")
+                elif not (meta.get("blood_port") == "both" and key.startswith("notblood/")):
+                    continue
+            elif meta.get("blood_port") == "notblood" and key.startswith("blood/"):
+                continue
+        if not (path / filename).is_file():
+            continue
         if mode == "dos" and result(key, path)["status"] != "pass":
             continue
         print(mode, folder)
@@ -46,12 +60,13 @@ def find_run(mode, provided, key, filename):
 def result(key, path):
     report = path.parents[key.count("/")]
     with (report / "results.csv").open(encoding="utf-8", newline="") as stream:
-        return next(r for r in csv.DictReader(stream) if r["test"] == key)
+        return next(r for r in csv.DictReader(stream) if r["test"] == path.relative_to(report).as_posix())
 
 
 def show_result(key, port):
     row = result(key, port)
-    basis = {"recording": "recorder output", "controls": "FBuild control"}.get(key.split("/")[1], "playback against DOS")
+    basis = {"recording": "recorder output", "controls": "FBuild control",
+             "gameplay": "enhanced gameplay"}.get(key.split("/")[1], "playback against DOS")
     print(f"{key} ({basis}) {row['status']} ({row['observations']} samples)")
     if row["details"]:
         print(row["details"])
@@ -146,23 +161,28 @@ def main():
     parser.add_argument("--raw-dos", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--blood-port", choices=("nblood", "notblood"), default="nblood")
     args = parser.parse_args()
-    g = args.id.split("/", 1)[0]
-    if g not in GAMES:
+    key = args.id
+    if args.blood_port == "notblood":
+        if not key.startswith(("blood/", "notblood/")):
+            parser.error("Select a Blood case for NotBlood")
+        if key.startswith("blood/"):
+            key = "not" + key
+    game = key.split("/", 1)[0]
+    if game not in suites.PORTS:
         parser.error("Use a native-demo game")
-    entries = {"/".join(e[:3]): e for e in catalog.entries(g)}
-    if args.id not in entries:
+    entries = {"/".join(e[:3]): e for e in suites.entries(game)}
+    if key not in entries:
         parser.error("Unknown recording")
-    entry = entries[args.id]
-    if args.blood_port == "notblood" and (g != "blood" or entry[1] in ("recording", "controls")):
-        parser.error("Select a Blood playback case for NotBlood")
-    if entry[1] in ("recording", "controls"):
-        # FBuild-only tests have no independent DOS process for this ID.
-        show_result(args.id, find_run("ports", args.ports, args.id, "stdout.txt"))
+    entry = entries[key]
+    mode = "notblood" if game == "notblood" else "ports"
+    if suites.suite(entry[1]) == "enhanced":
+        show_result(key, find_run(mode, args.ports, key, "stdout.txt"))
         return
-    mode = "notblood" if args.blood_port == "notblood" else "ports"
-    port = find_run(mode, args.ports, args.id, "port-trace.bin")
-    show_result(args.id, port)
-    dos = find_run("dos", args.dos, args.id, "trace.bin")
+    port = find_run(mode, args.ports, key, "port-trace.bin")
+    show_result(key, port)
+    entry = suites.source(entry)
+    g = entry[0]
+    dos = find_run("dos", args.dos, "/".join(entry[:3]), "trace.bin")
     if dos is None:
         print(
             "Only the reference digests are available for this case. A per-step comparison needs an existing trace."

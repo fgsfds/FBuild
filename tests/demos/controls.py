@@ -9,6 +9,7 @@ from live import link_or_copy
 from reference import require
 
 EDM = "edemo001.edm"
+SINGLE_SHOT = b"gamevar WEAPON7_SHOTSPERBURST 1 0\r\n"
 ENTRY = (1930, 870, 384)
 COMMAND = struct.Struct("<5i")
 VANILLA_CASES = {
@@ -33,6 +34,11 @@ def entries(g):
                       config={"diffcompress": 0, "synccompress": 0, "seeds": 0, "difftics": 7})
         yield control("next-spawn", "objective")
     if g == DUKE:
+        import catalog
+        for q in catalog.authored(g).values():
+            if q.shortcuts:
+                # Also test the legacy DMO reader with the extended input bits.
+                yield control("shortcut-" + q.name, q.name, issue=1018)
         # Restore the changed last wall at a regular and an early snapshot.
         for walls, interval in ((32, 60), (8192, 7)):
             yield control(f"native-edm-forcefield-{walls}", f"forcefield-{walls}", ticks=60,
@@ -112,7 +118,11 @@ def audio(wd, args):
         out.writeframes(bytes(22050*2*12))
 
 
-def launch(entry, stage, wd, read=None, *, vanilla=None):
+def command_bytes(seq, ticks):
+    return b"".join(COMMAND.pack(*playback.dmo_controls(seq, i)) for i in range(ticks))
+
+
+def launch(entry, stage, wd, read=None, *, vanilla=None, commands=None):
     import catalog
     import ports
 
@@ -123,6 +133,11 @@ def launch(entry, stage, wd, read=None, *, vanilla=None):
     demo = wd / "TEST.DMO"
     explicit = args.pop()
     require(explicit == "-dTEST.DMO:0", "Expected an explicit legacy demo")
+    if row.get("single"):
+        from scenarios.weapon_checks import create_script
+        (wd / "BURST.CON").write_bytes(SINGLE_SHOT)
+        create_script(wd)
+        args.append("-xTEST.CON")
     action = "explicit"
     if name.startswith(("nodemo", "route66")):
         if name.startswith("nodemo"):
@@ -171,8 +186,10 @@ def launch(entry, stage, wd, read=None, *, vanilla=None):
             args += [f"-v{DUKE_ADDONS.get(g, 0)+1}", "-l1", "-s2"]
             if action == "write":
                 args.append("-r")
-            commands = (COMMAND.pack(*playback.dmo_controls(q.seq, i)) for i in range(ticks))
-            (wd / "commands.bin").write_bytes(b"".join(commands))
+            if commands is None:
+                commands = command_bytes(q.seq, ticks)
+            require(len(commands) == ticks*COMMAND.size, "Wrong number of Rednukem inputs")
+            (wd / "commands.bin").write_bytes(commands)
     elif name == "pause-rewind":
         action = "rewind"
         args.append(explicit)
@@ -423,7 +440,7 @@ def native(entry, stage, wd, raw, lines):
         if result:
             return result[0], position+result[1], f"input {start+result[1]}, {result[2]}"
         position += stop-start
-    if entry[3].get("issue") == 372:
+    if entry[1] == "controls" and entry[3].get("issue") == 372:
         vehicle_modes(entry, stage, wd, raw)
     return "pass", total, ""
 
@@ -462,6 +479,9 @@ def run(entry, stage, wd):
 
 
 def replay(entry, stage, wd):
+    if entry[2].startswith("shortcut-"):
+        import ports
+        return ports.single(source(entry), stage, wd, shortcuts=True)
     try:
         return run(entry, stage, wd)
     except ValueError as exc:

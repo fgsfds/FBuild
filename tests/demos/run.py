@@ -1,4 +1,4 @@
-"""Validate FBuild in fast-forward against the verified DOS expectations."""
+"""Run fast-forward FBuild checks against frozen DOS or renewable enhanced references."""
 
 import argparse
 import concurrent.futures
@@ -15,28 +15,33 @@ from datetime import datetime
 from pathlib import Path
 
 import build
+import frozen
+import ordinary
 import scripted
-from kit import BASE, GAMES
+import suites
+from enhanced import replay, trace
+from kit import BASE
 
-ALL = (*GAMES, *scripted.GAMES)
-SETS = ("custom", "retail", "blood", "sequences", "batches", "reported", "recording", "controls", "scripted")
+SETS = (*suites.DOS, *suites.ENHANCED)
 
 
 def arguments():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "mode",
-        choices=("audit", "dos", "ports"),
+        choices=("audit", "dos", "ports", "capture"),
         nargs="?",
         default="ports",
-        help="Default runs FBuild in fast-forward. Use audit to check fixtures without playback.",
+        help="ports runs FBuild, audit checks files, dos verifies originals, capture repeats enhanced gameplay.",
     )
-    parser.add_argument("--games", "--game", nargs="+", choices=ALL)
+    parser.add_argument("--suite", choices=("dos", "enhanced", "both"),
+                        help="Choose a reference set. Default runs both in FBuild.")
+    parser.add_argument("--games", "--game", nargs="+", choices=suites.ALL)
     parser.add_argument(
-        "--blood-port", choices=("nblood", "notblood"), default="nblood",
-        help="Select notblood to run only its DOS-format Blood playback checks.",
+        "--blood-port", choices=("nblood", "notblood", "both"), default="both",
+        help="Blood defaults to both ports. Select notblood to run only NotBlood.",
     )
-    parser.add_argument("--sets", nargs="+", choices=SETS, default=SETS)
+    parser.add_argument("--sets", nargs="+", choices=SETS)
     parser.add_argument("--issues", "--issue", type=int, nargs="+", help="Select upstream issue numbers")
     parser.add_argument("--match", default=".", help="Case-sensitive regex on game/set/name[/cycles]")
     parser.add_argument(
@@ -62,38 +67,54 @@ def arguments():
         parser.error("--with-data applies only to the offline audit")
     if args.keep and args.mode == "audit":
         parser.error("--keep requires live playback")
-    if args.fast and args.mode != "ports":
+    if args.fast and args.mode not in ("ports", "capture"):
         parser.error("--fast applies to port playback only")
-    args.fast = args.mode == "ports"
+    args.fast = args.mode in ("ports", "capture")
     if not __debug__:
         parser.error("Use Python without -O. The checks require assertions.")
+    if args.mode == "capture":
+        if args.suite not in (None, "enhanced") or args.sets not in (None, ["gameplay"]):
+            parser.error("Capture accepts only enhanced gameplay cases")
+        args.suite, args.sets = "enhanced", ["gameplay"]
+    if args.mode == "dos":
+        if (args.suite not in (None, "dos") or args.blood_port == "notblood"
+                or args.games and "notblood" in args.games):
+            parser.error("A DOS process can verify only the original DOS recordings")
+        args.suite = "dos"
+    args.suite = args.suite or "both"
+    allowed = {"dos": suites.DOS, "enhanced": suites.ENHANCED, "both": SETS}[args.suite]
+    if args.sets and set(args.sets) - set(allowed):
+        parser.error("The requested sets are outside the selected suite")
+    if args.fast and args.sets and "scripted" in args.sets:
+        parser.error("Use audit or dos to select keyboard recordings")
+    args.sets = args.sets or allowed
+
     if args.blood_port == "notblood":
-        if args.mode != "ports" or args.games not in (None, ["blood"]):
-            parser.error("NotBlood supports only FBuild playback of the blood fixtures")
-        args.games = ["blood"]
-    chosen = args.games or (tuple(GAMES) if args.mode == "ports" else ALL)
-    if args.mode == "ports" and (set(chosen) & set(scripted.GAMES) or args.sets == ["scripted"]):
-        parser.error("No FBuild playback for Witchaven or TekWar. Use audit to inspect their fixtures.")
+        if args.games not in (None, ["blood"], ["notblood"]):
+            parser.error("Use --games to combine NotBlood with other games")
+        args.games = ["notblood"]
+    chosen = list(args.games or [g for g in (suites.PORTS if args.fast else suites.ALL) if g != "notblood"])
     if len(set(chosen)) != len(chosen):
         parser.error("Duplicate game")
+    if args.blood_port == "nblood" and "notblood" in chosen:
+        parser.error("Conflicting Blood ports")
+    if args.blood_port == "both" and "blood" in chosen and "notblood" not in chosen and args.mode != "dos":
+        chosen.insert(chosen.index("blood")+1, "notblood")
+    if args.fast and set(chosen) & set(scripted.GAMES):
+        parser.error("No FBuild playback for Witchaven or TekWar. Use audit to inspect their fixtures.")
     selected = {}
     for g in chosen:
-        items = []
-        if g in scripted.GAMES:
-            items = [e for e in scripted.entries() if e[0] == g]
-        else:
-            import catalog
-
-            items = list(catalog.entries(g))
+        shared = not (args.mode == "audit" and g == "notblood" and "blood" in chosen)
+        items = list(suites.entries(g, args.suite, shared=shared))
         keys = ["/".join(e[:3]) for e in items]
         if len(keys) != len(set(keys)):
             parser.error(f"Duplicate {g} identifiers")
         matches = {
             k: e
             for k, e in zip(keys, items)
-            if not ((args.mode == "dos" or args.blood_port == "notblood") and e[1] in ("recording", "controls"))
-            and e[1] in args.sets
-            and expr.search(k)
+            if e[1] in args.sets
+            and (expr.search(k) or g == "notblood" and args.blood_port == "notblood"
+                 and expr.search(k.removeprefix("not")))
             and (not args.issues or e[3].get("issue") in args.issues)
         }
         if matches:
@@ -110,13 +131,13 @@ def arguments():
 
 def setup(g, mode, stage):
     if g in scripted.GAMES:
-        if mode == "ports":
+        if mode in ("ports", "capture"):
             raise ValueError(f"No FBuild playback for {g}")
         scripted.stage(g, stage)
-    elif mode in ("ports", "audit"):
+    elif mode in ("ports", "audit", "capture"):
         import ports
 
-        ports.stage(g, stage)
+        ports.stage("blood" if g == "notblood" else g, stage)
     else:
         import dos
 
@@ -124,7 +145,12 @@ def setup(g, mode, stage):
 
 
 def play(args, entry, stage, wd):
-    g, kind, n, info = entry
+    g, kind, _, info = entry
+    if kind == "gameplay":
+        return replay.check(args.mode, entry, stage, wd)
+    if kind == "controls" and "ordinary" in info:
+        return ordinary.check(args.mode, entry, stage, wd)
+    entry = suites.source(entry)
     if g in scripted.GAMES:
         if args.mode == "audit":
             scripted.audit(info)
@@ -141,7 +167,7 @@ def play(args, entry, stage, wd):
     if args.mode == "ports":
         import ports
 
-        return ports.replay(entry, stage, wd, args.blood_port)
+        return ports.replay(entry, stage, wd, "notblood" if g == "notblood" else "nblood")
     import dos
 
     return ("pass", dos.replay(entry, stage, wd), "")
@@ -155,12 +181,20 @@ def run_one(args, entry, stage, work, report):
             wd = Path(folder)
             try:
                 status, count, detail = play(args, entry, stage, wd)
+                if status == "captured":
+                    dest = report / key
+                    dest.mkdir(parents=True)
+                    shutil.copyfile(wd / "candidate.json", dest / "candidate.json")
             finally:
                 if args.keep:
                     dest = report / key
                     dest.mkdir(parents=True, exist_ok=True)
                     for name in (
-                        *(("DATA.VCR", "OUTPUT.DEM") if entry[1] == "recording" else ()),
+                        *(("DATA.VCR", "OUTPUT.DEM") if entry[1] in ("recording", "gameplay") else ()),
+                        "observed.json",
+                        "actors.bin",
+                        "angles.bin",
+                        "level.bin",
                         "PROBE.DEM",
                         "rules-error.txt",
                         "player.bin",
@@ -182,11 +216,13 @@ def run_one(args, entry, stage, work, report):
                         path = wd / name
                         if path.is_file():
                             shutil.copyfile(path, dest / path.name)
-                    for subdir in ("shortcuts", "replay", "uninterrupted", "vanilla", "enhanced"):
-                        for name in ("decoded.bin", "port-trace.bin", "port-events.txt", "rules-error.txt", "stdout.txt"):
+                    for subdir in ("replay", "uninterrupted", "vanilla", "enhanced", "repeat",
+                                   "repeat/replay", "repeat/enhanced"):
+                        for name in ("decoded.bin", "port-trace.bin", "port-events.txt", "stdout.txt", "rules-error.txt",
+                                     "actors.bin", "angles.bin", "player.bin", "observed.json"):
                             path = wd / subdir / name
                             if path.is_file():
-                                (dest / subdir).mkdir(exist_ok=True)
+                                (dest / subdir).mkdir(parents=True, exist_ok=True)
                                 shutil.copyfile(path, dest / subdir / name)
     except Exception as exc:
         status, count, detail = "error", 0, f"{type(exc).__name__}: {exc}"
@@ -200,31 +236,47 @@ def run(args, chosen, report):
     mode = args.mode
     meta = {
         "mode": mode,
+        "suite": args.suite,
         "fast": args.fast,
         "jobs": args.jobs,
         "with_data": args.with_data or mode != "audit",
         "selection": {g: len(v) for g, v in chosen.items()},
         "builds": {},
     }
-    if mode == "ports" and "blood" in chosen:
-        meta["blood_port"] = args.blood_port
+    if mode in ("ports", "capture") and ("blood" in chosen or "notblood" in chosen):
+        meta["blood_port"] = (args.blood_port if "blood" in chosen and "notblood" in chosen else
+                              "notblood" if "notblood" in chosen else "nblood")
+    if mode == "capture":
+        meta["baseline"] = trace.revision()
+        meta["capture_ids"] = sorted(key for items in chosen.values() for key in items)
+    totals = {"dos": Counter(), "enhanced": Counter()}
+    observations = Counter()
     states = Counter()
+
+    def record(writer, row):
+        key, status, count, *_ = row
+        which = suites.suite(key.split("/")[1])
+        writer.writerow([*row, which])
+        states[status] += 1
+        totals[which][status] += 1
+        observations[which] += count
+
     last_progress = time.monotonic()
-    count = 0
-    label = {"ports": "FBuild (fast-forward)", "audit": "Offline audit", "dos": "DOS reference"}[mode]
-    if args.blood_port == "notblood":
+    label = {"ports": "FBuild (fast-forward)", "audit": "Offline audit", "dos": "DOS reference",
+             "capture": "Enhanced capture (two fast-forward runs per case)"}[mode]
+    if mode == "ports" and args.blood_port == "notblood":
         label = "FBuild NotBlood (fast-forward)"
     print(f"{label}, {total} checks. Results: {report}", flush=True)
     with (report / "results.csv").open("x", encoding="utf-8", newline="") as stream:
         writer = csv.writer(stream)
-        writer.writerow(["test", "status", "observations", "seconds", "details"])
+        writer.writerow(["test", "status", "observations", "seconds", "details", "suite"])
         for g, items in chosen.items():
             subtotals = Counter()
             with tempfile.TemporaryDirectory(prefix=g + "-", dir=BASE) as tmp:
                 work = Path(tmp)
                 stage = work / "stage"
                 if meta["with_data"]:
-                    target = "scripted" if g in scripted.GAMES else mode
+                    target = "scripted" if g in scripted.GAMES else "ports" if args.fast else mode
                     try:
                         if mode != "audit" and target not in meta["builds"]:
                             meta["builds"][target] = build.verify(target)
@@ -234,28 +286,32 @@ def run(args, chosen, report):
                         with (report / "errors.log").open("a", encoding="utf-8") as log:
                             log.write(g + "\n" + traceback.format_exc() + "\n")
                         for key in items:
-                            writer.writerow([key, "blocked", 0, 0, str(exc)])
-                        states["blocked"] += len(items)
+                            record(writer, [key, "blocked", 0, 0, str(exc)])
                         continue
                 with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
                     jobs = [pool.submit(run_one, args, e, stage, work, report) for e in items.values()]
                     for i, job in enumerate(concurrent.futures.as_completed(jobs), 1):
                         row = job.result()
-                        writer.writerow(row)
+                        record(writer, row)
                         stream.flush()
-                        states[row[1]] += 1
                         subtotals[row[1]] += 1
-                        count += row[2]
                         if row[1] == "error" and subtotals["error"] <= 3:
                             print(row[0], row[-1], flush=True)
                         if i % 50 == 0 or i == len(items) or time.monotonic() - last_progress >= 30:
                             print(g, i, "/", len(items), dict(subtotals), flush=True)
                             last_progress = time.monotonic()
+    meta["suites"] = {s: dict(status=dict(results), observations=observations[s])
+                      for s, results in totals.items() if results}
+    count = sum(observations.values())
     meta.update(status=dict(states), observations=count)
+    for s, results in meta["suites"].items():
+        print(s, results["status"], "observations", results["observations"], flush=True)
     (report / "summary.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     print("Total", sum(states.values()), dict(states), "observations", count, flush=True)
     if states["blocked"] or states["error"] or sum(states.values()) != total:
         return 2
+    if mode == "capture":
+        return int(states["captured"] != total)
     return int(states["pass"] + states["checked"] != total)
 
 
@@ -266,6 +322,16 @@ def main():
             for key in items:
                 print(key)
         return 0
+    if not args.worker:
+        try:
+            frozen.verify()
+            if args.mode == "audit" and "gameplay" in args.sets:
+                retired = trace.references().keys() - suites.recipes().keys()
+                if retired:
+                    raise ValueError(f"Unknown enhanced references: {sorted(retired)}")
+        except (OSError, ValueError) as exc:
+            print(exc, file=sys.stderr)
+            return 2
     if args.worker:
         import background
 
@@ -282,7 +348,7 @@ def main():
                 traceback.print_exc()
                 return 2
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-    prefix = "notblood" if args.blood_port == "notblood" else args.mode
+    prefix = "notblood" if args.mode == "ports" and args.blood_port == "notblood" else args.mode
     report = BASE / "reports" / f"{prefix}-{stamp}"
     report.mkdir(parents=True, exist_ok=False)
     if args.mode == "audit":

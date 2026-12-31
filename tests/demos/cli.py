@@ -31,6 +31,7 @@ def suite(modules=None, games=GENERATED_GAMES):
         yield from base(modules, games)
         return
     from scenarios.boundaries import boundaries
+    from scenarios.combined import combined
     from scenarios.encounters import encounters, strengthen
     from scenarios.finales import finales
     from scenarios.packets import vcr
@@ -53,3 +54,4 @@ def suite(modules=None, games=GENERATED_GAMES):
         yield from terminals(g)
         yield from boundaries(g)
         yield from finales(g)
+        yield from combined(g)
