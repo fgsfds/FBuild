@@ -105,7 +105,6 @@ const char* AppTechnicalName = APPBASENAME;
 const char* defaultpk3filename = APPBASENAME ".pk3";
 
 void FinishLevel();
-void PrintHelp();
 
 int htimer = 0;
 
@@ -1900,6 +1899,20 @@ static int32_t nonsharedtimer;
 
 int app_main(int argc, char const* const* argv)
 {
+    static constexpr LaunchOption options[] = {
+        { "gamegrp", "<file>", "Select the main game archive" },
+        { "nosound", "", "Disable sound" },
+        { "nullmodem", "", "" },
+        { "modem", "", "" },
+        { "network", "", "" },
+        { "timelimit", "<number>", "Set time limit in minutes" },
+        { "hires", "", "Enable high resolution" },
+        { nullptr, nullptr, nullptr }
+    };
+    int const result = CheckLaunchArguments(APPBASENAME, argc, argv, options);
+    if (result >= 0)
+        return result;
+
     char buffer[BMAX_PATH];
 #ifdef _WIN32
 #ifndef DEBUGGINGAIDS
@@ -1945,227 +1958,167 @@ int app_main(int argc, char const* const* argv)
     // Check for any command line arguments
     for (i = 1; i < argc; i++)
     {
-        const char *pChar = argv[i];
-
-        if ((*pChar == '-') 
-#ifdef _WIN32            
-            || (*pChar == '/')
-#endif
-            )
+        const char *pChar = argv[i] + 1;
+        if (!Bstrcasecmp(pChar, "noinstancechecking"))
+            continue;
+        else if (Bstrcasecmp(pChar, "nomonsters") == 0) {
+            bNoCreatures = kTrue;
+        }
+        else if (Bstrcasecmp(pChar, "nosound") == 0) {
+            bNoSound = kTrue;
+        }
+        else if (!Bstrcasecmp(pChar, "nodemo"))
+            gNoDemo = true;
+        else if (!Bstrcasecmp(pChar, "portable"))
+            g_appProfile.portable = true;
+        else if (Bstrcasecmp(pChar, "map") == 0)
         {
-            pChar++;
-            //strlwr(pChar);
+            Bstrncpyz(gUserMapFilename, argv[++i], sizeof(gUserMapFilename));
 
-            if (!Bstrcasecmp(pChar, "?") || !Bstrcasecmp(pChar, "help") || !Bstrcasecmp(pChar, "-help")) {
-                PrintHelp();
-            }
-            else if (Bstrcasecmp(pChar, "nocreatures") == 0) {
-                bNoCreatures = kTrue;
-            }
-            else if (Bstrcasecmp(pChar, "nosound") == 0) {
-                bNoSound = kTrue;
-            }
-            else if (!Bstrcasecmp(pChar, "nodemo"))
-                gNoDemo = true;
-            else if (!Bstrcasecmp(pChar, "portable"))
-                g_appProfile.portable = true;
-            else if (Bstrcasecmp(pChar, "map") == 0)
+            bUserMap = true;
+            doTitle = kFalse;
+        }
+        else if (!Bstrcasecmp(pChar, "nullmodem"))
+        {
+            bSerialPlay = kTrue;
+            nNetPlayerCount = 1;
+            nTotalPlayers = 2;
+            doTitle = kFalse;
+            if (forcelevel < 0)
             {
-                pChar += 4;
-                strcpy(gUserMapFilename, pChar);
-
-                bUserMap = true;
-                doTitle = kFalse;
-            }
-            else if (Bstrncasecmp(pChar, "null", 4) == 0)
-            {
-                pChar += 4;
-
-                bSerialPlay = kTrue;
-                nNetPlayerCount = 1;
-                nTotalPlayers = 2;
-
-                doTitle = kFalse;
-
-                char ch = *pChar;
-
-                // bjd - unused/unfished code in original .exe?
-                switch (ch - 1)
-                {
-                    default:
-                        break;
-
-                    case 0:
-                    case 1:
-                    case 2:
-                    case 3:
-                        break;
-                }
-
-                if (forcelevel < 0)
-                {
-                    forcelevel = levelnew;
-                }
-            }
-            else if (Bstrcasecmp(pChar, "modem") == 0)
-            {
-                bModemPlay = kTrue;
-                bSerialPlay = kTrue;
-                nNetPlayerCount = 1;
-                nTotalPlayers = 2;
-
-                doTitle = kFalse;
-
-                if (forcelevel < 0) {
-                    forcelevel = levelnew;
-                }
-            }
-            else if (Bstrcasecmp(pChar, "network") == 0)
-            {
-                nNetPlayerCount = -1;
                 forcelevel = levelnew;
-                bModemPlay = kFalse;
-                bSerialPlay = kFalse;
+            }
+        }
+        else if (Bstrcasecmp(pChar, "modem") == 0)
+        {
+            bModemPlay = kTrue;
+            bSerialPlay = kTrue;
+            nNetPlayerCount = 1;
+            nTotalPlayers = 2;
 
-                doTitle = kFalse;
-            }
-            else if (Bstrcasecmp(pChar, "setup") == 0) {
-                g_commandSetup = 1;
-            }
-            else if (Bstrcasecmp(pChar, "nosetup") == 0) {
-                g_noSetup = 1;
-                g_commandSetup = 0;
-            }
-            else if (Bstrcasecmp(pChar, "quick") == 0) {
-                doTitle = kFalse;
-            }
-            else if (Bstrcasecmp(pChar, "noautoload") == 0)
-            {
-                LOG_F(INFO, "Autoload disabled");
-                g_noAutoLoad = 1;
-            }
-            else if (Bstrcasecmp(pChar, "cachesize") == 0)
-            {
-                if (argc > i + 1)
-                {
-                    uint32_t j = Batol(argv[i + 1]);
-                    MAXCACHE1DSIZE = j << 10;
-                    LOG_F(INFO, "Cache size: %dkB", j);
-                    i++;
-                }
-            }
-            else if (auto *target = g_appProfile.option(pChar))
-            {
-                if (++i >= argc || !argv[i][0] || argv[i][0] == '-')
-                {
-                    LOG_F(ERROR, "Expected a path after -%s", pChar);
-                    return 2;
-                }
-                *target = argv[i];
-            }
-            else if (Bstrcasecmp(pChar, "savedir") == 0)
-            {
-                if (++i >= argc || !G_SetSaveDir(argv[i]))
-                {
-                    LOG_F(ERROR, "Invalid or inaccessible -savedir directory");
-                    return 1;
-                }
-            }
-            else if (Bstrcasecmp(pChar, "game_dir") == 0)
-            {
-                if (++i >= argc || !argv[i][0] || Bstrlen(argv[i]) >= sizeof(g_modDir))
-                {
-                    LOG_F(ERROR, "Expected a directory after -game_dir");
-                    return 1;
-                }
-                Bstrcpy(g_modDir, argv[i]);
-                G_AddPath(g_modDir);
-            }
-            else if (Bstrcasecmp(pChar, "gamegrp") == 0)
-            {
-                if (argc > i + 1)
-                {
-                    auto const name = MainGroupName(argv[i + 1]);
-                    if (!name)
-                    {
-                        LOG_F(ERROR, "Invalid -gamegrp path: %s", argv[i + 1]);
-                        Bexit(1);
-                    }
-                    clearGrpNamePtr();
-                    g_grpNamePtr = dup_filename(name);
-                    i++;
-                }
-            }
-            else if (Bstrcasecmp(pChar, "g") == 0)
-            {
-                if (argc > i + 1)
-                {
-                    G_AddGroup(argv[i + 1]);
-                    i++;
-                }
-            }
-            else if (Bstrcasecmp(pChar, "h") == 0)
-            {
-                if (argc > i + 1)
-                {
-                    G_AddDef(argv[i + 1]);
-                    i++;
-                }
-            }
-            else if (Bstrcasecmp(pChar, "j") == 0)
-            {
-                if (argc > i + 1)
-                {
-                    G_AddPath(argv[i + 1]);
-                    i++;
-                }
-            }
-            else if (Bstrcasecmp(pChar, "mh") == 0)
-            {
-                if (argc > i + 1)
-                {
-                    G_AddDefModule(argv[i + 1]);
-                    i++;
-                }
-            }
-            else
-            {
-                char c = tolower(*pChar);
+            doTitle = kFalse;
 
-                switch (c)
-                {
-                    case 'h':
-                        SetHiRes();
-                        break;
-#if 0
-                    case 's':
-                        socket = atoi(pChar + 1);
-                        break;
-#endif
-                    case 't':
-                        nNetTime = atoi(pChar + 1);
-                        if (nNetTime < 0) {
-                            nNetTime = 0;
-                        }
-                        else {
-                            nNetTime = nNetTime * 1800;
-                        }
-                        break;
-                    default:
-                    {
-                        if (isdigit(c))
-                        {
-                            levelnew = atoi(pChar);
-                            forcelevel = levelnew;
-
-                            doTitle = kFalse;
-
-                            LOG_F(INFO, "Jumping to level %d...", levelnew);
-                        }
-                        break;
-                    }
-                }
+            if (forcelevel < 0) {
+                forcelevel = levelnew;
             }
+        }
+        else if (Bstrcasecmp(pChar, "network") == 0)
+        {
+            nNetPlayerCount = -1;
+            forcelevel = levelnew;
+            bModemPlay = kFalse;
+            bSerialPlay = kFalse;
+
+            doTitle = kFalse;
+        }
+        else if (Bstrcasecmp(pChar, "setup") == 0) {
+            g_commandSetup = 1;
+        }
+        else if (Bstrcasecmp(pChar, "nosetup") == 0) {
+            g_noSetup = 1;
+            g_commandSetup = 0;
+        }
+        else if (Bstrcasecmp(pChar, "nologo") == 0) {
+            doTitle = kFalse;
+        }
+        else if (Bstrcasecmp(pChar, "noautoload") == 0)
+        {
+            LOG_F(INFO, "Autoload disabled");
+            g_noAutoLoad = 1;
+        }
+        else if (Bstrcasecmp(pChar, "cachesize") == 0)
+        {
+            if (argc > i + 1)
+            {
+                uint32_t j = Batol(argv[i + 1]);
+                MAXCACHE1DSIZE = j << 10;
+                LOG_F(INFO, "Cache size: %dkB", j);
+                i++;
+            }
+        }
+        else if (auto *target = g_appProfile.option(pChar))
+        {
+            if (++i >= argc || !argv[i][0] || argv[i][0] == '-')
+            {
+                LOG_F(ERROR, "Expected a path after -%s", pChar);
+                return 2;
+            }
+            *target = argv[i];
+        }
+        else if (Bstrcasecmp(pChar, "savedir") == 0)
+        {
+            if (++i >= argc || !G_SetSaveDir(argv[i]))
+            {
+                LOG_F(ERROR, "Invalid or inaccessible -savedir directory");
+                return 1;
+            }
+        }
+        else if (Bstrcasecmp(pChar, "game_dir") == 0)
+        {
+            if (++i >= argc || !argv[i][0] || Bstrlen(argv[i]) >= sizeof(g_modDir))
+            {
+                LOG_F(ERROR, "Expected a directory after -game_dir");
+                return 1;
+            }
+            Bstrcpy(g_modDir, argv[i]);
+            G_AddPath(g_modDir);
+        }
+        else if (Bstrcasecmp(pChar, "gamegrp") == 0)
+        {
+            if (argc > i + 1)
+            {
+                auto const name = MainGroupName(argv[i + 1]);
+                if (!name)
+                {
+                    LOG_F(ERROR, "Invalid -gamegrp path: %s", argv[i + 1]);
+                    Bexit(1);
+                }
+                clearGrpNamePtr();
+                g_grpNamePtr = dup_filename(name);
+                i++;
+            }
+        }
+        else if (Bstrcasecmp(pChar, "grp") == 0)
+        {
+            if (argc > i + 1)
+            {
+                G_AddGroup(argv[i + 1]);
+                i++;
+            }
+        }
+        else if (Bstrcasecmp(pChar, "def") == 0)
+        {
+            if (argc > i + 1)
+            {
+                G_AddDef(argv[i + 1]);
+                i++;
+            }
+        }
+        else if (Bstrcasecmp(pChar, "path") == 0)
+        {
+            if (argc > i + 1)
+            {
+                G_AddPath(argv[i + 1]);
+                i++;
+            }
+        }
+        else if (Bstrcasecmp(pChar, "defmodule") == 0)
+        {
+            if (argc > i + 1)
+            {
+                G_AddDefModule(argv[i + 1]);
+                i++;
+            }
+        }
+        else if (!Bstrcasecmp(pChar, "hires"))
+            SetHiRes();
+        else if (!Bstrcasecmp(pChar, "timelimit"))
+            nNetTime = min(atoi(argv[++i]), INT32_MAX / 1800) * 1800;
+        else if (!Bstrcasecmp(pChar, "level"))
+        {
+            levelnew = forcelevel = clamp(atoi(argv[++i]), 1, 25);
+            doTitle = kFalse;
+            LOG_F(INFO, "Jumping to level %d...", levelnew);
         }
     }
 
@@ -3320,44 +3273,6 @@ int Query(short nLines, short nKeys, ...)
     ClearAllKeys();
 
     return i;
-}
-
-void PrintHelp()
-{
-    char tempbuf[128];
-    static char const s[] = "Usage: " APPBASENAME " [files] [options]\n"
-        //"Example: " APPBASENAME " -portable -cfg myconfig.cfg -map nukeland.map\n\n"
-        "Example: " APPBASENAME " -g ruins.grp -quick -nomonsters -2\n\n"
-        "Files can be of type [grp|zip|def]\n"
-        "\n"
-        //"-art [file.art]\tSpecify an art base file name\n"
-        "-cachesize #\tSet cache size in kB\n"
-        FBUILD_PROFILE_HELP
-        //"-client [host]\tConnect to a multiplayer game\n"
-        "-savedir [dir]\tStore saved games in a separate directory\n"
-        "-game_dir [dir]\tSpecify game data directory\n"
-        "-g [file.grp]\tLoad additional game data\n"
-        "-h [file.def]\tLoad an alternate definitions file\n"
-        "-j [dir]\t\tAdd a directory to " APPNAME "'s search list\n"
-        "-map [file.map]\tLoad an external map file\n"
-        "-mh [file.def]\tInclude an additional definitions module\n"
-        "-noautoload\tDisable loading from autoload directory\n"
-        "-nodemo\t\tNo Demos\n"
-        "-nocreatures\tNo enemy creatures\n"
-        "-nosound\tNo sound\n"
-        "-quick\t\tSkip intro splash screens and movie\n"
-        "-#\t\tImmediately jump to level number specified\n"
-
-#ifdef STARTUP_SETUP_WINDOW
-        "-setup/nosetup\tEnable or disable startup window\n"
-#endif
-        ;
-#ifdef WM_MSGBOX_WINDOW
-    Bsnprintf(tempbuf, sizeof(tempbuf), APPNAME " %s", s_buildRev);
-    wm_msgbox(tempbuf, s);
-#else
-    LOG_F(INFO, "%s", s);
-#endif
 }
 
 void G_TakeScreenshot(bool tga)

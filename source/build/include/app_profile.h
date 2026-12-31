@@ -2,16 +2,15 @@
 
 #include "compat.h"
 
-#define FBUILD_PROFILE_HELP \
-    "-portable\tUse the executable directory for the profile\n" \
-    "-demodir <dir>\tOverride the demo directory\n" \
-    "-screenshotdir <dir>\tOverride the screenshot directory\n" \
-    "-record <file>\tRecord a DOS demo or an enhanced .edm\n" \
-    "-playback <file>\tPlay a demo\n" \
-    "-profile <dir>\tSet the profile root\n" \
-    "-configdir <dir>\tSet the configuration directory\n" \
-    "-logdir <dir>\tSet the log directory\n" \
-    "-cfg <file>\tUse a custom configuration file\n"
+struct LaunchOption
+{
+    const char *name;
+    const char *arguments;
+    const char *description;
+};
+
+// -1 continues startup. Help and invalid options exit before opening any windows.
+int CheckLaunchArguments(const char *port, int argc, char const *const *argv, LaunchOption const *extra);
 
 // Command-line strings live for the duration of the application. Resolve all
 // overrides before the port registers search paths or changes directories.

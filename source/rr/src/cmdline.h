@@ -26,8 +26,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "compat.h"
 
 extern void G_CheckCommandLine(int32_t argc, char const * const * argv);
-extern void G_ShowParameterHelp(void);
-extern void G_ShowDebugHelp(void);
 
 extern int32_t g_commandSetup;
 extern int32_t g_noSetup;
