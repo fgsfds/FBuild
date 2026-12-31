@@ -20,6 +20,7 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 //-------------------------------------------------------------------------
+#include "app_profile.h"
 #include "build.h"
 #include "mmulti.h"
 #include "compat.h"
@@ -1388,7 +1389,6 @@ SWITCH switches[] = {
     { "playback", 6, 1 },
     //{ "record", 7, 1 },
     { "robust", 8, 0 },
-    { "setupfile", 9, 1 },
     { "skill", 10, 1 },
     { "s", 11, 1 },
     //{ "8250", 12, 0 },
@@ -1413,12 +1413,16 @@ SWITCH switches[] = {
     { "server", 30, 1 },
     { "client", 31, 1 },
     { "noautoload", 32, 0 },
-    { "usecwd", 33, 0 },
+    { "portable", 33, 0 },
     { "cachesize", 34, 1 },
     { "g", 35, 1 },
     { "grp", 35, 1 },
     { "game_dir", 36, 1 },
     { "cfg", 9, 1 },
+    { "profile", 67, 1 },
+    { "configdir", 68, 1 },
+    { "logdir", 69, 1 },
+    { "screenshotdir", 71, 1 },
     { "setup", 37, 0 },
     { "nosetup", 38, 0 },
     { "port", 39, 1 },
@@ -1458,16 +1462,16 @@ void PrintHelp(void)
 {
     char tempbuf[128];
     static char const s[] = "Usage: " APPBASENAME " [files] [options]\n"
-        "Example: " APPBASENAME " -usecwd -cfg myconfig.cfg -map nukeland.map\n\n"
+        "Example: " APPBASENAME " -portable -cfg myconfig.cfg -map nukeland.map\n\n"
         "Files can be of type [grp|zip|map|def]\n"
         "\n"
         "-art [file.art]\tSpecify an art base file name\n"
         "-auto\t\tAutomatic Network start. Implies -quick\n"
         "-cachesize #\tSet cache size in kB\n"
-        "-cfg [file.cfg]\tUse an alternate configuration file\n"
+        FBUILD_PROFILE_HELP
         "-client [host]\tConnect to a multiplayer game\n"
         "-game_dir [dir]\tSpecify game data directory\n"
-        "-savedir [dir]\tStore saved games here (default: notblood-saves)\n"
+        "-savedir [dir]\tStore saved games here\n"
         "-g [file.grp]\tLoad additional game data\n"
         "-h [file.def]\tLoad an alternate definitions file\n"
         "-ini [file.ini]\tSpecify an INI file name (default is blood.ini)\n"
@@ -1488,10 +1492,9 @@ void PrintHelp(void)
 #endif
         "-skill [0-4]\tSet player handicap; Range:0..4; Default:2; (NOT difficulty level.)\n"
         "-snd\t\tSpecify an RFF Sound file name\n"
-        "-usecwd\t\tRead data and configuration from current directory\n"
         ;
     static char const s_extras[] = "Usage: " APPBASENAME " [files] [options]\n"
-        "Example: " APPBASENAME " -usecwd -cfg myconfig.cfg -map nukeland.map\n\n"
+        "Example: " APPBASENAME " -portable -cfg myconfig.cfg -map nukeland.map\n\n"
         "Files can be of type [grp|zip|map|def]\n"
         "\n"
         "-mp_mode [0-2]\tSet game mode for multiplayer (0: co-op, 1: bloodbath, 2: teams)\n"
@@ -1693,11 +1696,19 @@ void ParseOptions(void)
             strcpy(pUserRFF, OptArgv[0]);
             break;
         case 9:
-            if (OptArgc < 1)
-                ThrowError("Missing argument");
-            if (!*OptArgv[0] || Bstrlen(OptArgv[0]) >= sizeof(SetupFilename))
-                ThrowError("Invalid -cfg path");
-            Bstrcpy(SetupFilename, OptArgv[0]);
+        case 67:
+        case 68:
+        case 69:
+        case 71:
+            if (OptArgc != 1 || !*OptArgv[0])
+                ThrowError("Expected a path after %s", OptFull);
+            if (Bstrlen(OptArgv[0]) >= BMAX_PATH || *OptArgv[0] == '-')
+                ThrowError("Invalid path after %s", OptFull);
+            if (option == 9) g_appProfile.configArg = OptArgv[0];
+            if (option == 67) g_appProfile.rootArg = OptArgv[0];
+            if (option == 68) g_appProfile.configDirArg = OptArgv[0];
+            if (option == 69) g_appProfile.logDirArg = OptArgv[0];
+            if (option == 71) g_appProfile.shotDirArg = OptArgv[0];
             break;
         case 10:
             if (OptArgc < 1)
@@ -1750,7 +1761,7 @@ void ParseOptions(void)
             bNoAutoLoad = true;
             break;
         case 33:
-            g_useCwd = true;
+            g_appProfile.portable = true;
             break;
         case 34:
         {
@@ -1945,8 +1956,6 @@ int app_main(int argc, char const * const * argv)
 #endif
 #endif
 
-    OSD_SetLogFile(APPBASENAME ".log");
-
     OSD_SetFunctions(NULL,
                      NULL,
                      NULL,
@@ -1957,9 +1966,6 @@ int app_main(int argc, char const * const * argv)
                      GAME_onshowosd);
 
     wm_setapptitle(APPNAME);
-
-    LOG_F(INFO, APPNAME " %s", s_buildRev);
-    PrintBuildInfo();
 
     memcpy(&gGameOptions, &gSingleGameOptions, sizeof(GAMEOPTIONS));
 #if defined(_WIN32)
@@ -1974,10 +1980,13 @@ int app_main(int argc, char const * const * argv)
     else
 #endif
         ParseOptions();
+    if (!g_appProfile.init(APPBASENAME, SetupFilename))
+        return 5;
+    LOG_F(INFO, APPNAME " %s", s_buildRev);
+    PrintBuildInfo();
     G_ExtInit();
 
-    if (!g_useCwd)
-        G_AddSearchPaths();
+    G_AddSearchPaths();
 
     if (gChatPipeUse)
         ChatPipe_Create();
@@ -2015,9 +2024,6 @@ int app_main(int argc, char const * const * argv)
         Bexit(2);
     }
 
-    if (Bstrcmp(SetupFilename, SETUPFILENAME))
-        LOG_F(INFO, "Using config file \"%s\".", SetupFilename);
-
     ScanINIFiles();
 
 #ifdef STARTUP_SETUP_WINDOW
@@ -2043,7 +2049,6 @@ int app_main(int argc, char const * const * argv)
 #endif
     G_LoadGroups(!bNoAutoLoad && !gSetup.noautoload);
 
-    if (!g_useCwd)
     {
         G_CleanupSearchPaths();
         if (pINISelected && Bstrcasecmp(loguru::filename(pINISelected->zName), "CRYPTIC.INI"))
@@ -2144,11 +2149,7 @@ int app_main(int argc, char const * const * argv)
     timerInit(CLOCKTICKSPERSECOND);
     enginecompatibilitymode = ENGINE_19960925;
 
-    if (SettingsPath(buffer, SetupFilename, SETUPFILENAME, APPBASENAME "_cvars.cfg", "_cvars.cfg") && OSD_Exec(buffer))
-    {
-        if (SettingsPath(buffer, SetupFilename, SETUPFILENAME, APPBASENAME "_settings.cfg", "_settings.cfg"))
-            OSD_Exec(buffer);
-    }
+    OSD_Exec(g_appProfile.settings);
 
     // PORT-TODO: CD audio init
 
@@ -2183,7 +2184,7 @@ int app_main(int argc, char const * const * argv)
     SetupMenus();
     videoSetViewableArea(0, 0, xdim - 1, ydim - 1);
 
-    OSD_Exec("autoexec.cfg");
+    g_appProfile.runAutoexec();
 
     if (!bQuickStart && !gSetup.quickstart)
         credLogosDos();

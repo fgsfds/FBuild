@@ -25,6 +25,8 @@ These notes cover changes since the upstream base `af094bfa6`. Use `git log --on
 
 ### Discovery, command lines and profiles
 
+- The four published ports resolve config, logs, saves, screenshots and caches through [AppProfile](source/build/include/app_profile.h). Keep the launch directory independent of the [profile](README.md#profiles-and-saves). Keep generated settings and user scripts separate. Load shared autoexec first and port-specific autoexec last. Do not restore implicit imports of legacy settings. Run `python tests/demos/profiles.py` with the four Windows release builds for startup regression coverage.
+
 - An empty Windows `InstallLocation` can coexist with a valid Steam installation. Search Steam libraries and app manifests, including secondary libraries. Check original Redneck Rampage's nested `Redneck` directory independently of Rides Again. Cover Blood Fresh Supply and Refreshed Supply, DOS PowerSlave and the different Duke releases.
 - Linux discovery covers native, Flatpak and Snap Steam installations and GOG desktop entries. Preserve mixed-case DOS asset lookup, Windows-style map paths and custom profile locations.
 - NBlood, Rednukem and PCExhumed display filenames without folder paths in their Windows launchers. Keep same-named files independently selectable. NotBlood retains its original INI paths, mod directory selection and Quick Start checkbox.
@@ -35,7 +37,7 @@ These notes cover changes since the upstream base `af094bfa6`. Use `git log --on
 ### Saves, menus and controls
 
 - All four published ports support isolated `-savedir` folders. Create missing directories and report unusable paths. Use disposable profiles for tests.
-- Keep `nblood.pk3` and `notblood.pk3` independent. Check both extraction orders, the sibling archive in a mod directory, and separate configs, bindings and logs. Keep the NBlood save location unchanged. NotBlood uses `notblood-saves`, with a subdirectory for each non-default campaign. Only use a dedicated `-savedir` to test known legacy NotBlood saves. Never move saves based on the filename alone.
+- Keep `nblood.pk3` and `notblood.pk3` independent. Check both extraction orders, the sibling archive in a mod directory, and separate configs, bindings and logs. Use separate campaign folders for each port. Only use a dedicated `-savedir` to test known legacy NotBlood saves. Never move saves based on the filename alone.
 - In NBlood, NotBlood and Rednukem, manually save, quicksave twice, then reload the manual slot. Quicksaves belong in their own top slot. Manual saves and autosaves must survive. In both Blood ports, F9 loads only the quicksave and opens Load Game when it is missing. NotBlood separately offers to restore the latest save on death.
 - NBlood previews show the saved gameplay frame and correct name even with gaps in the list. Older saves without previews remain loadable. Test both cancellation and confirmation of Delete in NBlood, NotBlood and PCExhumed. Check NotBlood's ten manual slots, quicksave, level-start and key autosaves, previews and foreign-save protection.
 - PCExhumed has Options on title and pause screens, with game lettering and frames, video Apply and rollback, display, sound, keyboard, mouse and controller settings. Each distinct press skips one startup sequence. Check the publisher and developer logos, the intro movie and the skull separately. Holding a button must not skip the next sequence.

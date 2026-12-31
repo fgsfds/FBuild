@@ -9,6 +9,15 @@
 #include "common.h"
 
 #include "vfs.h"
+#include "osd.h"
+#include "pathutil.h"
+#include "app_profile.h"
+#include "savedir.h"
+#include "crc32.h"
+#include "screenshot.h"
+#ifdef USE_OPENGL
+#include "texcache.h"
+#endif
 
 void PrintBuildInfo(void)
 {
@@ -517,6 +526,156 @@ static void Steam_VisitLibraries(const char *filename, Visitor visit)
             }
         }
     });
+}
+
+AppProfile g_appProfile;
+
+const char **AppProfile::option(const char *name)
+{
+    if (!Bstrcasecmp(name, "screenshotdir")) return &shotDirArg;
+    if (!Bstrcasecmp(name, "profile"))   return &rootArg;
+    if (!Bstrcasecmp(name, "configdir")) return &configDirArg;
+    if (!Bstrcasecmp(name, "logdir"))    return &logDirArg;
+    if (!Bstrcasecmp(name, "cfg"))       return &configArg;
+    return nullptr;
+}
+
+static bool profilePath(char (&out)[BMAX_PATH], const char *base, const char *name)
+{
+    if (!name || !*name || *name == '-')
+        return false;
+    int const len = buildvfs_is_absolute(name) ? Bsnprintf(out, sizeof(out), "%s", name)
+                                               : Bsnprintf(out, sizeof(out), "%s/%s", base, name);
+    return (unsigned)len < sizeof(out);
+}
+
+static bool profileDirectory(char (&out)[BMAX_PATH], const char *base, const char *name)
+{
+    if (!profilePath(out, base, name) || !buildvfs_ensure_directory(out))
+    {
+        LOG_F(ERROR, "Cannot create or open profile directory '%s' under '%s'", name, base);
+        return false;
+    }
+    return true;
+}
+
+bool AppProfile::init(const char *port, char (&config)[BMAX_PATH])
+{
+    char cwd[BMAX_PATH];
+    if (!buildvfs_getcwd(cwd, sizeof(cwd)))
+    {
+        LOG_F(ERROR, "Cannot determine the launch directory");
+        return false;
+    }
+
+    if (rootArg && portable)
+    {
+        LOG_F(ERROR, "Choose either -profile or -portable.");
+        return false;
+    }
+#ifdef _WIN32
+    portable = !rootArg;
+#endif
+    bool ok;
+    if (rootArg)
+        ok = profileDirectory(root, cwd, !Bstrcmp(rootArg, ".") ? cwd : rootArg);
+    else if (portable)
+    {
+        char *base = Bgetappdir();
+        ok = base && profileDirectory(root, base, base);
+        Xfree(base);
+    }
+    else
+    {
+        const char *xdg = getenv("XDG_CONFIG_HOME");
+        char *home = Bgethomedir();
+        ok = xdg && xdg[0] == '/' ? profileDirectory(root, xdg, "fbuild")
+                                  : home && profileDirectory(root, home, ".config/fbuild");
+        Xfree(home);
+    }
+    if (!ok)
+    {
+        LOG_F(ERROR, "Cannot initialize the FBuild profile. Specify a writable -profile directory.");
+        return false;
+    }
+
+    char logs[BMAX_PATH], cache[BMAX_PATH];
+    auto portDirectory = [&](char (&out)[BMAX_PATH], const char *category, const char *overrideDir = nullptr)
+    {
+        char base[BMAX_PATH];
+        return overrideDir ? profileDirectory(out, cwd, overrideDir)
+                           : profilePath(base, root, category) && profileDirectory(out, base, port);
+    };
+    if (!portDirectory(screenshot_dir, "screenshots", shotDirArg) ||
+        !portDirectory(cache, "cache") || !profilePath(groupCache, cache, "grpfiles.cache") ||
+#ifdef USE_OPENGL
+        !profilePath(TEXCACHEFILE, cache, "texturecache") || Bstrlen(TEXCACHEFILE) + 5 >= BMAX_PATH ||
+#endif
+        (!g_saveDir[0] && !portDirectory(saves, "saves")))
+        return false;
+
+    if (!profileDirectory(configs, configDirArg ? cwd : root, configDirArg ? configDirArg : "config") ||
+        !profileDirectory(logs, logDirArg ? cwd : root, logDirArg ? logDirArg : "logs"))
+        return false;
+
+    if ((unsigned)Bsnprintf(log, sizeof(log), "%s/%s.log", logs, port) >= sizeof(log) ||
+        (unsigned)Bsnprintf(sharedScript, sizeof(sharedScript), "%s/autoexec.cfg", configs) >= sizeof(sharedScript) ||
+        (unsigned)Bsnprintf(portScript, sizeof(portScript), "%s/%s_autoexec.cfg", configs, port) >= sizeof(portScript) ||
+        !(configArg ? profilePath(config, cwd, configArg)
+                    : (unsigned)Bsnprintf(config, sizeof(config), "%s/%s.cfg", configs, port) < sizeof(config)) ||
+        !SettingsPath(settings, config))
+    {
+        LOG_F(ERROR, "Invalid or overlong profile path for %s", port);
+        return false;
+    }
+
+    if (buildvfs_isdir(config) || buildvfs_isdir(settings))
+    {
+        LOG_F(ERROR, "Expected a configuration file, not a directory: %s", config);
+        return false;
+    }
+
+    OSD_SetLogFile(log);
+    if (osdlogfn != log)
+    {
+        // A second instance must leave the first one's live log intact.
+#ifdef _WIN32
+        auto const pid = GetCurrentProcessId();
+#else
+        auto const pid = getpid();
+#endif
+        if ((unsigned)Bsnprintf(log, sizeof(log), "%s/%s-%u.log", logs, port, unsigned(pid)) >= sizeof(log))
+            return false;
+        OSD_SetLogFile(log);
+        if (osdlogfn != log)
+            return false;
+    }
+    maybe_redirect_outputs(log);
+    LOG_F(INFO, "Profile: %s", root);
+    LOG_F(INFO, "Configuration: %s", config);
+    return true;
+}
+
+bool AppProfile::campaign(const char *game, const char *custom) const
+{
+    if (!saves[0]) // explicit -savedir
+        return true;
+    char path[BMAX_PATH], name[96];
+    if (custom || buildvfs_has_moddir())
+    {
+        uint32_t crc = custom ? Bcrc32(custom, Bstrlen(custom), 0) : 0;
+        if (buildvfs_has_moddir())
+            crc = Bcrc32(g_modDir, Bstrlen(g_modDir), crc);
+        Bsnprintf(name, sizeof(name), "%s-%08x", game, crc);
+        game = name;
+    }
+    return profilePath(path, saves, game) && G_SetSaveDir(path);
+}
+
+void AppProfile::runAutoexec() const
+{
+    OSD_Exec(sharedScript);
+    OSD_Exec(portScript);
 }
 
 void Paths_UseProfile(const char *appName, const char *baseName)

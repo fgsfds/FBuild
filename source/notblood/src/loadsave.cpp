@@ -21,6 +21,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 //-------------------------------------------------------------------------
 #include <stdio.h>
+#include "app_profile.h"
 #include "build.h"
 #include "compat.h"
 #include "savedir.h"
@@ -588,18 +589,9 @@ bool GetSavePath(char (&path)[BMAX_PATH], int slot)
 
 void LoadSavedInfo(void)
 {
+    if (!g_appProfile.campaign("blood", Bstrcasecmp(pINISelected->zName, "BLOOD.INI") ? pINISelected->zName : nullptr))
+        ThrowError("Cannot open the campaign save directory. Specify a writable -savedir.");
     uint32_t const iniCRC = Bcrc32(pINISelected->zName, BMAX_PATH, 0);
-    if (!g_saveDir[0])
-    {
-        // The original port keys saves to the full INI name. Do not let a
-        // campaign's automatic saves overwrite another campaign's slots.
-        char directory[48] = "notblood-saves";
-        if (Bstrcasecmp(pINISelected->zName, "BLOOD.INI"))
-            Bsnprintf(directory, sizeof(directory), "notblood-saves/%08x", iniCRC);
-        if (!G_SetSaveDir(directory))
-            ThrowError("Cannot create %s. Specify a writable -savedir.", directory);
-    }
-
     // Read only this profile's known slot names. Never search the game
     // directory or a PK3 for a missing slot and never trust a stored index.
     for (int slot = 0; slot < kMaxLoadSaveSlot; ++slot)

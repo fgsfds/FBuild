@@ -426,7 +426,6 @@ int main(int argc, char *argv[])
 #endif
 
     startwin_open();
-    maybe_redirect_outputs();
 
     int const r = app_main(argc, argv);
 

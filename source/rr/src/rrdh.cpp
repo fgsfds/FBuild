@@ -21,6 +21,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 //-------------------------------------------------------------------------
 
+#include "savedir.h"
 #include "compat.h"
 #include "baselayer.h"
 #include "duke3d.h"
@@ -1169,7 +1170,8 @@ void ghtrophy_savebestscores(void)
 {
     FILE *handle;
 
-    handle = Bfopen("scores", "rb");
+    char path[BMAX_PATH];
+    handle = G_SavePath(path, "scores") < 0 ? nullptr : Bfopen(path, "wb");
     if (!handle)
     {
         initprintf("ghtrophy_savebestscores cant open scores\n");
@@ -1200,7 +1202,8 @@ void ghtrophy_savebestscores(void)
 void ghtrophy_loadbestscores(void)
 {
     FILE *handle;
-    handle = fopen("scores", "wb");
+    char path[BMAX_PATH];
+    handle = G_SavePath(path, "scores") < 0 ? nullptr : Bfopen(path, "rb");
     if (!handle)
     {
         initprintf("ghtrophy_loadbestscores cant open scores\n");

@@ -43,9 +43,7 @@ def runtime(stage, wd, app):
         link_or_copy(path, wd / path.name)
     for filename in [exe, app + ".pk3"] if app in ("nblood", "notblood", "pcexhumed") else [exe]:
         link_or_copy(BASE / "ports" / filename, wd / filename)
-    return [str(wd / exe), "-usecwd", "-nosetup", "-noautoload", "-quick"] + (
-        [] if app == "nblood" else ["-noinstancechecking"]
-    )
+    return [str(wd / exe), "-usecwd", "-nosetup", "-noautoload", "-quick", "-noinstancechecking"]
 
 
 def prepare(entry, stage, wd, shortcuts=False, reopen=False, *, blood_port="nblood"):
@@ -63,7 +61,8 @@ def prepare(entry, stage, wd, shortcuts=False, reopen=False, *, blood_port="nblo
                    "EnemyBehavior = 2\nProjectilesBehavior = 1\nPlayerModSpeed = 2\nRandomizerMode = 2\n")
     elif app == "notblood" and kind == "sequences":
         config += "[Game Options]\nVanillaMode = 2\n"  # legacy DOS Mouse + On setting
-    (wd / (app + ".cfg")).write_text(config, encoding="ascii")
+    (wd / "config").mkdir(exist_ok=True)
+    (wd / "config" / (app + ".cfg")).write_text(config, encoding="ascii")
     focus = 0
     extra = {}
     if kind == "recording":
@@ -111,7 +110,7 @@ def prepare(entry, stage, wd, shortcuts=False, reopen=False, *, blood_port="nblo
                     frames = row["frames"]
                     extra["CC_FRAMES"] = len(frames)
                     files["frames.txt"] = "".join(f"{t} {r}\n" for t, r in frames).encode("ascii")
-                    files["autoexec.cfg"] = b"r_usenewaspect 0\n"
+                    files["config/autoexec.cfg"] = b"r_usenewaspect 0\n"
                 if shortcuts:
                     demo = make_demo(g, playback.shortcut_inputs(q), **q.options)
                     files[catalog.demo_name(g)] = demo

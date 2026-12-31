@@ -20,6 +20,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 //-------------------------------------------------------------------------
 
+#include "app_profile.h"
 #include "compat.h"
 #include "baselayer.h"
 
@@ -270,7 +271,7 @@ static void FreeGameList(void)
 }
 
 
-#define GRPCACHEFILE "grpfiles.cache"
+#define GRPCACHEFILE g_appProfile.groupCache
 static struct grpcache
 {
     struct grpcache *next;

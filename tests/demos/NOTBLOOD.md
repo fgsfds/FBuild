@@ -41,14 +41,9 @@ The Linux reference comparison with GCC 15.2 and link-time optimization exposed 
 
 ## Profiles and legacy saves
 
-Keep `notblood.pk3` beside `notblood.exe` or `notblood`. Both Blood ports can read the same installation. Use different writable profiles for each game. The default NotBlood files are `notblood.cfg`, `notblood_cvars.cfg` and `notblood.log`.
+Keep `notblood.pk3` beside `notblood.exe` or `notblood`. Both Blood ports can read the same installation. Follow [settings and logs](../../README.md#profiles-and-saves) for the profile layout. NotBlood uses `config/notblood.cfg`, `config/notblood_cvars.cfg`, `config/notblood_autoexec.cfg` and `logs/notblood.log`. Test saves separately with a disposable `-savedir`.
 
-| Platform | Default profile | Override |
-| --- | --- | --- |
-| Windows | Working directory | The `user_profiles_enabled` marker selects `%APPDATA%\NotBlood`. |
-| Linux | `$XDG_CONFIG_HOME/notblood` or `~/.config/notblood` | `-usecwd` or the `user_profiles_disabled` marker selects the working directory. |
-
-The pinned port searched the active game or mod directory for saves. FBuild keeps NotBlood saves under `notblood-saves/` in the profile. Campaigns other than the default `BLOOD.INI` use a subfolder keyed by the selected INI name. The save header also identifies that exact name, including any path.
+The pinned port searched the active game or mod directory for saves. FBuild keeps NotBlood saves in `saves/notblood/blood/` for the base game. Custom campaigns use sibling folders keyed by the selected INI and mod directory. The save header also identifies that exact name, including any path.
 
 | Slot | File |
 | --- | --- |

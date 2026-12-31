@@ -15,7 +15,6 @@
 extern "C" {
 #endif
 
-extern int g_useCwd;
 
 #ifndef APPNAME
 #define APPNAME             "Rednukem"

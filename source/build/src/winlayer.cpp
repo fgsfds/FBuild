@@ -365,7 +365,6 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE /*hPrevInst*/, LPSTR /*lpCmdLine*/
         _buildargv[_buildargc] = NULL;
     }
 
-    maybe_redirect_outputs();
 
 #ifdef USE_OPENGL
     if ((argp = Bgetenv("EDUKE32_NO_OPENGL_FOG")) != NULL)

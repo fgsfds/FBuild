@@ -1,0 +1,129 @@
+"""Exercise production Windows binaries with disposable profiles on a private desktop."""
+
+import argparse
+import shutil
+import subprocess
+import tempfile
+import traceback
+from pathlib import Path
+
+import background
+import kit
+import live
+import ports
+
+GAMES = {"nblood": "blood", "notblood": "blood", "rednukem": "duke", "pcexhumed": "ps"}
+
+
+def check(binary_dir, data, work, port, mode):
+    work.mkdir()
+    if mode == "invalid":
+        blocked = work / "blocked"
+        blocked.write_bytes(b"keep")
+        result = subprocess.run(
+            [str(binary_dir / (port + ".exe")), "-nosetup", "-noinstancechecking", "-usecwd", "-logdir", "blocked"],
+            cwd=work, env=live.environment(), capture_output=True, timeout=12, creationflags=subprocess.CREATE_NO_WINDOW,
+        )
+        if result.returncode != 5 or blocked.read_bytes() != b"keep":
+            raise AssertionError(f"Invalid log directory returned {result.returncode}")
+        return
+    for path in data.iterdir():
+        live.link_or_copy(path, work / path.name)
+    app_dir = work / "app"
+    app_dir.mkdir()
+    for ext in (".exe", ".pk3"):
+        path = binary_dir / (port + ext)
+        if ext == ".exe" or path.exists():
+            shutil.copyfile(path, (app_dir if ext == ".exe" else work) / path.name)
+    args = [str(app_dir / (port + ".exe")), "-nosetup", "-noautoload", "-quick", "-noinstancechecking"]
+    if mode != "portable":
+        args.append("-usecwd")
+    if port == "rednukem":
+        args += ["-gamegrp", "DUKE3D.GRP"]
+    if port == "pcexhumed":
+        args.append("-nosound")
+
+    root = app_dir if mode == "portable" else work
+    if mode == "profile":
+        args += ["-profile", "my profile"]
+        root = work / "my profile"
+    configs = root / "config"
+    logs = root / "logs"
+    config = configs / (port + ".cfg")
+    if mode == "custom":
+        configs = work / "custom settings"
+        logs = work / "custom logs"
+        config = work / "custom file.v2.cfg"
+        args += ["-configdir", configs.name, "-logdir", logs.name, "-cfg", config.name]
+    configs.mkdir(parents=True)
+    config.write_text(ports.CONFIG.format(width=640, height=480), encoding="ascii")
+    settings = config.with_name(config.stem + "_cvars.cfg")
+    scripts = [settings, configs / "autoexec.cfg", configs / (port + "_autoexec.cfg")]
+    scripts[0].write_text("echo settings_loaded\n", encoding="ascii")
+    scripts[1].write_text("echo shared_loaded\n", encoding="ascii")
+    scripts[2].write_text("quit\n", encoding="ascii")
+
+    # These obsolete paths must never be read or rewritten.
+    legacy = [work / name for name in (port + ".cfg", "settings.cfg", "autoexec.cfg", port + "_autoexec.cfg")]
+    for path in legacy:
+        path.write_bytes(b"quit\n")
+    logfile = logs / (port + ".log")
+    if mode == "busy":
+        logs.mkdir()
+        with logfile.open("wb") as stream:
+            stream.write(b"keep")
+            stream.flush()
+            live.launch(work, args, live.environment(), timeout=12)
+        secondary = list(logs.glob(port + "-*.log"))
+        if logfile.read_bytes() != b"keep" or len(secondary) != 1:
+            raise AssertionError("Expected a separate log for a second instance")
+        logfile = secondary[0]
+    else:
+        live.launch(work, args, live.environment(), timeout=12)
+    log = logfile.read_text(errors="replace").replace("\\", "/").lower()
+    cursor = -1
+    for script in scripts:
+        pos = log.find("executing " + script.as_posix().lower())
+        if pos <= cursor:
+            raise AssertionError(f"Missing or out of order: {script}")
+        cursor = pos
+    if (work / (port + ".log")).exists() or any(p.read_bytes() != b"quit\n" for p in legacy):
+        raise AssertionError("Wrote to an obsolete profile location")
+    if "unbindall" not in settings.read_text(errors="replace") or config.stat().st_size < 250:
+        raise AssertionError("Expected generated bindings and main configuration")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--bin", type=Path, default=kit.PACKAGE.parents[1])
+    parser.add_argument("--worker", nargs=2, help=argparse.SUPPRESS)
+    args = parser.parse_args()
+    if not args.worker:
+        kit.BASE.mkdir(parents=True, exist_ok=True)
+        report = Path(tempfile.mkdtemp(prefix="profile-tests-", dir=kit.BASE))
+        print(report, flush=True)
+        return background.launch(["--bin", str(args.bin.resolve())], report, worker=Path(__file__).resolve())
+    key, folder = args.worker
+    background.check_desktop(key)
+    report = Path(folder)
+    failed = 0
+    with (report / "runner.log").open("w", encoding="utf-8") as out, tempfile.TemporaryDirectory(dir=report) as tmp:
+        scratch = Path(tmp)
+        for game in sorted(set(GAMES.values())):
+            ports.stage(game, scratch / game)
+        for port, game in GAMES.items():
+            for mode in ("portable", "usecwd", "profile", "custom", "busy", "invalid"):
+                name = f"{port} {mode}"
+                try:
+                    check(args.bin, scratch / game, scratch / name, port, mode)
+                except (OSError, AssertionError, subprocess.TimeoutExpired, RuntimeError):
+                    failed += 1
+                    traceback.print_exc(file=out)
+                    print("FAIL", name, file=out, flush=True)
+                else:
+                    print("PASS", name, file=out, flush=True)
+    return int(bool(failed))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

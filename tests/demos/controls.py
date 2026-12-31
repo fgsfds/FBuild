@@ -111,7 +111,7 @@ def audio(wd, args):
     # exercises the waveform decoder without requiring any commercial tracks.
     args.remove("-nm")
     args.remove("-ns")
-    cfg = wd / "rednukem.cfg"
+    cfg = wd / "config" / "rednukem.cfg"
     cfg.write_text(cfg.read_text().replace("Toggle = 0", "Toggle = 1"), encoding="ascii")
     with wave.open(str(wd / "track02.ogg"), "wb") as out:
         out.setparams((1, 2, 22050, 0, "NONE", ""))
@@ -206,7 +206,7 @@ def launch(entry, stage, wd, read=None, *, vanilla=None, commands=None):
         script = "cl_vanilla 1\n"
         if action == "write":
             script += "".join(f"demorec_{k} {v}\n" for k, v in row.get("config", {}).items())
-        (wd / "autoexec.cfg").write_text(script, encoding="ascii")
+        (wd / "config" / "autoexec.cfg").write_text(script, encoding="ascii")
         env["CC_VANILLA_PREF"] = "1"
     env["CC_CONTROL"] = action
     reason = ports.execute(wd, args, env)

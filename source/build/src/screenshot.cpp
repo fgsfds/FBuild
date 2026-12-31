@@ -58,26 +58,12 @@ static char* getScreenshotPath(const char* filename)
 {
     char fn[BMAX_PATH];
 
-    if (screenshot_dir[0] != 0)
-    {
-        struct Bstat st;
-        if (!Bstat(screenshot_dir, &st) && ((st.st_mode & S_IFMT) == S_IFDIR))
-            Bsnprintf(fn, sizeof(fn), "%s/%s", screenshot_dir, filename);
-        else if (buildvfs_mkdir(screenshot_dir, S_IRWXU) == 0)
-        {
-#ifndef NDEBUG
-            OSD_Printf("Directory \"%s\" created successfully!\n", screenshot_dir);
-#endif
-            Bsnprintf(fn, sizeof(fn), "%s/%s", screenshot_dir, filename);
-        }
-        else
-        {
-            OSD_Printf("Failed to create directory \"%s\", using root.\n", screenshot_dir);
-            Bsnprintf(fn, sizeof(fn), "%s", filename);
-        }
-    }
-    else
-        Bsnprintf(fn, sizeof(fn), "%s", filename);
+    if (screenshot_dir[0] && !buildvfs_ensure_directory(screenshot_dir))
+        return nullptr;
+    int const length = screenshot_dir[0] ? Bsnprintf(fn, sizeof(fn), "%s/%s", screenshot_dir, filename)
+                                         : Bsnprintf(fn, sizeof(fn), "%s", filename);
+    if ((unsigned)length >= sizeof(fn))
+        return nullptr;
 
     char* ret = Xstrdup(fn);
 
@@ -87,6 +73,8 @@ static char* getScreenshotPath(const char* filename)
 int videoCaptureScreen(const char *filename, char inverseit)
 {
     char* fn = getScreenshotPath(filename);
+    if (!fn)
+        return -1;
     buildvfs_FILE fp = capturecounter.opennextfile_withext(fn, "png");
 
     if (fp == nullptr)
@@ -167,6 +155,8 @@ int videoCaptureScreenTGA(const char *filename, char inverseit)
     char head[18] = { 0,1,1,0,0,0,1,24,0,0,0,0,0/*wlo*/,0/*whi*/,0/*hlo*/,0/*hhi*/,8,0 };
     //char palette[4*256];
     char* fn = getScreenshotPath(filename);
+    if (!fn)
+        return -1;
 
     buildvfs_FILE fil = capturecounter.opennextfile_withext(fn, "tga");
     if (fil == nullptr)

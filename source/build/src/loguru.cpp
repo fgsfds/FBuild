@@ -68,6 +68,7 @@
 
 #ifdef __linux__
 	#include <linux/limits.h> // PATH_MAX
+	#include <sys/file.h>
 #elif !defined(_WIN32)
 	#include <limits.h> // PATH_MAX
 #endif
@@ -856,6 +857,14 @@ namespace loguru
 	#ifdef _WIN32
 		// EDUKE32 MODIFICATION
 		file = _fsopen(path, mode_str, _SH_DENYWR);
+	#elif defined(__linux__)
+		// Take the lock before truncating an active instance's log.
+		file = fopen(path, "a");
+		if (file && mode == FileMode::Truncate &&
+		    (flock(fileno(file), LOCK_EX | LOCK_NB) != 0 || ftruncate(fileno(file), 0) != 0)) {
+			fclose(file);
+			file = nullptr;
+		}
 	#else
 		file = fopen(path, mode_str);
 	#endif

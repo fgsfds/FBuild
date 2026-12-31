@@ -716,7 +716,8 @@ class SuiteTests(unittest.TestCase):
             self.assertEqual(Path(args[0]).name, "notblood.exe")
             self.assertGreater(int(env["CC_RATE"]), 1)
             self.assertIn("-noinstancechecking", args)
-            self.assertTrue((work / "notblood.cfg").is_file())
+            self.assertTrue((work / "config" / "notblood.cfg").is_file())
+            self.assertFalse((work / "notblood.cfg").exists())
             self.assertTrue((work / "notblood.pk3").is_file())
             self.assertFalse(list(work.glob("nblood.*")))
 

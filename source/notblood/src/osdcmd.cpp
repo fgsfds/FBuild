@@ -21,6 +21,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 //-------------------------------------------------------------------------
 
+#include "app_profile.h"
 #include "build.h"
 #include "baselayer.h"
 #include "keyboard.h"
@@ -429,7 +430,9 @@ static int osdcmd_banned_item_save(osdcmdptr_t parm)
     if (!parm->parms[0] || strlen(parm->parms[0]) <= 1) return OSDCMD_SHOWHELP;
 
     char szFilePathPreset[BMAX_PATH];
-    snprintf(szFilePathPreset, BMAX_PATH, "%s.itm", parm->parms[0]);
+    if (strpbrk(parm->parms[0], "/\\:") ||
+        (unsigned)Bsnprintf(szFilePathPreset, sizeof(szFilePathPreset), "%s/%s.itm", g_appProfile.configs, parm->parms[0]) >= sizeof(szFilePathPreset))
+        return OSDCMD_SHOWHELP;
     FILE *hFile = fopen(szFilePathPreset, "wb");
     if (hFile == NULL)
         ThrowError("File error #%d creating save file.", errno);

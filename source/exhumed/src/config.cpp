@@ -21,6 +21,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 //-------------------------------------------------------------------------
 
+#include "app_profile.h"
 #include "compat.h"
 #include "renderlayer.h"
 #include "_control.h"
@@ -547,20 +548,8 @@ int CONFIG_ReadSetup()
     setupread = 1;
     pathsearchmode = 1;
 
-    if (scripthandle < 0)
-    {
-        if (buildvfs_exists(setupfilename))  // JBF 20031211
-            scripthandle = SCRIPT_Load(setupfilename);
-        else if (!g_noSetup && buildvfs_exists(kSetupFilename))
-        {
-            int const i = wm_ynbox("Import Configuration Settings",
-                "The configuration file \"%s\" was not found. "
-                "Import configuration data from \"%s\"?",
-                setupfilename, kSetupFilename);
-            if (i)
-                scripthandle = SCRIPT_Load(kSetupFilename);
-        }
-    }
+    if (scripthandle < 0 && buildvfs_exists(setupfilename))
+        scripthandle = SCRIPT_Load(setupfilename);
 
     pathsearchmode = 0;
 
@@ -809,17 +798,9 @@ void SetupInput()
         JOYSTICK_SetDeadZone(i,JoystickAnalogueDead[i],JoystickAnalogueSaturate[i]);
 }
 
-void CONFIG_WriteSettings(void) // save binds and aliases to <cfgname>_settings.cfg
+void CONFIG_WriteSettings(void)
 {
-    char filename[BMAX_PATH];
-	/*
-    if (!Bstrcmp(setupfilename, kSetupFilename))
-        Bsprintf(filename, "settings.cfg");
-    else
-        Bsprintf(filename, "%s_settings.cfg", strtok(setupfilename, "."));
-	*/
-
-    Bsprintf(filename, APPBASENAME "_cvars.cfg");
+    char const *const filename = g_appProfile.settings;
 
     buildvfs_FILE fp = buildvfs_fopen_write(filename);
 

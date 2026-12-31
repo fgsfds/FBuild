@@ -20,6 +20,7 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 //-------------------------------------------------------------------------
+#include "app_profile.h"
 #include "compat.h"
 #include "mmulti.h"
 #include "common_game.h"
@@ -570,7 +571,7 @@ CGameMenu menuMultiUserItems;
 
 char zUserItemName[BMAX_PATH] = "";
 CGameMenuItemTitle itemNetStartUserItemTitle("ITEM CONFIG", 1, 160, 20, 2038);
-CGameMenuFileSelect menuMultiUserItem("", 3, 0, 0, 0, "./", "*.itm", zUserItemName, NetLoadItemsConfig);
+CGameMenuFileSelect menuMultiUserItem("", 3, 0, 0, 0, g_appProfile.configs, "*.itm", zUserItemName, NetLoadItemsConfig);
 
 CGameMenuItemTitle itemNetStartUserMapTitle("USER MAP", 1, 160, 20, 2038);
 CGameMenuFileSelect menuMultiUserMap("", 3, 0, 0, 0, "./", "*.map", zUserMapName, NetLoadTestMap);
@@ -4847,7 +4848,7 @@ void SetupNetLevels(CGameMenuItemZCycle *pItem)
 
 void NetLoadItemsConfig(void)
 {
-    int hFile = kopen4load(zUserItemName, 0);
+    int hFile = kopen4loadlocal(zUserItemName);
     if (hFile == -1)
         return;
     uint32_t uBannedItems = 0;

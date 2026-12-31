@@ -17,9 +17,21 @@ Download the [Windows x64 release](https://github.com/fgsfds/FBuild/releases/lat
 
 Extract `notblood_win64_*.zip` and run `notblood.exe` to play [NotBlood](https://github.com/clipmove/NotBlood). Keep `notblood.pk3` beside it. You can install it on its own or alongside NBlood. Both can use the same Blood game files. For multiplayer, use the same port and a compatible version on every machine.
 
-NotBlood keeps its own settings in `notblood.cfg` and saves in `notblood-saves` under its active profile or working directory. Custom campaigns get their own subfolders. NBlood keeps its existing saves and settings.
+### Profiles and saves
 
-To use **older NotBlood saves**, back them up and copy only known NotBlood files into a separate folder. Launch the same campaign with the same INI name and path, for example `notblood.exe -savedir "D:\Games\NotBlood saves"`. Keep using that option to save there. Both ports use similar filenames, so keep each port's saves separate. FBuild leaves old files in place.
+Windows uses the executable directory by default. Linux uses `$XDG_CONFIG_HOME/fbuild` or `~/.config/fbuild`. Use `-portable` to write beside the executable or `-profile <dir>` to select another root. For example, `rednukem -profile .` uses the launch directory. The old marker files and `-usecwd` no longer select a profile.
+
+| Profile folder | Contents | Override |
+| --- | --- | --- |
+| `config/` | `<port>.cfg`, `<port>_cvars.cfg` and startup scripts | `-configdir <dir>` |
+| `logs/` | `<port>.log` and separate logs for concurrent launches | `-logdir <dir>` |
+| `saves/<port>/<campaign>/` | Saved games or PowerSlave progress | `-savedir <dir>` |
+| `screenshots/<port>/` | Screenshots | `-screenshotdir <dir>` |
+| `cache/<port>/` | Group and texture caches | |
+
+The port name is `nblood`, `notblood`, `rednukem` or `pcexhumed`. Directory overrides select the exact destination. Relative paths resolve from the launch directory. Use `-cfg <file>` to choose a configuration file and place its generated `_cvars.cfg` beside it. The port loads generated settings, then `config/autoexec.cfg`, then `config/<port>_autoexec.cfg`.
+
+FBuild leaves older files in place. To use older saves, select the same campaign and point `-savedir` to a folder containing only saves from that port. The two Blood ports use similar filenames.
 
 ### Vanilla mode and demos
 
@@ -48,7 +60,7 @@ NBlood reads the header to tell the two kinds of `.dem` files apart.
 
 - **Quicksaves** have their own top slot in NBlood, NotBlood and Rednukem. In both Blood ports, F6 saves to that slot and F9 loads it. With no quicksave, F9 opens the Load Game menu. Manual saves and autosaves stay intact.
 - **Save menus** in NBlood and NotBlood show gameplay screenshots and the correct names even when some slots are empty. Older saves still load without previews. NBlood, NotBlood and PCExhumed let you delete saves by pressing **Delete** and confirming.
-- **Campaign saves** can be kept separate with `-savedir` in NBlood, NotBlood, Rednukem and PCExhumed. The ports create missing folders and warn about unusable paths.
+- **Campaign saves** are separated by port and campaign automatically. PowerSlave keeps its progress slots.
 
 ### Mods and Linux support
 

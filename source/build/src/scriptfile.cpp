@@ -301,7 +301,7 @@ void scriptfile_preparse(scriptfile *sf, char *tx, int32_t flen)
 
 scriptfile *scriptfile_fromfile(const char *fn)
 {
-    buildvfs_kfd fp = kopen4load(fn, 0);
+    buildvfs_kfd fp = buildvfs_is_absolute(fn) && buildvfs_exists(fn) ? kopen4loadlocal(fn) : kopen4load(fn, 0);
     if (fp == buildvfs_kfd_invalid) return nullptr;
 
     uint32_t flen = kfilelength(fp);

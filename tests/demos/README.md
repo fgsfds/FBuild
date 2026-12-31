@@ -17,6 +17,10 @@ python tests/demos/build.py ports
 python tests/demos/run.py --jobs 4
 ```
 
+## Profile startup checks
+
+After building the four standard Windows executables, run `python tests/demos/profiles.py` from the repository root. Use `--bin <directory>` for another build with its matching PK3 files. The checks use the local Blood, Duke and PowerSlave data and run on a private desktop. They exercise startup and shutdown without playing demos. The report under `tests/demos/_work/profile-tests-*/runner.log` covers script order, configuration writes, obsolete files, custom paths and busy or invalid log destinations.
+
 ## Files in this checkout
 
 | Location under `tests/demos/` | Contents |

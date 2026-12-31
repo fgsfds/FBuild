@@ -88,7 +88,7 @@ def check_desktop(expected=None):
         raise RuntimeError("Refusing to run outside a private test desktop")
 
 
-def launch(args, report):
+def launch(args, report, *, worker=None):
     """Only the coordinator runs here. The worker and its children share a hidden desktop."""
     key = "FBuildTest_" + uuid.uuid4().hex
     desk = new(key, None, None, 0, 0xC7, None)
@@ -102,7 +102,8 @@ def launch(args, report):
         si.desktop = key
         si.flags = 1
         si.show = 0
-        worker = Path(__file__).with_name("run.py")
+        if worker is None:
+            worker = Path(__file__).with_name("run.py")
         cmd = ct.create_unicode_buffer(
             subprocess.list2cmdline(
                 [sys.executable, "-u", str(worker), *args, "--worker", key, str(report)]
