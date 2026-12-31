@@ -23,6 +23,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #pragma once
 #include <stdio.h>
 #include "levels.h"
+#include "savemenu.h"
 
 class LoadSave {
 public:
@@ -55,12 +56,7 @@ constexpr int kManualSaveSlots = 10;
 constexpr int kQuickSaveSlot = kManualSaveSlots;
 constexpr int kSaveSlotCount = kQuickSaveSlot + 1;
 
-bool GetSavePath(char (&path)[BMAX_PATH], int slot);
-bool DeleteSaveSlot(int slot);
-void CaptureSavePreview(int slot);
-int GetSavePreviewTile(int slot);
 extern GAMEOPTIONS gSaveGameOptions[];
-extern char *gSaveGamePic[kSaveSlotCount];
 void UpdateSavedInfo(int nSlot);
 void LoadSavedInfo(void);
 void LoadSaveSetup(void);

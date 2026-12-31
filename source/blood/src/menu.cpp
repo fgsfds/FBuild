@@ -2733,49 +2733,17 @@ static void UpdateSaveGameItemText(int slot, bool empty = false)
     items[slot]->at37 = empty;
 }
 
-class DeleteSavePrompt : public CGameMenuItemText
+void OnSaveDeleted(int slot)
 {
-public:
-    int slot;
-    DeleteSavePrompt() : CGameMenuItemText("Y: Delete     N: Cancel", 0, 160, 115, 1) { bEnable = 1; }
-
-    bool Event(CGameMenuEvent &event) override
+    restoreGameDifficulty[slot] = 2;
+    Bstrcpy(strRestoreGameStrings[slot], slot == kQuickSaveSlot ? "Quicksave: -" : "<Empty>");
+    if (slot == kQuickSaveSlot)
     {
-        if (event.at0 == kMenuEventKey && event.at2 == sc_Y)
-        {
-            if (!DeleteSaveSlot(slot))
-                viewSetMessage("Could not delete saved game");
-            else if (slot == kQuickSaveSlot)
-            {
-                itemLoadGameQuick.bEnable = 0;
-                menuLoadGame.SetFocusItem(&itemLoadGame1);
-            }
-            else
-                UpdateSaveGameItemText(slot, true);
-            return true;
-        }
-        return event.at0 == kMenuEventEscape || (event.at0 == kMenuEventKey && event.at2 == sc_N);
+        itemLoadGameQuick.bEnable = 0;
+        menuLoadGame.SetFocusItem(&itemLoadGame1);
     }
-};
-
-void ConfirmDeleteSave(int slot)
-{
-    if ((unsigned)slot >= kSaveSlotCount || !gSaveGameOptions[slot].zLevelName[0])
-        return;
-
-    static CGameMenu menu;
-    static DeleteSavePrompt prompt;
-    static CGameMenuItemTitle title("Delete Save?", 1, 160, 55, 2038);
-    static CGameMenuItemText name(NULL, 0, 160, 95, 1);
-    if (!menu.m_nItems)
-    {
-        menu.Add(&title, false);
-        menu.Add(&name, false);
-        menu.Add(&prompt, true);
-    }
-    prompt.slot = slot;
-    name.m_pzText = strRestoreGameStrings[slot];
-    gGameMenuMgr.Push(&menu, -1);
+    else
+        UpdateSaveGameItemText(slot, true);
 }
 
 static void SaveSlot(int slot, char const *name)

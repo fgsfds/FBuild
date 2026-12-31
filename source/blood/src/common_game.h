@@ -29,6 +29,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "build.h"
 #include "cache1d.h"
 #include "common.h"
+#include "blood_paths.h"
 #include "pragmas.h"
 #include "misc.h"
 #include "network.h"
@@ -87,6 +88,9 @@ void _consoleSysMsg(const char* pMessage, ...);
 #define LENSBUFFER 4077
 #define TILTBUFFER 4078
 #define CRYSTALBALLBUFFER 4079
+#define kSMKPal 5
+#define kSMKTile (MAXTILES-1)
+#define kSavePreviewTile (MAXTILES-3)
 
 #define kExplodeMax 8
 
@@ -555,34 +559,6 @@ kAiStatePatrolMax,
 enum BLOOD_GLOBALFLAGS {
     BLOOD_FORCE_WIDELOADSCREEN = 1<<0,
 };
-
-enum searchpathtypes_t {
-    SEARCHPATH_REMOVE = 1<<0,
-    SEARCHPATH_CRYPTIC = 1<<1,
-};
-
-extern char *g_grpNamePtr;
-
-extern int loaddefinitions_game(const char *fn, int32_t preload);
-
-extern void G_AddSearchPaths(void);
-extern void G_CleanupSearchPaths(void);
-
-extern void G_ExtPreInit(int32_t argc, char const * const * argv);
-extern void G_ExtInit(void);
-
-void G_LoadGroupsInDir(const char *dirname);
-void G_DoAutoload(const char *dirname);
-extern void G_LoadGroups(int32_t autoload);
-
-extern void G_SetupGlobalPsky(void);
-
-#define G_ModDirSnprintf(buf, size, basename, ...)                                                                                          \
-    (((buildvfs_has_moddir()) ? Bsnprintf(buf, size, "%s/" basename, g_modDir, ##__VA_ARGS__) : Bsnprintf(buf, size, basename, ##__VA_ARGS__)) \
-     >= ((int32_t)size) - 1)
-
-#define G_ModDirSnprintfLite(buf, size, basename) \
-    ((buildvfs_has_moddir()) ? Bsnprintf(buf, size, "%s/%s", g_modDir, basename) : Bsnprintf(buf, size, "%s", basename))
 
 static inline int gameHandleEvents(void)
 {

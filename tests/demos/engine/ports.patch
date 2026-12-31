@@ -6,8 +6,8 @@
 +    extern unsigned auditLostTargets;
 +    if (VanillaMode() && !xspriRangeIsFine(pTarget->extra)) ++auditLostTargets;
      aiChooseDirection(pSprite, pXSprite, getangle(dx, dy));
---- a/source/blood/src/aizomba.cpp
-+++ b/source/blood/src/aizomba.cpp
+--- a/source/blood/common/aizomba.cpp
++++ b/source/blood/common/aizomba.cpp
 @@ -135,3 +135,5 @@
      int dx = pTarget->x-pSprite->x;
      int dy = pTarget->y-pSprite->y;

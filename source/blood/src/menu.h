@@ -58,6 +58,5 @@ extern char zUserMapName[BMAX_PATH];
 void drawLoadingScreen(int nTile);
 void SetupMenus(void);
 void UpdateNetworkMenus(void);
-void ConfirmDeleteSave(int slot);
 void QuickSaveGame(void);
 bool QuickLoadGame(void);
