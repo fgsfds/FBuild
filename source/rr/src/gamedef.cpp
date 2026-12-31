@@ -1678,6 +1678,7 @@ static int32_t C_ParseCommand(int32_t loop)
 
         case CON_ACTOR:
         case CON_USERACTOR:
+        {
             if (EDUKE32_PREDICT_FALSE(g_processingState || g_parsingActorPtr))
             {
                 C_ReportError(ERROR_FOUNDWITHIN);
@@ -1734,15 +1735,17 @@ static int32_t C_ParseCommand(int32_t loop)
                 continue;
             }
 
-            g_tile[*g_scriptPtr].execPtr = apScript + g_parsingActorPtr;
+            auto &tile = g_tile[*g_scriptPtr];
+            tile.execPtr = apScript + g_parsingActorPtr;
+            tile.legacyMove = 0;
 
             if (tw == CON_USERACTOR)
             {
                 if (j & 1)
-                    g_tile[*g_scriptPtr].flags |= SFLAG_BADGUY;
+                    tile.flags |= SFLAG_BADGUY;
 
                 if (j & 2)
-                    g_tile[*g_scriptPtr].flags |= (SFLAG_BADGUY|SFLAG_BADGUYSTAYPUT);
+                    tile.flags |= (SFLAG_BADGUY|SFLAG_BADGUYSTAYPUT);
             }
 
             for (j=0; j<4; j++)
@@ -1778,9 +1781,16 @@ static int32_t C_ParseCommand(int32_t loop)
                         C_GetNextValue(LABEL_ACTION);
                         break;
                     case 2:
-                        // XXX: LABEL_MOVE|LABEL_DEFINE, what is this shit? compatibility?
-                        // yep, it sure is :(
-                        if (EDUKE32_PREDICT_FALSE((C_GetNextValue(LABEL_MOVE|LABEL_DEFINE) == 0) && (*(g_scriptPtr-1) != 0) && (*(g_scriptPtr-1) != 1)))
+                    {
+                        // NAM's airstrike uses an action as a move. DOS reads its first
+                        // two words as velocities. Keep the offset for DMO playback only.
+                        int const type = C_GetNextValue(LABEL_MOVE | LABEL_DEFINE | (NAM ? LABEL_ACTION : 0));
+                        if (type == LABEL_ACTION)
+                        {
+                            tile.legacyMove = *(g_scriptPtr-1);
+                            *(g_scriptPtr-1) = 0;
+                        }
+                        else if (type == 0 && *(g_scriptPtr-1) != 0 && *(g_scriptPtr-1) != 1)
                         {
                             C_ReportError(-1);
                             BITPTR_CLEAR(g_scriptPtr-apScript-1);
@@ -1790,6 +1800,7 @@ static int32_t C_ParseCommand(int32_t loop)
                         }
                         break;
                     }
+                    }
                     if (*(g_scriptPtr-1) >= (intptr_t)&apScript[0] && *(g_scriptPtr-1) < (intptr_t)&apScript[g_scriptSize])
                         BITPTR_SET(g_parsingActorPtr+j);
                     else BITPTR_CLEAR(g_parsingActorPtr+j);
@@ -1798,6 +1809,7 @@ static int32_t C_ParseCommand(int32_t loop)
             }
             g_checkingIfElse = 0;
             continue;
+        }
 
         case CON_ONEVENT:
             if (EDUKE32_PREDICT_FALSE(g_processingState || g_parsingActorPtr))

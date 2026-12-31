@@ -1617,14 +1617,15 @@ void G_DumpDebugInfo(void)
 // else only if it equals 0.
 static int32_t G_InitActor(int32_t i, int32_t tilenum, int32_t set_movflag_uncond)
 {
-    if (g_tile[tilenum].execPtr)
+    auto const &tile = g_tile[tilenum];
+    if (tile.execPtr)
     {
-        SH(i) = *(g_tile[tilenum].execPtr);
-        AC_ACTION_ID(actor[i].t_data) = *(g_tile[tilenum].execPtr+1);
-        AC_MOVE_ID(actor[i].t_data) = *(g_tile[tilenum].execPtr+2);
+        SH(i) = tile.execPtr[0];
+        AC_ACTION_ID(actor[i].t_data) = tile.execPtr[1];
+        AC_MOVE_ID(actor[i].t_data) = tile.legacyMove && Demo_IsLegacyPlayback() ? tile.legacyMove : tile.execPtr[2];
 
-        if (set_movflag_uncond || (*(g_tile[tilenum].execPtr + 3) && SHT(i) == 0))  // AC_MOVFLAGS
-            SHT(i) = *(g_tile[tilenum].execPtr+3);
+        if (set_movflag_uncond || (tile.execPtr[3] && SHT(i) == 0))  // AC_MOVFLAGS
+            SHT(i) = tile.execPtr[3];
 
         return 1;
     }
