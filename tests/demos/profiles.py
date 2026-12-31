@@ -89,6 +89,9 @@ def check(binary_dir, data, work, port, mode):
             with Path(str(settings) + ".lock").open("wb"):
                 live.launch(work, args, live.environment(), timeout=12)
         else:
+            live.launch(work, args + ["-safe", "-diagnostics"], live.environment(), timeout=12)
+            if "Configured renderer: Classic (8 bpp)" not in (work / "stdout.txt").read_text(errors="replace"):
+                raise AssertionError("Safe mode did not request the classic renderer")
             # The quit command is in an autoexec that safe mode must skip.
             try:
                 live.launch(work, args + ["-safe", "-nodemo"], live.environment(), timeout=4)

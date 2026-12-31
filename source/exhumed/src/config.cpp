@@ -549,6 +549,13 @@ int CONFIG_ReadSetup()
 
     CONTROL_ClearAssignments();
     CONFIG_SetDefaults();
+    if (g_appProfile.safe)
+    {
+        gSetup.fullscreen = 0;
+        gSetup.xdim = 640;
+        gSetup.ydim = 480;
+        gSetup.bpp = 8;
+    }
 
     setupread = 1;
     pathsearchmode = 1;

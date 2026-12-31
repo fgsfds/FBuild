@@ -682,6 +682,13 @@ int32_t CONFIG_ReadSetup(void)
 
     CONTROL_ClearAssignments();
     CONFIG_SetDefaults();
+    if (g_appProfile.safe)
+    {
+        ud.setup.fullscreen = 0;
+        ud.setup.xdim = 640;
+        ud.setup.ydim = 480;
+        ud.setup.bpp = 8;
+    }
 
     ud.config.setupread = 1;
     pathsearchmode = 1;
