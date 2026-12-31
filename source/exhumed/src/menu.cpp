@@ -23,6 +23,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 #include "compat.h"
 #include "savedir.h"
+#include "save_metadata.h"
 #include "atomic_file.h"
 #include "build.h"
 #include "exhumed.h"
@@ -1002,6 +1003,40 @@ static bool HandleCampaignDelete(bool &confirm, int slot, char *name)
     return true;
 }
 
+// DOS stores all five campaigns together, without screenshots or difficulty.
+// Show the selected record and label the date as belonging to the whole file.
+struct CampaignPreview
+{
+    GameStat slots[kMaxSaveSlots] = {};
+    SaveMetadata file;
+
+    CampaignPreview()
+    {
+        FILE *fp = OpenSaveFile();
+        if (!fp) return;
+        if (fseek(fp, kMaxSaveSlots * kMaxSaveSlotChars, SEEK_SET) == 0 &&
+            fread(slots, sizeof(slots), 1, fp) == 1)
+        {
+            char path[BMAX_PATH];
+            if (G_SavePath(path, kSaveFileName) >= 0) file.readTime(path);
+        }
+        fclose(fp);
+    }
+
+    void draw(int slot, const char *name) const
+    {
+        if (!name[0] || !slots[slot].nMap) return;
+        char line[64];
+        Bsnprintf(line, sizeof(line), "LEVEL %d   LIVES %d", int(slots[slot].nMap), int(slots[slot].nLives));
+        myprintext(63, 32, line, 0);
+        if (file.modified[0])
+        {
+            Bsnprintf(line, sizeof(line), "FILE %s", file.modified);
+            myprintext(63, 45, line, 0);
+        }
+    }
+};
+
 int menu_NewGameMenu()
 {
     char nameList[kMaxSaveSlots][kMaxSaveSlotChars];
@@ -1010,13 +1045,14 @@ int menu_NewGameMenu()
     int nNameOffset = 0; // char index into slot name string
     int nSlot = 0;
     bool confirmDelete = false;
+    CampaignPreview preview;
 
     int arg_3E = tilesiz[kMenuBlankTitleTile].x - 10;
 
     FILE *fp = OpenSaveFile();
     if (!fp && errno != ENOENT)
     {
-        Query(2, 4, "Incompatible campaign file", "Press Enter", 13, 13, 27, 27);
+        Query(2, 4, errno == EINVAL ? "Invalid campaign format" : "Cannot read campaign file", "Press Enter", 13, 13, 27, 27);
         return -1;
     }
     if (fp == NULL)
@@ -1069,6 +1105,7 @@ int menu_NewGameMenu()
                 edi++;
             }
 
+            preview.draw(nSlot, nameList[nSlot]);
             edi = nSlot * 22;
 
             // draw selection markers
@@ -1288,11 +1325,12 @@ int menu_LoadGameMenu()
 
     int nSlot = 0;
     bool confirmDelete = false;
+    CampaignPreview preview;
 
     FILE *fp = OpenSaveFile();
     if (!fp && errno != ENOENT)
     {
-        Query(2, 4, "Incompatible campaign file", "Press Enter", 13, 13, 27, 27);
+        Query(2, 4, errno == EINVAL ? "Invalid campaign format" : "Cannot read campaign file", "Press Enter", 13, 13, 27, 27);
         return -1;
     }
     if (fp == NULL)
@@ -1327,6 +1365,7 @@ int menu_LoadGameMenu()
             spriteY += 22;
         }
 
+        preview.draw(nSlot, nameList[nSlot]);
         int y = (nSlot * 22) + 78;
 
         overwritesprite(35,  y, kMenuCursorTile, 0, 2, kPalNormal);

@@ -2755,7 +2755,7 @@ static void SaveSlot(int slot, char const *name)
 
     if (InspectSave(slot) == SaveState::Incompatible)
     {
-        viewSetMessage("Incompatible save. Choose another slot.");
+        viewSetMessage(saveInfo[slot].problem);
         return;
     }
 

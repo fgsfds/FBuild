@@ -31,6 +31,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "tile.h"
 #include "view.h"
 
+SaveMetadata saveInfo[kSaveSlotCount];
 static char *gSaveGamePic[kSaveSlotCount];
 
 // Append a tagged, palette-indexed image after the original save stream. The
@@ -123,6 +124,7 @@ static bool DeleteSaveSlot(int slot)
     gSaveGamePic[slot] = nullptr;
     previewSlot = -1;
     gSaveGameOptions[slot] = {};
+    saveInfo[slot] = {};
     OnSaveDeleted(slot);
     return true;
 }
@@ -251,7 +253,7 @@ bool BeginSaveEdit(CGameMenuItemZEditBitmap *item, int slot)
     auto const state = InspectSave(slot);
     if (state == SaveState::Incompatible)
     {
-        viewSetMessage("Incompatible save. Choose another slot.");
+        viewSetMessage(saveInfo[slot].problem);
         return false;
     }
     if (state == SaveState::Empty || (prompt.confirmed && prompt.target == item))

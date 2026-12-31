@@ -2211,10 +2211,21 @@ void CGameMenuItemZEditBitmap::Draw(void)
     if (pMenu->IsFocusItem(this))
     {
         shade = 32-((int)totalclock&63);
-        char buffer[32];
-        snprintf(buffer, sizeof(buffer), "DIFFICULTY: %s", zDiffStrings[restoreGameDifficulty[at28]]);
+        auto const &info = saveInfo[at28];
+        if (info.modified[0])
+            gMenuTextMgr.DrawText(info.modified, m_nFont, 20, 42, 32, 0, true);
+        char buffer[64] = {};
+        if (info.problem)
+            Bstrncpyz(buffer, info.problem, sizeof(buffer));
+        else if (gSaveGameOptions[at28].zLevelName[0] && unsigned(restoreGameDifficulty[at28]) < 5)
+            snprintf(buffer, sizeof(buffer), "DIFFICULTY: %s", zDiffStrings[restoreGameDifficulty[at28]]);
         gMenuTextMgr.DrawText(buffer, m_nFont, 20, 50, 32, 0, true);
-        at2c->at24 = GetSavePreviewTile(at28);
+        if (!info.problem && gSaveGameOptions[at28].zLevelName[0])
+        {
+            Bsnprintf(buffer, sizeof(buffer), "MAP: %.15s", gSaveGameOptions[at28].zLevelName);
+            gMenuTextMgr.DrawText(buffer, m_nFont, 166, 42, 32, 0, true);
+        }
+        at2c->at24 = !info.problem && gSaveGameOptions[at28].zLevelName[0] ? GetSavePreviewTile(at28) : -1;
     }
     if (bScan)
         shade = -128;

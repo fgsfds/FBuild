@@ -4712,7 +4712,7 @@ static bool SaveSlot(int slot, const char *name)
     // An explicit directory can contain foreign or unreadable files.
     if (InspectSave(slot) == SaveState::Incompatible)
     {
-        viewSetMessage("Incompatible save. Choose a different slot or -savedir.");
+        viewSetMessage(saveInfo[slot].problem);
         return false;
     }
 

@@ -348,7 +348,7 @@ int32_t G_LoadSaveHeaderNew(char const *fn, savehead_t *saveh)
     tileInvalidate(TILE_LOADSHOT, 0, 255);
 
     kclose(fil);
-    return 0;
+    return screenshotofs ? 0 : 2;
 
 corrupt:
     kclose(fil);

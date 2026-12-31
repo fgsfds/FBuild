@@ -292,6 +292,10 @@ void LoadSave::SaveGame(char *pzFile)
     hSFile = nullptr;
     if (!output.commit())
         ThrowError("File error #%d replacing save file.", errno);
+    if (unsigned(gGameOptions.nSaveGameSlot) >= kSaveSlotCount) return;
+    auto &info = saveInfo[gGameOptions.nSaveGameSlot];
+    info = {};
+    info.readTime(pzFile);
 }
 
 class MyLoadSave : public LoadSave
@@ -550,22 +554,38 @@ bool GetSavePath(char (&path)[BMAX_PATH], int slot)
 // read is not an empty slot, even for automatic saves and quicksaves.
 SaveState InspectSave(int slot, bool populate)
 {
+    if (unsigned(slot) >= kSaveSlotCount) return SaveState::Incompatible;
+    auto &info = saveInfo[slot];
+    info = {};
     char path[BMAX_PATH];
     if (!GetSavePath(path, slot))
+    {
+        info.problem = "Invalid save path";
         return SaveState::Incompatible;
+    }
     auto const file = kopen4loadlocal(path);
     if (file == buildvfs_kfd_invalid)
-        return buildvfs_exists(path) ? SaveState::Incompatible : SaveState::Empty;
-
+    {
+        if (!buildvfs_exists(path)) return SaveState::Empty;
+        info.problem = "Cannot read save file";
+        return SaveState::Incompatible;
+    }
+    info.readTime(path);
     int id;
     short version;
-    uint32_t iniCRC;
+    uint32_t crc;
     GAMEOPTIONS options;
-    bool const valid = (kread(file, &id, sizeof(id)) == sizeof(id) && id == 0x5653424e &&
-        kread(file, &version, sizeof(version)) == sizeof(version) && version == BYTEVERSION &&
-        kread(file, &iniCRC, sizeof(iniCRC)) == sizeof(iniCRC) &&
-        iniCRC == Bcrc32(pINISelected->zName, (unsigned int)BMAX_PATH, 0) &&
-        kread(file, &options, sizeof(options)) == sizeof(options) && options.nSaveGameSlot == slot) && options.zLevelName[0];
+    if (kread(file, &id, sizeof(id)) != sizeof(id) || id != 0x5653424e)
+        info.problem = "Invalid save header";
+    else if (kread(file, &version, sizeof(version)) != sizeof(version) || version != BYTEVERSION)
+        info.problem = "Incompatible save version";
+    else if (kread(file, &crc, sizeof(crc)) != sizeof(crc) || crc != Bcrc32(pINISelected->zName, BMAX_PATH, 0))
+        info.problem = "Different campaign or invalid CRC";
+    else if (kread(file, &options, sizeof(options)) != sizeof(options) || !options.zLevelName[0])
+        info.problem = "Incomplete save data";
+    else if (options.nSaveGameSlot != slot)
+        info.problem = "Different save slot";
+    bool const valid = !info.problem;
     if (valid && populate)
     {
         options.szUserGameName[sizeof(options.szUserGameName)-1] = 0;
@@ -582,9 +602,11 @@ void LoadSavedInfo(void)
 {
     if (!g_appProfile.campaign("blood", Bstrcasecmp(pINISelected->zName, "BLOOD.INI") ? pINISelected->zName : nullptr))
         ThrowError("Cannot open the campaign save directory. Specify a writable -savedir.");
+    FreeSavePreviews();
     for (int slot = 0; slot < kSaveSlotCount; ++slot)
     {
         gSaveGameOptions[slot] = {};
+        strRestoreGameStrings[slot][0] = 0;
         if (InspectSave(slot, true) == SaveState::Incompatible)
             Bstrcpy(strRestoreGameStrings[slot], "<Incompatible>");
     }

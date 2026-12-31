@@ -23,6 +23,9 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #pragma once
 
 #include "vfs.h"
+#include "save_metadata.h"
+
+extern SaveMetadata saveInfo[];
 
 bool GetSavePath(char (&path)[BMAX_PATH], int slot);
 void CaptureSavePreview(int slot);

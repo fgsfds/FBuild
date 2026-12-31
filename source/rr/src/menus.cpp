@@ -25,6 +25,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "duke3d.h"
 #include "osdcmds.h"
 #include "savegame.h"
+#include "savedir.h"
+#include "save_metadata.h"
 #include "demo.h"
 #include "xxhash.h"
 #include "input.h"
@@ -91,6 +93,32 @@ static void creditsminitext(int32_t x, int32_t y, const char *t, int32_t p)
 
 #pragma pack(push,1)
 static savehead_t savehead;
+static SaveMetadata saveInfo;
+static bool hasPreview;
+
+static void ReadMenuSave(menusave_t const &slot)
+{
+    savehead = {};
+    saveInfo = {};
+    hasPreview = false;
+    char path[BMAX_PATH];
+    if (!slot.brief.isValid() || G_SavePath(path, slot.brief.path) < 0)
+    {
+        saveInfo.problem = "Invalid save path";
+        return;
+    }
+    saveInfo.readTime(path);
+    int const result = G_LoadSaveHeaderNew(slot.brief.path, &savehead);
+    savehead.boardfn[sizeof(savehead.boardfn) - 1] = 0;
+    if (slot.isUnreadable || result == 1)
+        saveInfo.problem = "Unreadable save data";
+    else if (slot.isOldVer)
+        saveInfo.problem = "Different version or mod";
+    else if (result < 0 || unsigned(savehead.volnum) >= MAXVOLUMES || unsigned(savehead.levnum) >= MAXLEVELS)
+        saveInfo.problem = "Invalid save or level";
+    else
+        hasPreview = result == 0;
+}
 #pragma pack(pop)
 
 static void Menu_DrawBackground(const vec2_t origin)
@@ -2612,7 +2640,33 @@ static const char *Menu_GetSkillName(int skill)
 {
     // Rides Again stores skills starting at zero. The other games start at one.
     int const index = skill - (RRRA ? 0 : 1);
-    return (unsigned)index < MAXSKILLS ? g_skillNames[index] : "Unknown";
+    return (unsigned)index < MAXSKILLS && g_skillNames[index][0] ? g_skillNames[index] : "Unknown";
+}
+
+static void DrawMenuSave(vec2_t origin)
+{
+    if (hasPreview)
+        rotatesprite_fs(origin.x + (101<<16), origin.y + (97<<16), 65536>>1,512,TILE_LOADSHOT,-32,0,4+10+64);
+    else
+        menutext_centeralign(origin.x + (101<<16), origin.y + (97<<16), "No preview");
+    if (saveInfo.modified[0])
+        mgametextcenter(origin.x, origin.y + (156<<16), saveInfo.modified);
+    if (saveInfo.problem)
+    {
+        mgametextcenter(origin.x, origin.y + (168<<16), saveInfo.problem);
+        return;
+    }
+    char tempbuf[256];
+    char const *name = g_mapInfo[savehead.volnum * MAXLEVELS + savehead.levnum].name;
+    Bsnprintf(tempbuf, sizeof(tempbuf), "%s / %s", name ? name : "Unnamed", Menu_GetSkillName(savehead.skill));
+    mgametextcenter(origin.x, origin.y + (168<<16), tempbuf);
+    if (savehead.volnum == 0 && savehead.levnum == 7)
+        mgametextcenter(origin.x, origin.y + (180<<16), savehead.boardfn);
+    else if (savehead.numplayers > 1)
+    {
+        Bsprintf(tempbuf, "Players: %d", savehead.numplayers);
+        mgametextcenter(origin.x, origin.y + (180<<16), tempbuf);
+    }
 }
 
 static void Menu_PreDraw(MenuID_t cm, MenuEntry_t *entry, const vec2_t origin)
@@ -2763,43 +2817,7 @@ static void Menu_PreDraw(MenuID_t cm, MenuEntry_t *entry, const vec2_t origin)
             break;
         }
 
-        menusave_t & msv = g_menusaves[M_LOAD.currentEntry];
-
-        if (msv.brief.isValid())
-        {
-            rotatesprite_fs(origin.x + (101<<16), origin.y + (97<<16), 65536>>1,512,TILE_LOADSHOT,-32,0,4+10+64);
-
-            if (msv.isOldVer)
-            {
-                menutext_centeralign(origin.x + (101<<16), origin.y + (97<<16), "Previous\nVersion");
-
-#ifndef EDUKE32_SIMPLE_MENU
-                Bsprintf(tempbuf,"Saved: %d.%d.%d.%u %d-bit", savehead.majorver, savehead.minorver,
-                         savehead.bytever, savehead.userbytever, 8*savehead.getPtrSize());
-                mgametext(origin.x + (31<<16), origin.y + (104<<16), tempbuf);
-                Bsprintf(tempbuf,"Our: %d.%d.%d.%u %d-bit", SV_MAJOR_VER, SV_MINOR_VER, BYTEVERSION,
-                         ud.userbytever, (int32_t)(8*sizeof(intptr_t)));
-                mgametext(origin.x + ((31+16)<<16), origin.y + (114<<16), tempbuf);
-#endif
-
-                break;
-            }
-
-            if (savehead.numplayers > 1)
-            {
-                Bsprintf(tempbuf, "Players: %-2d                      ", savehead.numplayers);
-                mgametextcenter(origin.x, origin.y + (156<<16), tempbuf);
-            }
-
-            {
-                const char *name = g_mapInfo[(savehead.volnum*MAXLEVELS) + savehead.levnum].name;
-                Bsprintf(tempbuf, "%s / %s", name ? name : "^10unnamed^0", Menu_GetSkillName(savehead.skill));
-            }
-
-            mgametextcenter(origin.x, origin.y + (168<<16), tempbuf);
-            if (savehead.volnum == 0 && savehead.levnum == 7)
-                mgametextcenter(origin.x, origin.y + (180<<16), savehead.boardfn);
-        }
+        DrawMenuSave(origin);
         break;
     }
 
@@ -2828,26 +2846,8 @@ static void Menu_PreDraw(MenuID_t cm, MenuEntry_t *entry, const vec2_t origin)
             rotatesprite_fs(origin.x + (101<<16), origin.y + (97<<16), 65536L>>1,512,TILE_SAVESHOT,-32,0,4+10+64);
         else if (0 < M_SAVE.currentEntry && M_SAVE.currentEntry <= (int32_t)g_nummenusaves)
         {
-            if (g_menusaves[M_SAVE.currentEntry-1].brief.isValid())
-            {
-                rotatesprite_fs(origin.x + (101<<16), origin.y + (97<<16), 65536L>>1,512,TILE_LOADSHOT,-32,0,4+10+64);
-
-                if (g_menusaves[M_SAVE.currentEntry-1].isOldVer)
-                {
-                    menutext_centeralign(origin.x + (101<<16), origin.y + (97<<16), "Previous\nVersion");
-
-#ifndef EDUKE32_SIMPLE_MENU
-                    Bsprintf(tempbuf,"Saved: %d.%d.%d.%u %d-bit", savehead.majorver, savehead.minorver,
-                             savehead.bytever, savehead.userbytever, 8*savehead.getPtrSize());
-                    mgametext(origin.x + (31<<16), origin.y + (104<<16), tempbuf);
-                    Bsprintf(tempbuf,"Our: %d.%d.%d.%u %d-bit", SV_MAJOR_VER, SV_MINOR_VER, BYTEVERSION,
-                             ud.userbytever, (int32_t)(8*sizeof(intptr_t)));
-                    mgametext(origin.x + ((31+16)<<16), origin.y + (114<<16), tempbuf);
-#endif
-
-                    break;
-                }
-            }
+            DrawMenuSave(origin);
+            break;
         }
         else
             menutext_centeralign(origin.x + (101<<16), origin.y + (97<<16), "New");
@@ -3903,18 +3903,14 @@ static void Menu_EntryFocus(/*MenuEntry_t *entry*/)
     case MENU_LOAD:
         if (M_LOAD.currentEntry < (int32_t)g_nummenusaves)
         {
-            savebrief_t & sv = g_menusaves[M_LOAD.currentEntry].brief;
-            if (sv.isValid())
-                G_LoadSaveHeaderNew(sv.path, &savehead);
+            ReadMenuSave(g_menusaves[M_LOAD.currentEntry]);
         }
         break;
 
     case MENU_SAVE:
         if (0 < M_SAVE.currentEntry && M_SAVE.currentEntry <= (int32_t)g_nummenusaves)
         {
-            savebrief_t & sv = g_menusaves[M_SAVE.currentEntry-1].brief;
-            if (sv.isValid())
-                G_LoadSaveHeaderNew(sv.path, &savehead);
+            ReadMenuSave(g_menusaves[M_SAVE.currentEntry-1]);
         }
         break;
 
