@@ -34,6 +34,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "loadsave.h"
 #include "menu.h"
 #include "menu_binding.h"
+#include "display_options.h"
 #include "messages.h"
 #include "network.h"
 #include "osdcmds.h"
@@ -85,7 +86,6 @@ void SetupVideoModeMenu(CGameMenuItemChain *);
 void SetVideoMode(CGameMenuItemChain *);
 void SetWidescreen(CGameMenuItemZBool *);
 void SetFOV(CGameMenuItemSlider *);
-void UpdateVideoModeMenuFrameLimit(CGameMenuItemZCycle *pItem);
 void UpdateVideoColorMenu(CGameMenuItemSliderFloat *);
 void ResetVideoColor(CGameMenuItemChain *);
 void ClearUserMapNameOnLevelChange(CGameMenuItemZCycle *);
@@ -524,29 +524,6 @@ const int nVSyncValues[] = {
 #endif
 };
 
-const char *pzFrameLimitStrings[] = {
-    "30 FPS",
-    "60 FPS",
-    "75 FPS",
-    "100 FPS",
-    "120 FPS",
-    "144 FPS",
-    "165 FPS",
-    "240 FPS"
-};
-
-const int nFrameLimitValues[] = {
-    30,
-    60,
-    75,
-    100,
-    120,
-    144,
-    165,
-    240
-};
-
-
 void PreDrawVideoModeMenu(CGameMenuItem *);
 
 CGameMenuItemTitle itemOptionsDisplayModeTitle("VIDEO MODE", 1, 160, 20, 2038);
@@ -554,8 +531,13 @@ CGameMenuItemZCycle itemOptionsDisplayModeResolution("RESOLUTION:", 3, 66, 60, 1
 CGameMenuItemZCycle itemOptionsDisplayModeRenderer("RENDERER:", 3, 66, 70, 180, 0, NULL, pzRendererStrings, 2, 0);
 CGameMenuItemZBool itemOptionsDisplayModeFullscreen("FULLSCREEN:", 3, 66, 80, 180, 0, NULL, NULL, NULL);
 CGameMenuItemZCycle itemOptionsDisplayModeVSync("VSYNC:", 3, 66, 90, 180, 0, NULL, pzVSyncStrings, ARRAY_SSIZE(pzVSyncStrings), 0);
-CGameMenuItemZCycle itemOptionsDisplayModeFrameLimit("FRAMERATE LIMIT:", 3, 66, 100, 180, 0, UpdateVideoModeMenuFrameLimit, pzFrameLimitStrings, 8, 0);
-CGameMenuItemChain itemOptionsDisplayModeApply("APPLY CHANGES", 3, 66, 125, 180, 0, NULL, 0, SetVideoMode, 0);
+static DisplayOptions displayChoices;
+CGameMenuItemZCycle itemOptionsDisplayModeFrameLimit("FRAME LIMIT:", 3, 66, 110, 180, 0, NULL, NULL, 0, 0);
+CGameMenuItemZCycle itemOptionsDisplayModeMonitor("MONITOR:", 3, 66, 120, 180, 0, NULL, NULL, 0, 0);
+CGameMenuItemZCycle itemOptionsDisplayModeRefresh("MAX REFRESH:", 3, 66, 130, 180, 0, NULL, NULL, 0, 0);
+CGameMenuItemZCycle itemOptionsDisplayModeBorder("BORDERLESS:", 3, 66, 140, 180, 0, NULL, NULL, 0, 0);
+CGameMenuItemZCycle itemOptionsDisplayModeScale("CLASSIC SCALE:", 3, 66, 150, 180, 0, NULL, NULL, 0, 0);
+CGameMenuItemChain itemOptionsDisplayModeApply("APPLY CHANGES", 3, 66, 170, 180, 0, NULL, 0, SetVideoMode, 0);
 
 void PreDrawDisplayColor(CGameMenuItem *);
 
@@ -1384,6 +1366,10 @@ void SetupOptionsMenu(void)
     menuOptionsDisplayMode.Add(&itemOptionsDisplayModeVSync, false);
 #endif
     menuOptionsDisplayMode.Add(&itemOptionsDisplayModeFrameLimit, false);
+    menuOptionsDisplayMode.Add(&itemOptionsDisplayModeMonitor, false);
+    menuOptionsDisplayMode.Add(&itemOptionsDisplayModeRefresh, false);
+    menuOptionsDisplayMode.Add(&itemOptionsDisplayModeBorder, false);
+    menuOptionsDisplayMode.Add(&itemOptionsDisplayModeScale, false);
     menuOptionsDisplayMode.Add(&itemOptionsDisplayModeApply, false);
     menuOptionsDisplayMode.Add(&itemBloodQAV, false);
 
@@ -1985,29 +1971,44 @@ void SetVideoMode(CGameMenuItemChain *pItem)
     int32_t nrend = nRendererValues[itemOptionsDisplayModeRenderer.m_nFocus];
     int32_t nvsync = nVSyncValues[itemOptionsDisplayModeVSync.m_nFocus];
 
-    bool accepted = videoSetGameMode(n.flags, n.xdim, n.ydim, n.bppmax, upscalefactor) >= 0;
+    auto &choices = displayChoices;
+    choices.frame.index = itemOptionsDisplayModeFrameLimit.m_nFocus;
+    choices.monitor.index = itemOptionsDisplayModeMonitor.m_nFocus;
+    choices.refresh.index = itemOptionsDisplayModeRefresh.m_nFocus;
+    choices.border.index = itemOptionsDisplayModeBorder.m_nFocus;
+    choices.scale.index = itemOptionsDisplayModeScale.m_nFocus;
+    DisplayTarget const old;
+    old.apply(choices);
+    bool accepted = videoSetGameMode(n.flags, n.xdim, n.ydim, n.bppmax, choices.scale.get()) >= 0;
     if (accepted)
     {
         videoSetRenderMode(nrend);
         vsync = videoSetVsync(nvsync);
         onvideomodechange(bpp > 8);
         if (p.xdim != xres || p.ydim != yres || p.flags != fullscreen || p.bppmax != bpp ||
-            prend != videoGetRenderMode() || pvsync != vsync)
+            prend != videoGetRenderMode() || pvsync != vsync || old.differs(choices))
             accepted = videoConfirmMode();
     }
     if (!accepted)
     {
-        if (videoSetGameMode(p.flags, p.xdim, p.ydim, p.bppmax, upscalefactor) < 0)
+        old.restore();
+        if (videoSetGameMode(p.flags, p.xdim, p.ydim, p.bppmax, old.scale) < 0)
             ThrowError("Failed restoring old video mode.");
         videoSetRenderMode(prend);
         vsync = videoSetVsync(pvsync);
         onvideomodechange(bpp > 8);
+    }
+    else
+    {
+        gUpscaleFactor = choices.scale.get();
+        choices.applyFrameLimit();
     }
     viewResizeView(gViewSize);
     gSetup.fullscreen = fullscreen;
     gSetup.xdim = xres;
     gSetup.ydim = yres;
     gSetup.bpp = bpp;
+    SetupVideoModeMenu(nullptr);
 }
 
 void SetWidescreen(CGameMenuItemZBool *pItem)
@@ -2050,15 +2051,13 @@ void SetupVideoModeMenu(CGameMenuItemChain *pItem)
             break;
         }
     }
-    const int kMaxFps = r_maxfps == -1 ? round(refreshfreq) : r_maxfps;
-    for (int i = 0; i < 8; i++)
-    {
-        if (kMaxFps == nFrameLimitValues[i])
-        {
-            itemOptionsDisplayModeFrameLimit.m_nFocus = i;
-            break;
-        }
-    }
+    auto &choices = displayChoices;
+    choices.reset(gUpscaleFactor);
+    itemOptionsDisplayModeFrameLimit.SetTextArray(choices.frame.labels, choices.frame.count, choices.frame.index);
+    itemOptionsDisplayModeMonitor.SetTextArray(choices.monitor.labels, choices.monitor.count, choices.monitor.index);
+    itemOptionsDisplayModeRefresh.SetTextArray(choices.refresh.labels, choices.refresh.count, choices.refresh.index);
+    itemOptionsDisplayModeBorder.SetTextArray(choices.border.labels, choices.border.count, choices.border.index);
+    itemOptionsDisplayModeScale.SetTextArray(choices.scale.labels, choices.scale.count, choices.scale.index);
 }
 
 void PreDrawVideoModeMenu(CGameMenuItem *pItem)
@@ -2069,12 +2068,6 @@ void PreDrawVideoModeMenu(CGameMenuItem *pItem)
     else if (pItem == &itemOptionsDisplayModeRenderer)
         pItem->bEnable = gResolution[itemOptionsDisplayModeResolution.m_nFocus].bppmax > 8;
 #endif
-}
-
-void UpdateVideoModeMenuFrameLimit(CGameMenuItemZCycle *pItem)
-{
-    r_maxfps = nFrameLimitValues[pItem->m_nFocus];
-    g_frameDelay = calcFrameDelay(r_maxfps);
 }
 
 void UpdateVideoColorMenu(CGameMenuItemSliderFloat *pItem)

@@ -32,6 +32,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "sequence.h"
 #include "menu.h"
 #include "menu_binding.h"
+#include "display_options.h"
 #include "names.h"
 #include "engine.h"
 #include "keyboard.h"
@@ -1804,13 +1805,15 @@ static MenuInput menu_Input(int &row, int count, const char *hint)
     return Idle;
 }
 
+static DisplayOptions displayChoices;
+
 struct VideoOptions
 {
-    int w = xres, h = yres, depth = bpp, fs = fullscreen, sync = vsync, limit = r_maxfps;
+    int w = xres, h = yres, depth = bpp, fs = fullscreen, sync = vsync;
 
     bool changed() const
     {
-        return w != xres || h != yres || depth != bpp || fs != fullscreen || sync != vsync || limit != r_maxfps;
+        return w != xres || h != yres || depth != bpp || fs != fullscreen || sync != vsync || displayChoices.frame.get() != r_maxfps || DisplayTarget{}.differs(displayChoices);
     }
 
     // When switching renderers or fullscreen state, prefer the same size.
@@ -1849,26 +1852,29 @@ struct VideoOptions
     {
         VideoOptions const old;
         int const renderer = videoGetRenderMode();
-        int const upscale = upscalefactor;
-        bool success = videoSetGameMode(fs, w, h, depth, upscale) >= 0;
+        DisplayTarget const target;
+        target.apply(displayChoices);
+        bool success = videoSetGameMode(fs, w, h, depth, displayChoices.scale.get()) >= 0;
         if (success)
         {
             videoSetRenderMode(bpp > 8 ? REND_POLYMOST : REND_CLASSIC);
             vsync = videoSetVsync(sync);
             onvideomodechange(bpp > 8);
-            if (old.w != xres || old.h != yres || old.fs != fullscreen || old.depth != bpp || old.sync != vsync)
+            if (old.w != xres || old.h != yres || old.fs != fullscreen || old.depth != bpp || old.sync != vsync || target.differs(displayChoices))
                 success = videoConfirmMode();
         }
         if (!success)
         {
-            if (videoSetGameMode(old.fs, old.w, old.h, old.depth, upscale) < 0)
+            target.restore();
+            if (videoSetGameMode(old.fs, old.w, old.h, old.depth, target.scale) < 0)
                 bail2dos("Could not restore video mode");
             videoSetRenderMode(renderer);
             vsync = videoSetVsync(old.sync);
             onvideomodechange(bpp > 8);
         }
         else
-            r_maxfps = limit;
+            displayChoices.applyFrameLimit();
+        displayChoices.reset(upscalefactor);
         UpdateScreenSize();
         videoSetViewableArea(0, 0, xdim - 1, ydim - 1);
         gSetup.xdim = xres;
@@ -1886,19 +1892,18 @@ static void menu_Video()
 #ifdef USE_OPENGL
         Renderer,
 #endif
-        Fullscreen, VSync, Limit, Apply, Count };
-    static constexpr int limits[] = { -1, 0, 30, 60, 75, 100, 120, 144, 165, 240 };
+        Fullscreen, VSync, Limit, Monitor, Refresh, Border, Scale, Apply, Count };
+    displayChoices.reset(upscalefactor);
     VideoOptions pending;
     int row = 0;
     const char *status = nullptr;
     while (!quitevent)
     {
         menu_Heading("VIDEO MODE");
-        char size[32], fps[16];
+        char size[32];
         Bsprintf(size, "%dX%d", pending.w, pending.h);
-        Bsprintf(fps, "%d", pending.limit);
         auto draw = [row](int i, const char *label, const char *value) {
-            menu_Row(85 + 14 * i, i == row, label, value);
+            menu_Row(77 + 10 * i, i == row, label, value);
         };
         draw(Resolution, "RESOLUTION", size);
 #ifdef USE_OPENGL
@@ -1906,8 +1911,12 @@ static void menu_Video()
 #endif
         draw(Fullscreen, "FULLSCREEN", pending.fs ? "ON" : "OFF");
         draw(VSync, "VSYNC", pending.sync < 0 ? "ADAPTIVE" : pending.sync ? "ON" : "OFF");
-        draw(Limit, "FRAME LIMIT", pending.limit < 0 ? "AUTO" : pending.limit ? fps : "NONE");
-        menu_Row(165, row == Apply, "APPLY CHANGES", nullptr, !pending.changed());
+        draw(Limit, "FRAME LIMIT", displayChoices.frame.labels[displayChoices.frame.index]);
+        draw(Monitor, "MONITOR", displayChoices.monitor.labels[displayChoices.monitor.index]);
+        draw(Refresh, "MAX REFRESH", displayChoices.refresh.labels[displayChoices.refresh.index]);
+        draw(Border, "BORDERLESS", displayChoices.border.labels[displayChoices.border.index]);
+        draw(Scale, "CLASSIC SCALE", displayChoices.scale.labels[displayChoices.scale.index]);
+        menu_Row(170, row == Apply, "APPLY CHANGES", nullptr, !pending.changed());
         MenuInput const input = menu_Input(row, Count, status ? status : "ARROWS CHANGE   ESC BACK");
         if (input == Back)
             return;
@@ -1923,14 +1932,11 @@ static void menu_Video()
 #endif
             case Fullscreen: pending.choose(0, pending.depth, !pending.fs); break;
             case VSync: pending.sync = (pending.sync + dir + 4) % 3 - 1; break;
-            case Limit:
-            {
-                int i = 0;
-                while (i < ARRAY_SSIZE(limits) && limits[i] != pending.limit)
-                    ++i;
-                pending.limit = limits[(i + dir + ARRAY_SSIZE(limits)) % ARRAY_SSIZE(limits)];
-                break;
-            }
+            case Limit: displayChoices.frame.cycle(dir); break;
+            case Monitor: displayChoices.monitor.cycle(dir); break;
+            case Refresh: displayChoices.refresh.cycle(dir); break;
+            case Border: displayChoices.border.cycle(dir); break;
+            case Scale: displayChoices.scale.cycle(dir); break;
             case Apply:
                 if (input == Select && pending.changed())
                     status = pending.apply() ? "CHANGES APPLIED" : "PREVIOUS MODE RESTORED";
@@ -2188,6 +2194,7 @@ static void menu_DisplaySetup()
         { "HUD SETUP", menu_Hud },
         { "COLOR CORRECTION", menu_Color },
         { "VIDEO MODE", menu_Video },
+        toggle("WIDESCREEN", r_usenewaspect),
         range("FIELD OF VIEW", gFov, 60, 140, 5),
     };
     menu_Page("DISPLAY SETUP", items);
