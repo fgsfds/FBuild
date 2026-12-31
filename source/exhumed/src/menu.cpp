@@ -1900,7 +1900,7 @@ static void menu_Keyboard()
             waiting = false;
             if (key == sc_Escape || key == KeyboardKeys[action][slot])
                 continue;
-            if (!*KB_ScanCodeToString(key) || CONTROL_KeyIsBound(key) || key == KeyboardKeys[gamefunc_Show_Console][0])
+            if (CONTROL_KeyUnavailable(key, KeyboardKeys[gamefunc_Show_Console][0]))
             {
                 message = "KEY UNAVAILABLE";
                 continue;

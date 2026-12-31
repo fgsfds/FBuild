@@ -1372,6 +1372,17 @@ bool CGameMenuItemKeyList::Event(CGameMenuEvent &event)
                 KB_GetCh();
             char key1, key2;
             extern uint8_t KeyboardKeys[NUMGAMEFUNCTIONS][2];
+            if (CONTROL_KeyUnavailable(KB_LastScan, KeyboardKeys[gamefunc_Show_Console][0]))
+            {
+                OSD_Printf("Key unavailable. Clear the existing binding first.\n");
+                KB_FlushKeyboardQueue();
+                KB_FlushKeyboardQueueScans();
+                KB_ClearKeysDown();
+                keyFlushScans();
+                keyFlushChars();
+                bScan = 0;
+                return false;
+            }
             key1 = KeyboardKeys[nFocus][0];
             key2 = KeyboardKeys[nFocus][1];
             if (key1 > 0 && key2 != KB_LastScan)

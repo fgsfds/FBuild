@@ -3858,6 +3858,12 @@ static int32_t Menu_PreCustom2ColScreen(MenuEntry_t *entry)
         int32_t sc = KB_GetLastScanCode();
         if (sc != sc_None)
         {
+            if (CONTROL_KeyUnavailable(sc, ud.config.KeyboardKeys[gamefunc_Show_Console][0]))
+            {
+                OSD_Printf("Key unavailable. Clear the existing binding first.\n");
+                KB_ClearKeyDown(sc);
+                return -1;
+            }
             char key[2];
             key[0] = ud.config.KeyboardKeys[M_KEYBOARDKEYS.currentEntry][0];
             key[1] = ud.config.KeyboardKeys[M_KEYBOARDKEYS.currentEntry][1];

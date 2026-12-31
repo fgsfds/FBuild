@@ -17,6 +17,12 @@ Download the [Windows x64 release](https://github.com/fgsfds/FBuild/releases/lat
 
 Extract `notblood_win64_*.zip` and run `notblood.exe` to play [NotBlood](https://github.com/clipmove/NotBlood). Keep `notblood.pk3` beside it. You can install it on its own or alongside NBlood. Both can use the same Blood game files. For multiplayer, use the same port and a compatible version on every machine.
 
+### Controls and screenshots
+
+**Q** recalls the last weapon. **V** selects an alternate weapon where supported, including Blood’s explosives. **X** uses alternate fire where available. Rednukem’s Quick Kick moves to **Z**. Clear an existing key assignment before reusing that key. Keyboard setup offers modern and classic defaults.
+
+**F12** saves a timestamped PNG. The console also accepts `screenshot tga`. The game reports success or failure, and captures taken in the same second get separate filenames.
+
 ### Profiles and saves
 
 Windows uses the executable directory by default. Linux uses `$XDG_CONFIG_HOME/fbuild` or `~/.config/fbuild`. Use `-portable` to write beside the executable or `-profile <dir>` to select another root. For example, `rednukem -profile .` uses the launch directory. The old marker files and `-usecwd` no longer select a profile.

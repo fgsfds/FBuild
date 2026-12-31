@@ -1200,7 +1200,7 @@ void CGameMenuItemKeyList::Draw(void)
 
 bool CGameMenuItemKeyList::Event(CGameMenuEvent &event)
 {
-    const char nBannedKeys[] = {sc_Escape, sc_F1, sc_F2, sc_F3, sc_F4, sc_F5, sc_F6, sc_F8, sc_F9, sc_F10, sc_F12}; // these keys have existing hardcoded operations, do not allow any input to use these
+    const char nBannedKeys[] = {sc_Escape, sc_F1, sc_F2, sc_F3, sc_F4, sc_F5, sc_F8, sc_F10, sc_F12}; // these keys have existing hardcoded operations, do not allow any input to use these
     if (bScan)
     {
         if (KB_LastScan && KB_LastScan != sc_Pause)
@@ -1209,6 +1209,17 @@ bool CGameMenuItemKeyList::Event(CGameMenuEvent &event)
                 KB_GetCh();
             char key1, key2;
             extern uint8_t KeyboardKeys[NUMGAMEFUNCTIONS][2];
+            if (CONTROL_KeyUnavailable(KB_LastScan, KeyboardKeys[gamefunc_Show_Console][0]))
+            {
+                OSD_Printf("Key unavailable. Clear the existing binding first.\n");
+                KB_FlushKeyboardQueue();
+                KB_FlushKeyboardQueueScans();
+                KB_ClearKeysDown();
+                keyFlushScans();
+                keyFlushChars();
+                bScan = 0;
+                return false;
+            }
             key1 = KeyboardKeys[nFocus][0];
             key2 = KeyboardKeys[nFocus][1];
             if (key1 > 0 && key2 != KB_LastScan)
@@ -1218,7 +1229,7 @@ bool CGameMenuItemKeyList::Event(CGameMenuEvent &event)
                 key2 = 0;
             for (int i = 0; i < (int)ARRAY_SIZE(nBannedKeys); i++)
             {
-                if (key1 != nBannedKeys[i] && key2 != nBannedKeys[i])
+                if (key1 != nBannedKeys[i])
                     continue;
                 KB_FlushKeyboardQueue();
                 KB_FlushKeyboardQueueScans();
