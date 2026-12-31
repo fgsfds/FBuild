@@ -1,0 +1,18 @@
+{
+  "issue": 964,
+  "archive": "testdemo.zip",
+  "demo": "PREFIX.DEM",
+  "source": "TEST.DEM",
+  "source_sha256": "624f01cbcbcebd358d81213aa896f8d240871d74dfb4589c42bdafd7e14bf52a",
+  "inputs": 587,
+  "seed": "71AD7554",
+  "hp": 1258,
+  "x": -4542,
+  "y": 39900,
+  "z": -21168,
+  "aim": 1,
+  "sha256": "8b605fb2e72a3271c1cd7505788ffcd178efabfa7a59a47c5578275ad2bf225c",
+  "trace_sha256": "12c1271b7c5005ae05edf606a9e3873807aed7bcfcc7dc874648c17cc85ddfc0",
+  "dos_input_sha256": "8b605fb2e72a3271c1cd7505788ffcd178efabfa7a59a47c5578275ad2bf225c",
+  "player_sha256": "da1e3a15b75fb2fdb6d17b62b1820921ff93128cc77bb67cf40efcbcaea39e8d"
+}

@@ -1,0 +1,174 @@
+{
+  "expected/blood-964.json": {
+    "files": 1,
+    "sha256": "ee6845f4f9d6e67638e7a81a1874f579687382bbc1a2878f0bf4bcc7667142b0"
+  },
+  "expected/blood-actions.json": {
+    "files": 1,
+    "sha256": "eb3b49b34223737cb96c11076a81bd5d0046f5a07277aa089b1806e1c4ee5ed3"
+  },
+  "expected/blood-batches.csv": {
+    "files": 1,
+    "sha256": "473958234a8efa1105bb10ffafc03f8359d6006389b8d0c8fcb6a060619ddddb"
+  },
+  "expected/blood-expected.csv": {
+    "files": 1,
+    "sha256": "6f88190d65394ad06911f5fc541a3606b147b6049fbae7a752602977009132f0"
+  },
+  "expected/blood-levels.json": {
+    "files": 1,
+    "sha256": "6adf86db89ea46eb81d6aafb5748cee0d18b7019363f42a41d0e9c9b6eace269"
+  },
+  "expected/blood-pairs.csv": {
+    "files": 1,
+    "sha256": "1c050e0443f057326fb70863fdee7f47d30ccdc5052629f797ea2336ddaa424c"
+  },
+  "expected/combined.json": {
+    "files": 1,
+    "sha256": "0daed29dad8f6ac269ca552aec8b340044da067d0098ec4fe69e80b7134af3db"
+  },
+  "expected/duke.jsonl": {
+    "files": 1,
+    "sha256": "2bb2f59d37c730d240438f082809876362dda984ad9a1c06c1b710806c4dc035"
+  },
+  "expected/nam.jsonl": {
+    "files": 1,
+    "sha256": "4ca1b4f5c583c0c83091b8b70fe4a73692f7be16e8afb64002f9c8303c0bc99b"
+  },
+  "expected/native-files.json": {
+    "files": 1,
+    "sha256": "9857fd5bd2bdfcc18d346da528999ffa85f70a1334b99bd020d728a5b0a464b2"
+  },
+  "expected/nwinter.jsonl": {
+    "files": 1,
+    "sha256": "58a57fad0486290176e2deb1d756ca78a3eb5ae5c016f3d5c0241f0609a00b56"
+  },
+  "expected/ps.jsonl": {
+    "files": 1,
+    "sha256": "2e5892743dae0533fb958a0d232b1055c2b989130e4fdcce52308adf01ac2f21"
+  },
+  "expected/ra.jsonl": {
+    "files": 1,
+    "sha256": "354ba4cd5949cdbadb55bd4b30226f4d48e370ffa61949be70c44becaaa8a594"
+  },
+  "expected/rr.jsonl": {
+    "files": 1,
+    "sha256": "5692662290983cd8ef6ef8984de6f4e2714662b52c3d1275564030cbacea5fbd"
+  },
+  "expected/scripted-files.json": {
+    "files": 1,
+    "sha256": "883d83d7620228951e47bbacfbd4b5aaad5328076b7f39df31d51cdf007383ab"
+  },
+  "expected/scripted.csv": {
+    "files": 1,
+    "sha256": "c132264f585fb9e64251bc28a3d1f017343d10865374ea0f3314384989437b0a"
+  },
+  "expected/sequences.json": {
+    "files": 1,
+    "sha256": "0378b498672cecefcd9bdf5dad95322c9f3b2c283d97b4916e22812b3e08fd51"
+  },
+  "expected/vaca.jsonl": {
+    "files": 1,
+    "sha256": "98fc3f010bb5c6b6478f2763b9ff74fdc3b6d77a13739c38c2806c2763d9fae6"
+  },
+  "expected/ww2gi.jsonl": {
+    "files": 1,
+    "sha256": "e5b7f481f4054b4ea23ed7a44ce5345e05d23128e05608b8b5183f9ef1307c0b"
+  },
+  "fixtures/blood": {
+    "files": 167,
+    "sha256": "99cb72ea4b77a45e6639faf54972048c993b0e9ba1f3c81ddd04492a69b78358"
+  },
+  "fixtures/blood/actions": {
+    "files": 16,
+    "sha256": "ce77c3565fa2de752b776f8a67ad5c27afe952b9828437207c1d2fe5c6329c6a"
+  },
+  "fixtures/cases/duke": {
+    "files": 548,
+    "sha256": "9ecf8a3aac6be04de8903367e773172bd6911e79dc79ca9877226179a1b48c53"
+  },
+  "fixtures/cases/nam": {
+    "files": 525,
+    "sha256": "47c046ae4126a690e1bf9fe91a2297c2a829059e77d0898799a58d5fc5eef8fa"
+  },
+  "fixtures/cases/nwinter": {
+    "files": 568,
+    "sha256": "a973ed1b3c429ed80e1cdd725e3ff6e915d8d91b17095f572172523a5e298033"
+  },
+  "fixtures/cases/ps": {
+    "files": 364,
+    "sha256": "61780c2a6ada5caea12486a60c013168d53dfa83aeda01cb8cc79e6a6554a05a"
+  },
+  "fixtures/cases/ra": {
+    "files": 577,
+    "sha256": "78dd01283c97c719f2bdd177b0a294c0d400c983caa346a902f5b215ac3410e0"
+  },
+  "fixtures/cases/rr": {
+    "files": 459,
+    "sha256": "b0594a8e0182f94c2bb851ad5fdf34d20086ad20855cc93ffd5c4bbbf823510c"
+  },
+  "fixtures/cases/vaca": {
+    "files": 525,
+    "sha256": "f9b91716e18796e20323a97a4ef0a04bc13c9c6b8b1cd7ded0f8d8938204f486"
+  },
+  "fixtures/cases/ww2gi": {
+    "files": 521,
+    "sha256": "f714ba90d8155294b8f8d0fb53e43654436fecbbfb5718a4752d8b43d7167dbf"
+  },
+  "fixtures/reported/blood": {
+    "files": 2,
+    "sha256": "a6ea15187f2014a6279c9654cfa5b2b4da5cc271d1de3567a1a0386e3b7bdc7a"
+  },
+  "fixtures/reported/duke": {
+    "files": 8,
+    "sha256": "f198f7addcfa4209206ddf14775225bd2394f502161c488f2854cc5c18217dd5"
+  },
+  "fixtures/reported/ps": {
+    "files": 1,
+    "sha256": "2e6f697b824493b22da1fb5be5249a6845ce82cf94391fd615010876adf8ffb5"
+  },
+  "fixtures/scripted/tw": {
+    "files": 2,
+    "sha256": "5ead85d7775c8d63670f60d33058f8ccbd7cfe99e3783b9aea6c3b17747f7766"
+  },
+  "fixtures/scripted/wh1": {
+    "files": 2,
+    "sha256": "4a8c31c21e8c186f974ca9838a74532748bfc453378389999c37e22bad3b4905"
+  },
+  "fixtures/scripted/wh2": {
+    "files": 2,
+    "sha256": "3fe8b42c0c850b0284610d8f269076da17967c5f0cb5b1675bdd0e6a9f14e33d"
+  },
+  "fixtures/sequences/duke": {
+    "files": 10,
+    "sha256": "175a7b61b7ef706d66b89255d47ccf46746e4fc046cf496593009bffd38f5451"
+  },
+  "fixtures/sequences/nam": {
+    "files": 10,
+    "sha256": "84d3d5402426732cd2571940fd5f300155d63cd1e17d5a87acb6b1429f0e7780"
+  },
+  "fixtures/sequences/nwinter": {
+    "files": 10,
+    "sha256": "bd84c11fa4ac43b98571b85552e9025469ccd4ed5da71f53f3de958e644a1713"
+  },
+  "fixtures/sequences/ps": {
+    "files": 5,
+    "sha256": "9af95ffe3d7c9a61ebb1d792c68ff2d2ad87cf96f9cb0e6fa10b144130d10533"
+  },
+  "fixtures/sequences/ra": {
+    "files": 10,
+    "sha256": "65e66ab194a75aa77b3d115843b008605ddfa667e38c5207dfe8d51ff4229acf"
+  },
+  "fixtures/sequences/rr": {
+    "files": 10,
+    "sha256": "72009804e764d0cb091d24a20aae2046cb8dec349cabbd86e3d979a3fd97e895"
+  },
+  "fixtures/sequences/vaca": {
+    "files": 10,
+    "sha256": "298a5869d3691d1266497fc9b256e6f822a8fe925e02114f010768c8a91aa6df"
+  },
+  "fixtures/sequences/ww2gi": {
+    "files": 10,
+    "sha256": "f91ed6c135b5b21f1320f92c46617daa3771f3cbabe36498a0e09bf43b743141"
+  }
+}

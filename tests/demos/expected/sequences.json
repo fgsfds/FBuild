@@ -1,0 +1,281 @@
+[
+  {
+    "game": "duke",
+    "sequence": "loop",
+    "steps": [
+      "jump-land",
+      "jump-land",
+      "jump-land",
+      "jump-land"
+    ],
+    "verified_ticks": 356,
+    "files": {
+      "DEMO1.DMO": "b7ef932fb8c43a083c0052f1501bbbef066d58e9b4e6460d50c7162cc847ee3d",
+      "E1L1.MAP": "fa13354c4416a112cf9aff4d178b7e654e8cb7a6e74da692f1d8111e4894bb19",
+      "DEMO2.DMO": "b7ef932fb8c43a083c0052f1501bbbef066d58e9b4e6460d50c7162cc847ee3d",
+      "DEMO3.DMO": "b7ef932fb8c43a083c0052f1501bbbef066d58e9b4e6460d50c7162cc847ee3d"
+    }
+  },
+  {
+    "game": "duke",
+    "sequence": "next",
+    "steps": [
+      "exit",
+      "jump-land",
+      "pistol-hold",
+      "exit"
+    ],
+    "verified_ticks": 819,
+    "files": {
+      "DEMO1.DMO": "869165fe7df10873c099c748e58b7c350fee47f352869f118b7b6eb94ea3ca64",
+      "E1L1.MAP": "0a2eb7883904107c6d5c5e8709329fe0990fa7a4f2f55a8ceeadace21728de37",
+      "DEMO2.DMO": "5bc3c776ee5e729cb1e2a44ec6c5ef907b4ac74598cb74563217b2d31412e507",
+      "E1L2.MAP": "fa13354c4416a112cf9aff4d178b7e654e8cb7a6e74da692f1d8111e4894bb19",
+      "DEMO3.DMO": "1318714db70d07aa4004dc188ff8dce6c3f3323db89a687780ccadfd2cc76e4c",
+      "E1L3.MAP": "fa13354c4416a112cf9aff4d178b7e654e8cb7a6e74da692f1d8111e4894bb19"
+    }
+  },
+  {
+    "game": "rr",
+    "sequence": "loop",
+    "steps": [
+      "jump-land",
+      "jump-land",
+      "jump-land",
+      "jump-land"
+    ],
+    "verified_ticks": 4096,
+    "files": {
+      "DEMO1.DMO": "50acefe59f0cfe3a360c1f0f65d469f34d0a0eb7c40c652b1e426951316ace91",
+      "E1L1.MAP": "2f17ec0189009f75f0559042a7f03c97ea2c296da2a624ec0ceb9e47559e7ede",
+      "DEMO2.DMO": "50acefe59f0cfe3a360c1f0f65d469f34d0a0eb7c40c652b1e426951316ace91",
+      "DEMO3.DMO": "50acefe59f0cfe3a360c1f0f65d469f34d0a0eb7c40c652b1e426951316ace91"
+    }
+  },
+  {
+    "game": "rr",
+    "sequence": "next",
+    "steps": [
+      "exit",
+      "jump-land",
+      "pistol-hold",
+      "exit"
+    ],
+    "verified_ticks": 4096,
+    "files": {
+      "DEMO1.DMO": "e6a78a1c136fb5dd05c17ede1a8b15fa2a8f56b951c86269da29b8b44eccdf56",
+      "E1L1.MAP": "f10ba9a9653566422d7217ea618bd2da7e939a7d8473b60255fd4041e69490ec",
+      "DEMO2.DMO": "88788eeac8c44bae060092048fe6d5f559d89916f14fa5a3b69803fec17185de",
+      "E1L2.MAP": "2f17ec0189009f75f0559042a7f03c97ea2c296da2a624ec0ceb9e47559e7ede",
+      "DEMO3.DMO": "b4fca9e62aabe0bbacf9481fa2f8790fe4be74c87652c6bedcf8ee93991d1206",
+      "E1L3.MAP": "2f17ec0189009f75f0559042a7f03c97ea2c296da2a624ec0ceb9e47559e7ede"
+    }
+  },
+  {
+    "game": "ra",
+    "sequence": "loop",
+    "steps": [
+      "jump-land",
+      "jump-land",
+      "jump-land",
+      "jump-land"
+    ],
+    "verified_ticks": 4096,
+    "files": {
+      "DEMO1.DMO": "50acefe59f0cfe3a360c1f0f65d469f34d0a0eb7c40c652b1e426951316ace91",
+      "E1L1.MAP": "2f17ec0189009f75f0559042a7f03c97ea2c296da2a624ec0ceb9e47559e7ede",
+      "DEMO2.DMO": "50acefe59f0cfe3a360c1f0f65d469f34d0a0eb7c40c652b1e426951316ace91",
+      "DEMO3.DMO": "50acefe59f0cfe3a360c1f0f65d469f34d0a0eb7c40c652b1e426951316ace91"
+    }
+  },
+  {
+    "game": "ra",
+    "sequence": "next",
+    "steps": [
+      "exit",
+      "jump-land",
+      "pistol-hold",
+      "exit"
+    ],
+    "verified_ticks": 4096,
+    "files": {
+      "DEMO1.DMO": "e6a78a1c136fb5dd05c17ede1a8b15fa2a8f56b951c86269da29b8b44eccdf56",
+      "E1L1.MAP": "f10ba9a9653566422d7217ea618bd2da7e939a7d8473b60255fd4041e69490ec",
+      "DEMO2.DMO": "88788eeac8c44bae060092048fe6d5f559d89916f14fa5a3b69803fec17185de",
+      "E1L2.MAP": "2f17ec0189009f75f0559042a7f03c97ea2c296da2a624ec0ceb9e47559e7ede",
+      "DEMO3.DMO": "512b1c46f33b9df84c61772006de79bc9639756bf15f038a4dccb65cee4db4b8",
+      "E1L4.MAP": "2f17ec0189009f75f0559042a7f03c97ea2c296da2a624ec0ceb9e47559e7ede"
+    }
+  },
+  {
+    "game": "ps",
+    "sequence": "loop",
+    "steps": [
+      "sarcophagus",
+      "sarcophagus"
+    ],
+    "verified_ticks": 38,
+    "files": {
+      "LEV0.MAP": "7034ba6a65d6143c3219940d73c3edf7dd8b322546f24588e660da22b8bcbb7e",
+      "DEMO.VCR": "6b80e70def71195ea4e144645ebe76d086c75d4f04fb8bbf59302de3d62e5b1f"
+    }
+  },
+  {
+    "game": "ps",
+    "sequence": "next",
+    "steps": [
+      "sarcophagus-side",
+      "sarcophagus"
+    ],
+    "verified_ticks": 38,
+    "files": {
+      "LEV0.MAP": "7034ba6a65d6143c3219940d73c3edf7dd8b322546f24588e660da22b8bcbb7e",
+      "DEMO.VCR": "6b80e70def71195ea4e144645ebe76d086c75d4f04fb8bbf59302de3d62e5b1f",
+      "DATA.VCR": "197a884fee76882e0c40b59ad3b40e45e39ab85292d2b56205713f815b8655c2"
+    }
+  },
+  {
+    "game": "nam",
+    "sequence": "loop",
+    "steps": [
+      "jump-land",
+      "jump-land",
+      "jump-land",
+      "jump-land"
+    ],
+    "verified_ticks": 356,
+    "files": {
+      "DEMO1.DMO": "b7ef932fb8c43a083c0052f1501bbbef066d58e9b4e6460d50c7162cc847ee3d",
+      "E1L1.MAP": "fa13354c4416a112cf9aff4d178b7e654e8cb7a6e74da692f1d8111e4894bb19",
+      "DEMO2.DMO": "b7ef932fb8c43a083c0052f1501bbbef066d58e9b4e6460d50c7162cc847ee3d",
+      "DEMO3.DMO": "b7ef932fb8c43a083c0052f1501bbbef066d58e9b4e6460d50c7162cc847ee3d"
+    }
+  },
+  {
+    "game": "nam",
+    "sequence": "next",
+    "steps": [
+      "exit",
+      "jump-land",
+      "m16-hold",
+      "exit"
+    ],
+    "verified_ticks": 819,
+    "files": {
+      "DEMO1.DMO": "b4266cddd2d0b1c2dfd0ce547473517753c01b1f81ed7313d09d47452fc5c6d5",
+      "E1L1.MAP": "0a2eb7883904107c6d5c5e8709329fe0990fa7a4f2f55a8ceeadace21728de37",
+      "DEMO2.DMO": "5bc3c776ee5e729cb1e2a44ec6c5ef907b4ac74598cb74563217b2d31412e507",
+      "E1L2.MAP": "fa13354c4416a112cf9aff4d178b7e654e8cb7a6e74da692f1d8111e4894bb19",
+      "DEMO3.DMO": "1318714db70d07aa4004dc188ff8dce6c3f3323db89a687780ccadfd2cc76e4c",
+      "E1L3.MAP": "fa13354c4416a112cf9aff4d178b7e654e8cb7a6e74da692f1d8111e4894bb19"
+    }
+  },
+  {
+    "game": "ww2gi",
+    "sequence": "loop",
+    "steps": [
+      "jump-land",
+      "jump-land",
+      "jump-land",
+      "jump-land"
+    ],
+    "verified_ticks": 356,
+    "files": {
+      "DEMO1.DMO": "b7ef932fb8c43a083c0052f1501bbbef066d58e9b4e6460d50c7162cc847ee3d",
+      "E1L1.MAP": "fa13354c4416a112cf9aff4d178b7e654e8cb7a6e74da692f1d8111e4894bb19",
+      "DEMO2.DMO": "b7ef932fb8c43a083c0052f1501bbbef066d58e9b4e6460d50c7162cc847ee3d",
+      "DEMO3.DMO": "b7ef932fb8c43a083c0052f1501bbbef066d58e9b4e6460d50c7162cc847ee3d"
+    }
+  },
+  {
+    "game": "ww2gi",
+    "sequence": "next",
+    "steps": [
+      "exit",
+      "jump-land",
+      "thompson-hold",
+      "exit"
+    ],
+    "verified_ticks": 819,
+    "files": {
+      "DEMO1.DMO": "a3a3a3ee78955b3dacb0a7f90ebacf4d57f6dae47ea4e5a51460c43370967189",
+      "E1L1.MAP": "0a2eb7883904107c6d5c5e8709329fe0990fa7a4f2f55a8ceeadace21728de37",
+      "DEMO2.DMO": "5bc3c776ee5e729cb1e2a44ec6c5ef907b4ac74598cb74563217b2d31412e507",
+      "E1L2.MAP": "fa13354c4416a112cf9aff4d178b7e654e8cb7a6e74da692f1d8111e4894bb19",
+      "DEMO3.DMO": "1318714db70d07aa4004dc188ff8dce6c3f3323db89a687780ccadfd2cc76e4c",
+      "E1L3.MAP": "fa13354c4416a112cf9aff4d178b7e654e8cb7a6e74da692f1d8111e4894bb19"
+    }
+  },
+  {
+    "game": "vaca",
+    "sequence": "loop",
+    "steps": [
+      "jump-land",
+      "jump-land",
+      "jump-land",
+      "jump-land"
+    ],
+    "verified_ticks": 356,
+    "files": {
+      "DEMO1.DMO": "a5d8688699bf122600bbfd1f7e489bf57aaca4b2c06a551a46c5219abd0a1ec0",
+      "VACA1.MAP": "fa13354c4416a112cf9aff4d178b7e654e8cb7a6e74da692f1d8111e4894bb19",
+      "DEMO2.DMO": "a5d8688699bf122600bbfd1f7e489bf57aaca4b2c06a551a46c5219abd0a1ec0",
+      "DEMO3.DMO": "a5d8688699bf122600bbfd1f7e489bf57aaca4b2c06a551a46c5219abd0a1ec0"
+    }
+  },
+  {
+    "game": "vaca",
+    "sequence": "next",
+    "steps": [
+      "exit",
+      "jump-land",
+      "pistol-hold",
+      "exit"
+    ],
+    "verified_ticks": 819,
+    "files": {
+      "DEMO1.DMO": "7eb05e84110cbf317910c6e1324475e24c86bee31ccca11399784944f6d9989d",
+      "VACA1.MAP": "0a2eb7883904107c6d5c5e8709329fe0990fa7a4f2f55a8ceeadace21728de37",
+      "DEMO2.DMO": "f4ca88c219edde075ff504e1c9af57d5ed0d605237d1248e76beb53f10cb0961",
+      "VACA2.MAP": "fa13354c4416a112cf9aff4d178b7e654e8cb7a6e74da692f1d8111e4894bb19",
+      "DEMO3.DMO": "afdbfbf3a666bd30dd697f6519b54451eb2d877589abf14969d2c305d6b6744d",
+      "VACA3.MAP": "fa13354c4416a112cf9aff4d178b7e654e8cb7a6e74da692f1d8111e4894bb19"
+    }
+  },
+  {
+    "game": "nwinter",
+    "sequence": "loop",
+    "steps": [
+      "jump-land",
+      "jump-land",
+      "jump-land",
+      "jump-land"
+    ],
+    "verified_ticks": 356,
+    "files": {
+      "DEMO1.DMO": "5003b42d2f2afc68932adeccaad7202a7ebf7364a9b2bd2697cd7a80815395ac",
+      "E2L1.MAP": "fa13354c4416a112cf9aff4d178b7e654e8cb7a6e74da692f1d8111e4894bb19",
+      "DEMO2.DMO": "5003b42d2f2afc68932adeccaad7202a7ebf7364a9b2bd2697cd7a80815395ac",
+      "DEMO3.DMO": "5003b42d2f2afc68932adeccaad7202a7ebf7364a9b2bd2697cd7a80815395ac"
+    }
+  },
+  {
+    "game": "nwinter",
+    "sequence": "next",
+    "steps": [
+      "exit",
+      "jump-land",
+      "pistol-hold",
+      "exit"
+    ],
+    "verified_ticks": 819,
+    "files": {
+      "DEMO1.DMO": "be085d8ead2e76475f3d863241a3f38ba50ba080befab58de2f64125e9c86eb6",
+      "E2L1.MAP": "0a2eb7883904107c6d5c5e8709329fe0990fa7a4f2f55a8ceeadace21728de37",
+      "DEMO2.DMO": "c3368969131a3865e45ac2cf17d9859fae7f0e1e4b295a1ce4e213815a0e56d2",
+      "E2L2.MAP": "fa13354c4416a112cf9aff4d178b7e654e8cb7a6e74da692f1d8111e4894bb19",
+      "DEMO3.DMO": "cd94cb01d06fc473217a20338c925a48595f603dfb961af3dfb73d63f956dcb6",
+      "E2L3.MAP": "fa13354c4416a112cf9aff4d178b7e654e8cb7a6e74da692f1d8111e4894bb19"
+    }
+  }
+]

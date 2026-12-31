@@ -1,0 +1,35 @@
+"""Read-only checks on the original DOS recordings, maps and observations."""
+
+import hashlib
+import json
+from collections import defaultdict
+from pathlib import Path
+
+from kit import PACKAGE, sha_file
+from reference import require
+
+
+def inventory(root):
+    # Lock both paths and bytes, including files not exercised by a filtered
+    # run. Group small generated rooms by game to keep the lock easy to review.
+    groups = defaultdict(list)
+    for directory in ("fixtures", "expected"):
+        for p in (root / directory).rglob("*"):
+            if not p.is_file():
+                continue
+            rel = p.relative_to(root)
+            group = rel if directory == "expected" else rel.parent
+            if len(group.parts) > 3:
+                group = Path(*group.parts[:3])
+            groups[group.as_posix()].append((rel.as_posix(), sha_file(p)))
+    return {name: {"files": len(files), "sha256": hashlib.sha256(
+        json.dumps(sorted(files), separators=(",", ":")).encode()).hexdigest()}
+        for name, files in sorted(groups.items())}
+
+
+def verify(root=PACKAGE):
+    locked = json.loads((root / "dos.lock.json").read_text(encoding="utf-8"))
+    actual = inventory(root)
+    changed = sorted(k for k in locked.keys() | actual.keys() if locked.get(k) != actual.get(k))
+    require(locked and not changed, "Frozen DOS data differs in " + ", ".join(changed)
+            + ". Restore the original files. Enhanced captures cannot replace DOS data.")

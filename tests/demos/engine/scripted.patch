@@ -1,0 +1,47 @@
+--- a/dosbox_pure_libretro.cpp
++++ b/dosbox_pure_libretro.cpp
+@@ -3655,7 +3655,10 @@
+ 
+ 	if (dbp_opengl_draw && voodoo_ogl_mainthread()) { view_width *= voodoo_ogl_scale; view_height *= voodoo_ogl_scale; }
+ 
+-	DBP_ThreadControl(skip_emulate ? TCM_RESUME_FRAME : TCM_NEXT_FRAME);
++	// A test frontend can sample coherent state and queue keys before the guest resumes.
++    { int info[] = { (int)CPU_CycleMax, (int)skip_emulate, (int)CPU_CycleAutoAdjust };
++      environ_cb(0xD051000u, info); }
++    DBP_ThreadControl(skip_emulate ? TCM_RESUME_FRAME : TCM_NEXT_FRAME);
+ 
+ 	#ifndef DBP_STANDALONE
+ 	// submit audio
+--- a/src/hardware/cmos.cpp
++++ b/src/hardware/cmos.cpp
+@@ -133,10 +133,10 @@
+ 	time_t curtime;
+ 	struct tm *loctime;
+ 	/* Get the current time. */
+-	curtime = time (NULL);
++	curtime = (time_t)820497600 + (time_t)(PIC_Ticks / 1000);
+ 
+ 	/* Convert it to local time representation. */
+-	loctime = localtime (&curtime);
++	loctime = gmtime (&curtime);
+ 
+ 	switch (cmos.reg) {
+ 	case 0x00:		/* Seconds */
+--- a/src/ints/bios.cpp
++++ b/src/ints/bios.cpp
+@@ -544,7 +544,14 @@
+ 	loctime->tm_year = 2007 - 1900;
+ 	*/
+ 
+-	dos.date.day=(Bit8u)loctime->tm_mday;
++    struct tm simulated = {};
++    simulated.tm_year=96;
++    simulated.tm_mon=0;
++    simulated.tm_mday=1;
++    simulated.tm_hour=12;
++    milli=0;
++    loctime=&simulated;
++    dos.date.day=(Bit8u)loctime->tm_mday;
+ 	dos.date.month=(Bit8u)loctime->tm_mon+1;
+ 	dos.date.year=(Bit16u)loctime->tm_year+1900;
+ 

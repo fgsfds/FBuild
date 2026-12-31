@@ -159,6 +159,10 @@ Run the executables from `output/`. Make copies each port’s PK3 there and stor
 
 `make clean` removes the executables for your platform, the copied PK3 files and build intermediates. It leaves your settings, saves, recordings and other game data in `output/` intact. Keep personal files outside `output/obj/`.
 
+## Demo tests
+
+The [local demo suite](tests/demos/README.md) runs all four released ports in fast-forward. The DOS suite compares vanilla play with fixed results from the original games. The enhanced suite plays [136 native EDMs](tests/demos/enhanced/edm/) against separately reviewed results, including [78 Rednukem recordings](tests/demos/enhanced/edm/rednukem/) across seven games and expansions. Run `python tests/demos/run.py audit` without game data. Live playback requires your own game files.
+
 ## Credits and licenses
 
 See the [original contributors](AUTHORS.md), [NotBlood credits](source/notblood/AUTHORS.md), [Build license](package/common/buildlic.txt) and [GNU GPL v2](package/common/gpl-2.0.txt).
