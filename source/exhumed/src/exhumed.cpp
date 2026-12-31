@@ -21,6 +21,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 //-------------------------------------------------------------------------
 
+#include "app_profile.h"
 #include "pathutil.h"
 #include "compat.h"
 #include "savedir.h"
@@ -1873,8 +1874,6 @@ int app_main(int argc, char const* const* argv)
 
     G_ExtPreInit(argc, argv);
 
-    OSD_SetLogFile(APPBASENAME ".log");
-
     OSD_SetFunctions(NULL,
                      NULL,
                      NULL,
@@ -1885,9 +1884,6 @@ int app_main(int argc, char const* const* argv)
                      GAME_onshowosd);
 
     wm_setapptitle(APPNAME);
-
-    LOG_F(INFO, "Exhumed %s", s_buildRev);
-    PrintBuildInfo();
 
     int i;
 
@@ -1921,6 +1917,8 @@ int app_main(int argc, char const* const* argv)
             else if (Bstrcasecmp(pChar, "nosound") == 0) {
                 bNoSound = kTrue;
             }
+            else if (!Bstrcasecmp(pChar, "portable"))
+                g_appProfile.portable = true;
             else if (Bstrcasecmp(pChar, "record") == 0)
             {
                 if (!bPlayback)
@@ -2034,6 +2032,15 @@ int app_main(int argc, char const* const* argv)
                     i++;
                 }
             }
+            else if (auto *target = g_appProfile.option(pChar))
+            {
+                if (++i >= argc || !argv[i][0] || argv[i][0] == '-')
+                {
+                    LOG_F(ERROR, "Expected a path after -%s", pChar);
+                    return 2;
+                }
+                *target = argv[i];
+            }
             else if (Bstrcasecmp(pChar, "savedir") == 0)
             {
                 if (++i >= argc || !G_SetSaveDir(argv[i]))
@@ -2146,10 +2153,13 @@ int app_main(int argc, char const* const* argv)
 
     // This needs to happen afterwards, as G_CheckCommandLine() is where we set
     // up the command-line-provided search paths (duh).
+    if (!g_appProfile.init(APPBASENAME, setupfilename))
+        return 5;
+    LOG_F(INFO, "Exhumed %s", s_buildRev);
+    PrintBuildInfo();
     G_ExtInit();
 
-    if (!g_useCwd)
-        G_AddSearchPaths();
+    G_AddSearchPaths();
 
 #if defined(RENDERTYPEWIN) && defined(USE_OPENGL)
     if (forcegl) LOG_F(INFO, "GL driver blacklist disabled.");
@@ -2178,9 +2188,6 @@ int app_main(int argc, char const* const* argv)
         Bexit(2);
     }
 
-    if (Bstrcmp(setupfilename, kSetupFilename))
-        LOG_F(INFO, "Using config file \"%s\".",setupfilename);
-
     G_ScanGroups();
 
 #ifdef STARTUP_SETUP_WINDOW
@@ -2196,6 +2203,8 @@ int app_main(int argc, char const* const* argv)
 
     initgroupfile(defaultpk3filename);
     G_LoadGroups(!g_noAutoLoad && !gSetup.noautoload);
+    if (!g_appProfile.campaign("powerslave"))
+        return 5;
 
     PatchDemoStrings();
 
@@ -2269,21 +2278,8 @@ int app_main(int argc, char const* const* argv)
     registerosdcommands();
 
     SetupInput();
-
-	/*
-    char *const setupFileName = Xstrdup(setupfilename);
-    char *const p = strtok(setupFileName, ".");
-
-    if (!p || !Bstrcmp(setupfilename, kSetupFilename))
-        Bsprintf(buffer, "settings.cfg");
-    else
-        Bsprintf(buffer, "%s_settings.cfg", p);
-
-    Xfree(setupFileName);
-	*/
-
-    OSD_Exec(APPBASENAME "_cvars.cfg");
-    OSD_Exec(APPBASENAME "_autoexec.cfg");
+    OSD_Exec(g_appProfile.settings);
+    g_appProfile.runAutoexec();
 
     CONFIG_SetDefaultKeys(keydefaults, true);
 
@@ -3330,13 +3326,13 @@ void PrintHelp()
 {
     char tempbuf[128];
     static char const s[] = "Usage: " APPBASENAME " [files] [options]\n"
-        //"Example: " APPBASENAME " -usecwd -cfg myconfig.cfg -map nukeland.map\n\n"
+        //"Example: " APPBASENAME " -portable -cfg myconfig.cfg -map nukeland.map\n\n"
         "Example: " APPBASENAME " -g ruins.grp -quick -nomonsters -2\n\n"
         "Files can be of type [grp|zip|def]\n"
         "\n"
         //"-art [file.art]\tSpecify an art base file name\n"
         "-cachesize #\tSet cache size in kB\n"
-        //"-cfg [file.cfg]\tUse an alternate configuration file\n"
+        FBUILD_PROFILE_HELP
         //"-client [host]\tConnect to a multiplayer game\n"
         "-savedir [dir]\tStore saved games in a separate directory\n"
         "-game_dir [dir]\tSpecify game data directory\n"
@@ -3357,7 +3353,6 @@ void PrintHelp()
 #ifdef STARTUP_SETUP_WINDOW
         "-setup/nosetup\tEnable or disable startup window\n"
 #endif
-        "-usecwd\t\tRead data and configuration from current directory\n"
         ;
 #ifdef WM_MSGBOX_WINDOW
     Bsnprintf(tempbuf, sizeof(tempbuf), APPNAME " %s", s_buildRev);

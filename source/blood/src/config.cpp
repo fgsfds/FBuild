@@ -21,6 +21,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 //-------------------------------------------------------------------------
 
+#include "app_profile.h"
 #include "pathutil.h"
 #include "baselayer.h"
 #include "common_game.h"
@@ -642,22 +643,8 @@ int CONFIG_ReadSetup(void)
     setupread = 1;
     pathsearchmode = 1;
 
-    if (scripthandle < 0)
-    {
-        if (buildvfs_exists(SetupFilename))  // JBF 20031211
-            scripthandle = SCRIPT_Load(SetupFilename);
-#if !defined(EDUKE32_STANDALONE)
-        else if (!gNoSetup && buildvfs_exists(SETUPFILENAME))
-        {
-            int const i = wm_ynbox("Import Configuration Settings",
-                                   "The configuration file \"%s\" was not found. "
-                                   "Import configuration data from \"%s\"?",
-                                   SetupFilename, SETUPFILENAME);
-            if (i)
-                scripthandle = SCRIPT_Load(SETUPFILENAME);
-        }
-#endif
-    }
+    if (scripthandle < 0 && buildvfs_exists(SetupFilename))
+        scripthandle = SCRIPT_Load(SetupFilename);
 
     pathsearchmode = 0;
 
@@ -697,7 +684,7 @@ int CONFIG_ReadSetup(void)
     SCRIPT_GetNumber(scripthandle, "Setup", "UseJoystickRumble", &gSetup.joystickrumble);
     SCRIPT_GetNumber(scripthandle, "Setup", "InputMouse", &gSetup.usemouse);
 
-    int32_t cachesize;
+    int32_t cachesize = 0;
     SCRIPT_GetNumber(scripthandle, "Setup", "CacheSize", &cachesize);
 
     if (cachesize > MAXCACHE1DSIZE)
@@ -757,11 +744,9 @@ int CONFIG_ReadSetup(void)
 }
 
 
-void CONFIG_WriteSettings(void) // save binds and aliases to <cfgname>_settings.cfg
+void CONFIG_WriteSettings(void)
 {
-    char filename[BMAX_PATH];
-    if (!SettingsPath(filename, SetupFilename, SETUPFILENAME, APPBASENAME "_cvars.cfg", "_cvars.cfg"))
-        return;
+    char const *const filename = g_appProfile.settings;
 
     BFILE *fp = Bfopen(filename, "wt");
 

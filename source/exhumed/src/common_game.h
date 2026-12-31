@@ -34,7 +34,6 @@ extern int32_t S_OpenAudio(const char* fn, char searchfirst, uint8_t ismusic);
 extern "C" {
     #endif
 
-    extern int g_useCwd;
 
     #ifndef APPNAME
     #define APPNAME             "PCExhumed"

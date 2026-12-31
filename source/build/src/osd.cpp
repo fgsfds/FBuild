@@ -870,7 +870,8 @@ void OSD_SetLogFile(const char *fn)
     if (!fn)
         return;
 
-    loguru::add_file(fn, loguru::Truncate, loguru::Verbosity_INFO);
+    if (!loguru::add_file(fn, loguru::Truncate, loguru::Verbosity_INFO))
+        return;
 
     if (!osd)
         OSD_Init();

@@ -21,6 +21,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 //-------------------------------------------------------------------------
 #include <stdio.h>
+#include "app_profile.h"
 #include "build.h"
 #include "compat.h"
 #include "savedir.h"
@@ -579,6 +580,8 @@ bool GetSavePath(char (&path)[BMAX_PATH], int slot)
 
 void LoadSavedInfo(void)
 {
+    if (!g_appProfile.campaign("blood", Bstrcasecmp(pINISelected->zName, "BLOOD.INI") ? pINISelected->zName : nullptr))
+        ThrowError("Cannot open the campaign save directory. Specify a writable -savedir.");
     int const bakpathsearchmode = pathsearchmode;
     pathsearchmode = 1;
     // Read by slot, not directory order. Empty manual slots must not shift the quicksave.

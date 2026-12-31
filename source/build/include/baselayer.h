@@ -351,7 +351,7 @@ void wm_setapptitle(const char *name);
 int32_t baselayer_init();
 
 void makeasmwriteable(void);
-void maybe_redirect_outputs(void);
+void maybe_redirect_outputs(const char *log);
 
 extern uint64_t g_frameDelay;
 static inline uint64_t calcFrameDelay(int maxFPS)

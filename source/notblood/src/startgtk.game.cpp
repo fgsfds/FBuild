@@ -228,7 +228,6 @@ static void SetPage(int32_t n)
 
 static unsigned char GetModsDirNames(GtkListStore *list)
 {
-    char *homedir;
     char pdir[BMAX_PATH];
     unsigned char iternumb = 0;
     BUILDVFS_FIND_REC *dirs = NULL;
@@ -237,13 +236,8 @@ static unsigned char GetModsDirNames(GtkListStore *list)
     int const bakpathsearchmode = pathsearchmode;
     pathsearchmode = 1;
 
-    if ((homedir = Bgethomedir()))
+    if (buildvfs_getcwd(pdir, sizeof(pdir)))
     {
-        if (buildvfs_exists("user_profiles_disabled"))
-            buildvfs_getcwd(pdir, sizeof(pdir));
-        else
-            Bsnprintf(pdir, sizeof(pdir), "%s/.config/" APPBASENAME, homedir);
-
         dirs = klistpath(pdir, "*", BUILDVFS_FIND_DIR);
         for (; dirs != NULL; dirs=dirs->next)
         {

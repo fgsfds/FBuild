@@ -22,6 +22,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 #define game_c_
 
+#include "app_profile.h"
 #include "pathutil.h"
 #include "duke3d.h"
 #include "compat.h"
@@ -8124,6 +8125,44 @@ void G_MaybeAllocPlayer(int32_t pnum)
 EDUKE32_STATIC_ASSERT(sizeof(actor_t)%4 == 0);
 EDUKE32_STATIC_ASSERT(sizeof(DukePlayer_t)%4 == 0);
 
+static bool G_SelectCampaignSaves()
+{
+    // Several reissues have distinct archive CRCs but use the same CON.
+    auto const *type = g_selectedGrp ? g_selectedGrp->type : nullptr;
+    int const crc = type ? type->crcval : 0;
+    auto usesScript = [type](const char *name) {
+        return (type && type->scriptname && !Bstrcasecmp(type->scriptname, name)) ||
+               (g_scriptNamePtr && !Bstrcasecmp(g_scriptNamePtr, name));
+    };
+
+    const char *campaign = "duke3d";
+    if (RR66) campaign = "route66";
+    else if (RRRA) campaign = "rides-again";
+    else if (DEER) campaign = "deer-hunt";
+    else if (RR) campaign = "redneck";
+    else if (REALITY) campaign = "duke64";
+    else if (crc == PLATOONL_CRC) campaign = "platoon-leader";
+    else if (WW2GI) campaign = "ww2gi";
+    else if (g_gameType & GAMEFLAG_NAPALM) campaign = "napalm";
+    else if (NAM) campaign = "nam";
+    else if (g_addonNum == ADDON_DUKEDC || usesScript("DUKEDC.CON") ||
+             crc == DUKEDC_CRC || crc == DUKEDC13_CRC || crc == DUKEDCPP_CRC)
+        campaign = "dukedc";
+    else if (g_addonNum == ADDON_NWINTER || usesScript("NWINTER.CON") || crc == DUKENW_CRC)
+        campaign = "nwinter";
+    else if (g_addonNum == ADDON_CARIBBEAN || usesScript("VACATION.CON") ||
+             crc == VACA13_CRC || crc == VACAPP_CRC || crc == VACA15_CRC || crc == DUKECB_CRC)
+        campaign = "vacation";
+    else if (usesScript("DZ-GAME.CON")) campaign = "dukezone2";
+    else if (g_gameType & GAMEFLAG_ADDON) return g_appProfile.campaign("addon", G_GrpFile());
+
+    const char *script = g_scriptNamePtr;
+    if (script && (!Bstrcasecmp(script, G_DefaultConFile()) ||
+                   (type && type->scriptname && !Bstrcasecmp(script, type->scriptname))))
+        script = nullptr;
+    return g_appProfile.campaign(campaign, script);
+}
+
 int app_main(int argc, char const * const * argv)
 {
 #ifndef NETCODE_DISABLE
@@ -8153,8 +8192,6 @@ int app_main(int argc, char const * const * argv)
 
     G_ExtPreInit(argc, argv);
 
-    OSD_SetLogFile(APPBASENAME ".log");
-
     OSD_SetFunctions(GAME_drawosdchar,
                      GAME_drawosdstr,
                      GAME_drawosdcursor,
@@ -8166,11 +8203,7 @@ int app_main(int argc, char const * const * argv)
 
     wm_setapptitle(APPNAME);
 
-    initprintf(HEAD2 " %s\n", s_buildRev);
-    PrintBuildInfo();
-
-    if (!g_useCwd)
-        G_AddSearchPaths();
+    G_AddSearchPaths();
 
     g_skillCnt = 4;
     ud.multimode = 1;
@@ -8187,6 +8220,10 @@ int app_main(int argc, char const * const * argv)
 
     // This needs to happen afterwards, as G_CheckCommandLine() is where we set
     // up the command-line-provided search paths (duh).
+    if (!g_appProfile.init(APPBASENAME, g_setupFileName))
+        return 5;
+    initprintf(HEAD2 " %s\n", s_buildRev);
+    PrintBuildInfo();
     G_ExtInit();
 
 #if defined(RENDERTYPEWIN) && defined(USE_OPENGL)
@@ -8219,9 +8256,6 @@ int app_main(int argc, char const * const * argv)
         app_exit(2);
     }
 
-    if (Bstrcmp(g_setupFileName, SETUPFILENAME))
-        initprintf("Using config file \"%s\".\n",g_setupFileName);
-
     G_ScanGroups();
 
 #ifdef STARTUP_SETUP_WINDOW
@@ -8236,10 +8270,11 @@ int app_main(int argc, char const * const * argv)
 #endif
 
     G_LoadGroups(!g_noAutoLoad && !ud.setup.noautoload);
+    if (!G_SelectCampaignSaves())
+        return 5;
 //    flushlogwindow = 1;
 
-    if (!g_useCwd)
-        G_CleanupSearchPaths();
+    G_CleanupSearchPaths();
 
     if (RR)
     {
@@ -8415,10 +8450,7 @@ int app_main(int argc, char const * const * argv)
     g_clipMapFiles.clear();
 #endif
 
-    char settingsPath[BMAX_PATH];
-    if (SettingsPath(settingsPath, g_setupFileName, SETUPFILENAME, "settings.cfg", "_settings.cfg"))
-        OSD_Exec(settingsPath);
-    OSD_Exec("autoexec.cfg");
+    OSD_Exec(g_appProfile.settings);
 
     CONFIG_SetDefaultKeys(keydefaults, true);
 
@@ -8499,6 +8531,9 @@ int app_main(int argc, char const * const * argv)
         Menu_Init();
     }
 
+    // Autoexec commands may switch video modes or quit. Both require
+    // fully initialized video, sound, controls and menus.
+    g_appProfile.runAutoexec();
     ReadSaveGameHeaders();
 
 #if 0

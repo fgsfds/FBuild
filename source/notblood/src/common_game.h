@@ -34,7 +34,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "misc.h"
 #include "network.h"
 
-extern int g_useCwd;
 #ifndef APPNAME
 #define APPNAME "NotBlood"
 #endif

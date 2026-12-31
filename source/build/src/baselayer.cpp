@@ -846,7 +846,6 @@ int32_t baselayer_init(void)
         { "vid_gamma","gamma/brightness correction",(void *) &g_videoGamma, CVAR_FLOAT|CVAR_FUNCPTR, (int)floor(MIN_GAMMA), (int)ceil(MAX_GAMMA) },
         { "vid_contrast","contrast correction",(void *) &g_videoContrast, CVAR_FLOAT|CVAR_FUNCPTR, (int)floor(MIN_CONTRAST), (int)ceil(MAX_CONTRAST) },
         { "vid_saturation","saturation correction",(void *) &g_videoSaturation, CVAR_FLOAT|CVAR_FUNCPTR, (int)floor(MIN_SATURATION), (int)ceil(MAX_SATURATION) },
-        { "screenshot_dir", "Screenshot save path",  (void*)screenshot_dir, CVAR_STRING, 0, sizeof(screenshot_dir) - 1 },
 #ifdef DEBUGGINGAIDS
         { "debug1","debug counter",(void *) &debug1, CVAR_FLOAT, -100000, 100000 },
         { "debug2","debug counter",(void *) &debug2, CVAR_FLOAT, -100000, 100000 },
@@ -889,7 +888,7 @@ int32_t baselayer_init(void)
     return 0;
 }
 
-void maybe_redirect_outputs(void)
+void maybe_redirect_outputs(const char *log)
 {
     char *argp;
 
@@ -897,10 +896,13 @@ void maybe_redirect_outputs(void)
     if ((argp = Bgetenv("EDUKE32_LOGSTDOUT")) == NULL || Bstrcasecmp(argp, "TRUE"))
         return;
 
-    FILE *fp = freopen("stdout.txt", "w", stdout);
+    char path[BMAX_PATH];
+    if ((unsigned)Bsnprintf(path, sizeof(path), "%s.stdout.txt", log) >= sizeof(path))
+        return;
+    FILE *fp = freopen(path, "w", stdout);
 
     if (!fp)
-        fp = fopen("stdout.txt", "w");
+        fp = fopen(path, "w");
 
     if (fp)
     {

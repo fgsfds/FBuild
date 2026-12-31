@@ -20,6 +20,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 //-------------------------------------------------------------------------
 
+#include "app_profile.h"
 #include "pathutil.h"
 #include "duke3d.h"
 #include "scriplib.h"
@@ -684,25 +685,8 @@ int32_t CONFIG_ReadSetup(void)
     ud.config.setupread = 1;
     pathsearchmode = 1;
 
-    if (ud.config.scripthandle < 0)
-    {
-        if (buildvfs_exists(g_setupFileName))  // JBF 20031211
-            ud.config.scripthandle = SCRIPT_Load(g_setupFileName);
-        else if (!g_noSetup && buildvfs_exists(SETUPFILENAME))
-        {
-            int32_t i;
-            i=wm_ynbox("Import Configuration Settings", "The configuration file \"%s\" was not found. "
-                "Import configuration data from \"%s\"?", g_setupFileName, SETUPFILENAME);
-            if (i) ud.config.scripthandle = SCRIPT_Load(SETUPFILENAME);
-        }
-        else if (!g_noSetup && buildvfs_exists("duke3d.cfg"))
-        {
-            int32_t i;
-            i=wm_ynbox("Import Configuration Settings", "The configuration file \"%s\" was not found. "
-                "Import configuration data from \"duke3d.cfg\"?", g_setupFileName);
-            if (i) ud.config.scripthandle = SCRIPT_Load("duke3d.cfg");
-        }
-    }
+    if (ud.config.scripthandle < 0 && buildvfs_exists(g_setupFileName))
+        ud.config.scripthandle = SCRIPT_Load(g_setupFileName);
 
     pathsearchmode = 0;
 
@@ -730,10 +714,11 @@ int32_t CONFIG_ReadSetup(void)
     SCRIPT_GetNumber(ud.config.scripthandle, "Setup", "ConfigVersion", &ud.configversion);
     SCRIPT_GetNumber(ud.config.scripthandle, "Setup", "ForceSetup", &ud.setup.forcesetup);
     SCRIPT_GetNumber(ud.config.scripthandle, "Setup", "NoAutoLoad", &ud.setup.noautoload);
-    SCRIPT_GetNumber(ud.config.scripthandle, "Setup", "CacheSize", &dummy);
+    int32_t cachesize = 0;
+    SCRIPT_GetNumber(ud.config.scripthandle, "Setup", "CacheSize", &cachesize);
 
-    if (dummy > MAXCACHE1DSIZE)
-        MAXCACHE1DSIZE = dummy;
+    if (cachesize > MAXCACHE1DSIZE)
+        MAXCACHE1DSIZE = cachesize;
 
     if (g_noSetup == 0 && !buildvfs_has_moddir())
     {
@@ -785,13 +770,11 @@ int32_t CONFIG_ReadSetup(void)
 }
 
 
-void CONFIG_WriteSettings(void) // save binds and aliases to <cfgname>_settings.cfg
+void CONFIG_WriteSettings(void)
 {
     int32_t i;
     BFILE *fp;
-    char tempbuf[BMAX_PATH];
-    if (!SettingsPath(tempbuf, g_setupFileName, SETUPFILENAME, "settings.cfg", "_settings.cfg"))
-        return;
+    char const *const tempbuf = g_appProfile.settings;
 
     fp = Bfopen(tempbuf, "wt");
 

@@ -225,13 +225,11 @@ void G_SetupGlobalPsky(void)
 //////////
 
 static char g_rootDir[BMAX_PATH];
-int g_useCwd;
 static void G_LoadAddon(void);
 int32_t g_groupFileHandle;
 
-void G_ExtPreInit(int32_t argc,char const * const * argv)
+void G_ExtPreInit(int32_t, char const * const *)
 {
-    g_useCwd = G_CheckCmdSwitch(argc, argv, "-usecwd");
 
 #ifdef _WIN32
     GetModuleFileName(NULL,g_rootDir,BMAX_PATH);
@@ -274,12 +272,6 @@ void G_ExtInit(void)
         }
     }
 
-#if defined(_WIN32)
-    if (!access("user_profiles_enabled", F_OK))
-#else
-    if (g_useCwd == 0 && access("user_profiles_disabled", F_OK))
-#endif
-        Paths_UseProfile(APPNAME, APPBASENAME);
 
     // JBF 20031220: Because it's annoying renaming GRP files whenever I want to test different game data
     if (g_grpNamePtr == NULL)
@@ -379,11 +371,6 @@ void G_LoadGroups(int32_t autoload)
     if (buildvfs_has_moddir())
     {
         buildvfs_add_moddir(g_rootDir);
-#ifdef USE_OPENGL
-        char path[BMAX_PATH];
-        if ((unsigned)Bsnprintf(path, sizeof(path), "%s/%s", g_modDir, TEXCACHEFILE) < sizeof(path))
-            Bstrcpy(TEXCACHEFILE, path);
-#endif
     }
 
     if (g_addonNum)

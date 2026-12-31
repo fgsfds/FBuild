@@ -20,6 +20,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 //-------------------------------------------------------------------------
 
+#include "app_profile.h"
 #include "pathutil.h"
 #include "duke3d.h"
 #include "savedir.h"
@@ -41,10 +42,10 @@ int32_t g_fakeMultiMode = 0;
 void G_ShowParameterHelp(void)
 {
     static char const s[] = "Usage: " APPBASENAME " [files] [options]\n"
-        "Example: " APPBASENAME " -usecwd -cfg myconfig.cfg -map nukeland.map\n\n"
+        "Example: " APPBASENAME " -portable -cfg myconfig.cfg -map nukeland.map\n\n"
         "Files can be of type [grp|zip|map|con|def]\n"
         "\n"
-        "-cfg [file.cfg]\tUse an alternate configuration file\n"
+        FBUILD_PROFILE_HELP
 #ifdef HAVE_CLIPSHAPE_FEATURE
         "-clipmap [file.map]\tLoad an additional clipping map for use with clipshape\n"
 #endif
@@ -67,7 +68,6 @@ void G_ShowParameterHelp(void)
         "-setup/nosetup\tEnable or disable startup window\n"
 #endif
         "-t#\t\tRespawn mode: 1 = enemies, 2 = weapons, 3 = items, x = all\n"
-        "-usecwd\t\tRead data and configuration from current directory\n"
         "-u#########\tUser's favorite weapon order (default: 3425689071)\n"
         "-v#\t\tStart game on episode #, see -l\n"
         "-x [game.con]\tLoad custom CON script\n"
@@ -263,15 +263,14 @@ void G_CheckCommandLine(int32_t argc, char const * const * argv)
                     ++i;
                     continue;
                 }
-                if (!Bstrcasecmp(c+1, "cfg"))
+                if (auto *target = g_appProfile.option(c+1))
                 {
-                    if (++i >= argc || !argv[i][0] || Bstrlen(argv[i]) >= sizeof(g_setupFileName))
+                    if (++i >= argc || !argv[i][0] || argv[i][0] == '-')
                     {
-                        LOG_F(ERROR, "Missing or overlong -cfg path");
-                        Bexit(1);
+                        LOG_F(ERROR, "Expected a path after %s", c);
+                        Bexit(2);
                     }
-                    Bstrcpy(g_setupFileName, argv[i]);
-                    ++i;
+                    *target = argv[i++];
                     continue;
                 }
                 if (!Bstrcasecmp(c+1, "gamegrp"))
@@ -532,9 +531,9 @@ void G_CheckCommandLine(int32_t argc, char const * const * argv)
                     i++;
                     continue;
                 }
-                if (!Bstrcasecmp(c+1, "usecwd"))
+                if (!Bstrcasecmp(c+1, "portable"))
                 {
-                    g_useCwd = 1;
+                    g_appProfile.portable = true;
                     i++;
                     continue;
                 }

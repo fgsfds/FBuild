@@ -66,14 +66,12 @@ const char* G_DefFile(void)
 
 static char g_rootDir[BMAX_PATH];
 
-int g_useCwd;
 int32_t g_groupFileHandle;
 
 static struct strllist* CommandPaths, * CommandGrps;
 
-void G_ExtPreInit(int32_t argc, char const* const* argv)
+void G_ExtPreInit(int32_t, char const * const *)
 {
-    g_useCwd = G_CheckCmdSwitch(argc, argv, "-usecwd");
 
     #ifdef _WIN32
     GetModuleFileName(NULL, g_rootDir, BMAX_PATH);
@@ -115,12 +113,7 @@ void G_ExtInit(void)
         }
     }
 
-    #if defined(_WIN32) && !defined(EDUKE32_STANDALONE)
-    if (buildvfs_exists("user_profiles_enabled"))
-        #else
-    if (g_useCwd == 0 && !buildvfs_exists("user_profiles_disabled"))
-        #endif
-        Paths_UseProfile(APPNAME, APPBASENAME);
+
 }
 
 void G_ScanGroups(void)
@@ -174,11 +167,6 @@ void G_LoadGroups(int32_t autoload)
     if (buildvfs_has_moddir())
     {
         buildvfs_add_moddir(g_rootDir);
-#ifdef USE_OPENGL
-        char path[BMAX_PATH];
-        if ((unsigned)Bsnprintf(path, sizeof(path), "%s/%s", g_modDir, TEXCACHEFILE) < sizeof(path))
-            Bstrcpy(TEXCACHEFILE, path);
-#endif
     }
 
     const char* grpfile;
