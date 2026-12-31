@@ -487,6 +487,26 @@ ifeq ($(RENDERTYPE),SDL)
 endif
 
 
+#### NotBlood
+
+notblood_root := $(source)/notblood
+notblood_src := $(notblood_root)/src
+notblood_rsrc := $(notblood_root)/rsrc
+notblood_obj := $(obj)/notblood
+
+notblood_shared := $(blood_shared)
+notblood_cflags := -I$(notblood_src) -I$(notblood_shared)
+ifeq ($(PLATFORM),WINDOWS)
+    # Saves, network inputs and custom enemy data use upstream's GCC layout.
+    notblood_cflags += -mno-ms-bitfields
+endif
+notblood_game := notblood
+notblood_game_deps := $(blood_game_deps)
+notblood_game_objs := $(blood_game_objs) chatpipe.cpp weather.cpp
+notblood_game_rsrc_objs := $(blood_game_rsrc_objs)
+notblood_game_gen_objs := $(blood_game_gen_objs)
+notblood_game_orderonlydeps := start
+
 #### Redneck Rampage
 
 rr := rr
@@ -755,6 +775,7 @@ endif
 
 games := \
     blood \
+    notblood \
     rr \
     exhumed \
     witchaven \
@@ -798,13 +819,16 @@ endif
 
 all: \
     blood \
+    notblood \
     rr \
     exhumed \
 
 start:
 	$(BUILD_STARTED)
 
-$(games): $$($$@_game)$(EXESUFFIX) | start
+# On Linux, notblood is already the executable target. Avoid a self-dependency.
+game_aliases := $(foreach game,$(games),$(filter-out $($(game)_game)$(EXESUFFIX),$(game)))
+$(game_aliases): $$($$@_game)$(EXESUFFIX) | start
 	@$(call LL,$^)
 
 define BUILDRULE
@@ -888,6 +912,11 @@ $(foreach i,$(components),$(eval $(call OBJECTRULES,$i)))
 
 
 ### Other special cases
+
+ifeq ($(PLATFORM),WINDOWS)
+$(blood_obj)/gameres.$o: $(blood_src)/startwin.game.h
+$(notblood_obj)/gameres.$o: $(notblood_src)/startwin.game.h
+endif
 
 # Comment out the following rule to debug a-c.o
 $(engine_obj)/a-c.$o: $(engine_src)/a-c.cpp | $(engine_obj)

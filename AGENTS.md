@@ -1,19 +1,21 @@
 # Working on FBuild
 
-FBuild is an AI-assisted fork of NBlood. It shares one Build engine across five executables. The main compatibility targets are the original DOS games, existing saves and mods, and launchers that run the ports from another directory. Preserve original game files. A player should never have to rename an archive, edit a map or create an empty demo to get a supported game running.
+FBuild is an AI-assisted fork of NBlood. It shares one Build engine across six executables. The main compatibility targets are the original DOS games, existing saves and mods, and launchers that run the ports from another directory. Preserve original game files. A player should never have to rename an archive, edit a map or create an empty demo to get a supported game running.
 
 ## Find the right code
 
 | Make target | Executable | Game code | Coverage |
 | --- | --- | --- | --- |
-| `blood` | `nblood` | `source/blood` | Blood |
+| `blood` | `nblood` | `source/blood/src` | Blood and Cryptic Passage, DOS compatibility |
+| `notblood` | `notblood` | `source/notblood/src` | Blood and Cryptic Passage, enhanced gameplay and multiplayer |
 | `rr` | `rednukem` | `source/rr` | Duke Nukem 3D and expansions, Duke Nukem 64, NAM, WWII GI, Redneck Rampage, Route 66 and Rides Again |
 | `exhumed` | `pcexhumed` | `source/exhumed` | PowerSlave / Exhumed |
 | `witchaven` | `ewitchaven` | `source/witchaven` | Witchaven I and II, experimental |
 | `tekwar` | `etekwar` | `source/tekwar` | TekWar, experimental |
 
 - Start in `source/build` for shared engine, filesystem, platform and rendering changes. Audio and input code also live in `source/audiolib` and `source/mact`.
-- For discovery and startup, follow the port's `src/common.cpp`, `src/grpscan.cpp` where present and `src/startwin.game.cpp`. Each Windows port defines its startup dialog in `rsrc/gameres.rc`. Keep the selected file's full identity separate from its display name.
+- Both Blood targets compile `source/blood/common` separately against their own headers. Keep compatible code there and keep divergent game rules, serialization, demos, network and menus in each port. Preserve the Windows NotBlood packing flags for shared structs and saves. See the [upstream credits](source/notblood/AUTHORS.md).
+- For discovery and startup, follow the port's `src/common.cpp`, `src/grpscan.cpp` where present and `src/startwin.game.cpp`. Both Blood ports share discovery in `source/blood/common/common.cpp`. Each has its own Windows and GTK launcher and Windows resources. Keep the NotBlood startup dialogs aligned with upstream NotBlood.
 - Rednukem shares code across games. Check the game and expansion conditions before changing weapons, vehicles, episode handling, demos or music. Test at least one unaffected game through the same code path.
 - Standalone EDuke32, VoidSW, KenBuild, their editors and Steamworks integration were removed. Steam installation discovery still works through local files. Duke support lives in Rednukem.
 
@@ -25,16 +27,17 @@ These notes cover changes since the upstream base `af094bfa6`. Use `git log --on
 
 - An empty Windows `InstallLocation` can coexist with a valid Steam installation. Search Steam libraries and app manifests, including secondary libraries. Check original Redneck Rampage's nested `Redneck` directory independently of Rides Again. Cover Blood Fresh Supply and Refreshed Supply, DOS PowerSlave and the different Duke releases.
 - Linux discovery covers native, Flatpak and Snap Steam installations and GOG desktop entries. Preserve mixed-case DOS asset lookup, Windows-style map paths and custom profile locations.
-- The three published Windows launchers show filenames without folder paths. Same-named files in different folders remain independently selectable.
-- NBlood, Rednukem and PCExhumed honor `-nosetup` with no existing configuration. Rednukem’s `-nodemo` suppresses automatic playback, including demos that reference missing maps. Explicitly requested demos must still run.
+- NBlood, Rednukem and PCExhumed display filenames without folder paths in their Windows launchers. Keep same-named files independently selectable. NotBlood retains its original INI paths, mod directory selection and Quick Start checkbox.
+- NBlood, NotBlood, Rednukem and PCExhumed honor `-nosetup` with no existing configuration. Rednukem’s `-nodemo` suppresses automatic playback, including demos that reference missing maps. Explicitly requested demos must still run.
 - Test from a different working directory with spaces, non-ASCII characters and long filenames. Cover absolute archives, maps, Duke64 ROMs, mod folders, custom configuration names and relative paths after directory changes. Avoid fixed-size path truncation.
-- PCExhumed loads loose campaign data and archives via `-game_dir`. NBlood finds resources beside external campaigns and reads external CDU files. Rednukem handles add-on artwork without freeing invalid memory.
+- PCExhumed loads loose campaign data and archives via `-game_dir`. Both Blood ports find resources beside external campaigns and read external CDU files. Rednukem handles add-on artwork without freeing invalid memory.
 
 ### Saves, menus and controls
 
-- All three published ports support isolated `-savedir` folders. Create missing directories and report unusable paths. Use disposable profiles for tests.
-- In NBlood and Rednukem, manually save, quicksave twice, then reload the manual slot. Quicksaves belong in their own top slot. Manual saves and autosaves must survive.
-- NBlood previews show the saved gameplay frame and correct name even with gaps in the list. Older saves without previews remain loadable. Test both cancellation and confirmation of Delete in NBlood and PCExhumed.
+- All four published ports support isolated `-savedir` folders. Create missing directories and report unusable paths. Use disposable profiles for tests.
+- Keep `nblood.pk3` and `notblood.pk3` independent. Check both extraction orders, the sibling archive in a mod directory, and separate configs, bindings and logs. Keep the NBlood save location unchanged. NotBlood uses `notblood-saves`, with a subdirectory for each non-default campaign. Only use a dedicated `-savedir` to test known legacy NotBlood saves. Never move saves based on the filename alone.
+- In NBlood, NotBlood and Rednukem, manually save, quicksave twice, then reload the manual slot. Quicksaves belong in their own top slot. Manual saves and autosaves must survive. In both Blood ports, F9 loads only the quicksave and opens Load Game when it is missing. NotBlood separately offers to restore the latest save on death.
+- NBlood previews show the saved gameplay frame and correct name even with gaps in the list. Older saves without previews remain loadable. Test both cancellation and confirmation of Delete in NBlood, NotBlood and PCExhumed. Check NotBlood's ten manual slots, quicksave, level-start and key autosaves, previews and foreign-save protection.
 - PCExhumed has Options on title and pause screens, with game lettering and frames, video Apply and rollback, display, sound, keyboard, mouse and controller settings.
 
 ### Game-specific regressions
@@ -65,27 +68,27 @@ Use [GNUmakefile](GNUmakefile), [Common.mak](Common.mak) and the [CI matrix](.gi
 
 ```sh
 # Windows release settings
-make -j2 blood rr exhumed SDLCONFIG= LTO=0
+make -j2 blood notblood rr exhumed SDLCONFIG= LTO=0
 make -j2 witchaven tekwar SDLCONFIG= LTO=0
 ```
 
 ```sh
 # Ubuntu with GCC and SDL2
 sudo apt-get install build-essential libflac-dev libvpx-dev libgtk2.0-dev libsdl2-dev
-make -j2 blood rr exhumed
+make -j2 blood notblood rr exhumed
 make -j2 witchaven tekwar
 ```
 
-Build just the affected target during iteration. Rebuild all five after shared changes. Use separate build trees when comparing compiler flags.
+Build just the affected target during iteration, for example `make notblood SDLCONFIG= LTO=0` on Windows or `make notblood` on Linux. Rebuild all six after shared changes. Use separate build trees when comparing compiler flags.
 
-The Build workflow runs exactly two jobs. Both compile all five ports.
+The Build workflow runs exactly two jobs. Both compile all six ports.
 
 | Job | Purpose |
 | --- | --- |
-| Windows MSYS2 x86_64 GCC | Build with `SDLCONFIG= LTO=0` and upload NBlood, Rednukem and PCExhumed as `win64` on master. |
+| Windows MSYS2 x86_64 GCC | Build with `SDLCONFIG= LTO=0` and upload NBlood, NotBlood, Rednukem and PCExhumed as `win64` on master. |
 | Linux GCC | Verify compilation with SDL2. |
 
-The separate Publish workflow uses the Windows artifact after a successful master build. Run gameplay tests separately. CI does not verify demo synchronization or runtime support for the experimental ports.
+The separate Publish workflow uses the Windows artifact after a successful master build. It creates three 7z packages and a separate `notblood_win64_YYYYMMDD-rNNNN.zip` with the seven required files. Test a clean extraction with no development tools on PATH. Run gameplay tests separately. CI does not verify demo synchronization or runtime support for the experimental ports.
 
 Run game instances in the background without changing desktop focus. Isolate configs, saves, logs and game data from the user's live installation. Check launchers, saves, audio and menus separately from simulation tests.
 
