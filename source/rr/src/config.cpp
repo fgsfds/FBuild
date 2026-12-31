@@ -715,10 +715,11 @@ int32_t CONFIG_ReadSetup(void)
     SCRIPT_GetNumber(ud.config.scripthandle, "Setup", "ConfigVersion", &ud.configversion);
     SCRIPT_GetNumber(ud.config.scripthandle, "Setup", "ForceSetup", &ud.setup.forcesetup);
     SCRIPT_GetNumber(ud.config.scripthandle, "Setup", "NoAutoLoad", &ud.setup.noautoload);
-    SCRIPT_GetNumber(ud.config.scripthandle, "Setup", "CacheSize", &dummy);
+    int32_t cachesize = 0;
+    SCRIPT_GetNumber(ud.config.scripthandle, "Setup", "CacheSize", &cachesize);
 
-    if (dummy > MAXCACHE1DSIZE)
-        MAXCACHE1DSIZE = dummy;
+    if (cachesize > MAXCACHE1DSIZE)
+        MAXCACHE1DSIZE = cachesize;
 
     if (g_noSetup == 0 && !buildvfs_has_moddir())
     {

@@ -564,7 +564,7 @@ int CONFIG_ReadSetup()
     SCRIPT_GetNumber(scripthandle, "Setup", "ForceSetup", &gSetup.forcesetup);
     SCRIPT_GetNumber(scripthandle, "Setup", "NoAutoLoad", &gSetup.noautoload);
 
-    int32_t cachesize;
+    int32_t cachesize = 0;
     SCRIPT_GetNumber(scripthandle, "Setup", "CacheSize", &cachesize);
 
     if (cachesize > MAXCACHE1DSIZE)

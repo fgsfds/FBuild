@@ -964,7 +964,7 @@ int CONFIG_ReadSetup(void)
     SCRIPT_GetString(scripthandle, "Setup", "LastINI", &gSetup.lastini[0]);
     gSetup.lastini[BMAX_PATH-1] = '\0';
 
-    int32_t cachesize;
+    int32_t cachesize = 0;
     SCRIPT_GetNumber(scripthandle, "Setup", "CacheSize", &cachesize);
 
     if (cachesize > MAXCACHE1DSIZE)
