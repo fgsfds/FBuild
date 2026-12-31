@@ -1420,6 +1420,8 @@ SWITCH switches[] = {
     { "server", 30, 1 },
     { "connect", 31, 1 },
     { "noautoload", 32, 0 },
+    { "listgames", 74, 0 },
+    { "diagnostics", 75, 0 },
     { "safe", 73, 0 },
     { "portable", 33, 0 },
     { "cachesize", 34, 1 },
@@ -1624,6 +1626,13 @@ void ParseOptions(void)
         case 32:
             LOG_F(INFO, "Autoload disabled");
             bNoAutoLoad = true;
+            break;
+        case 75:
+            g_appProfile.diagnostics = true;
+            g_appProfile.listGames = true;
+            break;
+        case 74:
+            g_appProfile.listGames = true;
             break;
         case 73:
             g_appProfile.safe = true;
@@ -1942,6 +1951,16 @@ int app_main(int argc, char const * const * argv)
     }
 
     ScanINIFiles();
+    if (g_appProfile.listGames)
+    {
+        g_appProfile.printDiscovery(gSetup.bpp);
+        for (auto *entry = pINIChain; entry; entry = entry->pNext)
+            g_appProfile.printGame(entry->pDescription ? entry->pDescription->pzName : "Campaign",
+                                   entry->zName, entry == pINISelected);
+        fflush(stdout);
+        engineUnInit();
+        Bexit(0);
+    }
 
 #ifdef STARTUP_SETUP_WINDOW
     if (gCommandSetup || (!gNoSetup && (readSetup < 0 || configversion != BYTEVERSION || gSetup.forcesetup)))

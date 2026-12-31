@@ -543,6 +543,8 @@ static constexpr LaunchOption commonOptions[] = {
     { "playback", "<file>", "Play a demo" },
     { "record", "<file>", "Record a DOS demo or an enhanced .edm" },
     { "profile", "<dir>", "Use a custom profile root" },
+    { "listgames", "", "List discovered games and campaigns, then exit" },
+    { "diagnostics", "", "Show profile paths, display, audio and game discovery, then exit" },
     { "safe", "", "Use defaults without loading scripts or saving settings" },
     { "portable", "", "Use the executable directory for the profile" },
     { "cfg", "<file>", "Use a custom configuration file" },
@@ -806,11 +808,64 @@ bool AppProfile::init(const char *port, const char *dosExt, char (&config)[BMAX_
     else
     {
         LOG_F(INFO, "Configuration: %s", config);
+        if (listGames) return true;
         writable = reserveSettings(settings);
         if (!writable)
             LOG_F(WARNING, "Settings are busy or read-only. Changes will not be saved: %s", settings);
     }
     return true;
+}
+
+#ifdef _WIN32
+#include <mmsystem.h>
+#elif defined RENDERTYPESDL
+#include "renderlayer.h"
+#endif
+
+void AppProfile::printDiscovery(int depth) const
+{
+    if (diagnostics)
+    {
+        printf("Profile: %s\nSettings: %s\nLog: %s\nSave root: %s\nDemos: %s\nScreenshots: %s\n",
+               root, settings, log, saves[0] ? saves : g_saveDir, demos, screenshot_dir);
+        printf("Configured renderer: %s (%d bpp)\n", depth > 8 ? "OpenGL" : "Classic", depth);
+        unsigned devices = 0;
+#ifdef _WIN32
+        for (UINT i = 0; i < waveOutGetNumDevs(); ++i)
+        {
+            WAVEOUTCAPSA caps = {};
+            if (waveOutGetDevCapsA(i, &caps, sizeof(caps)) == MMSYSERR_NOERROR)
+            {
+                printf("Audio output: %s\n", caps.szPname);
+                ++devices;
+            }
+        }
+#elif defined RENDERTYPESDL
+        if (SDL_InitSubSystem(SDL_INIT_AUDIO) == 0)
+        {
+            int const count = SDL_GetNumAudioDevices(0);
+            for (int i = 0; i < count; ++i)
+                if (auto name = SDL_GetAudioDeviceName(i, 0))
+                {
+                    printf("Audio output: %s\n", name);
+                    ++devices;
+                }
+            SDL_QuitSubSystem(SDL_INIT_AUDIO);
+        }
+#endif
+        if (!devices) puts("Audio output: no devices reported");
+    }
+    puts("Discovered games (* selected):");
+}
+
+void AppProfile::printGame(const char *title, const char *filename, bool selected) const
+{
+    char *path = nullptr;
+    bool const resolved = findfrompath(filename, &path) == 0;
+    if (resolved || diagnostics)
+        printf("%c %s\t%s%s\n", selected ? '*' : ' ', title, resolved ? path : filename,
+               resolved ? "" : " (unresolved)");
+    Xfree(path);
 }
 
 bool AppProfile::campaign(const char *game, const char *custom) const

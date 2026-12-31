@@ -25,6 +25,10 @@ struct AppProfile
     const char *shotDirArg = nullptr;
     const char *record = nullptr;
     const char *playback = nullptr;
+    bool listGames = false;
+    bool diagnostics = false;
+    void printDiscovery(int depth) const;
+    void printGame(const char *title, const char *filename, bool selected) const;
     bool safe = false;
     bool writable = false;
     bool portable = false;

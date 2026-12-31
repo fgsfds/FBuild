@@ -68,6 +68,18 @@ def check(binary_dir, data, work, port, mode):
     for path in legacy:
         path.write_bytes(b"quit\n")
     logfile = logs / (port + ".log")
+    if mode in ("listgames", "diagnostics"):
+        before = [p.read_bytes() for p in (config, *scripts)]
+        live.launch(work, args + ["-" + mode], live.environment(), timeout=12)
+        report = (work / "stdout.txt").read_text(errors="replace").lower()
+        if "discovered games (* selected):" not in report or "\n* " not in report:
+            raise AssertionError(f"Missing selection: {report[-400:]}")
+        if mode == "diagnostics" and not all(field in report for field in
+                ("configured renderer:", "audio output:", "save root:", "screenshots:")):
+            raise AssertionError(f"Missing diagnostic fields: {report[-400:]}")
+        if before != [p.read_bytes() for p in (config, *scripts)]:
+            raise AssertionError("Reporting changed the configuration")
+        return
     if mode in ("safe", "locked"):
         protected = [config, *scripts]
         if mode == "safe":
@@ -135,7 +147,7 @@ def main():
         for game in sorted(set(GAMES.values())):
             ports.stage(game, scratch / game)
         for port, game in GAMES.items():
-            for mode in ("portable", "cwd", "profile", "custom", "busy", "invalid", "locked", "safe"):
+            for mode in ("portable", "cwd", "profile", "custom", "busy", "invalid", "locked", "safe", "listgames", "diagnostics"):
                 name = f"{port} {mode}"
                 try:
                     check(args.bin, scratch / game, scratch / name, port, mode)
