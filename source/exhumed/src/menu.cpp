@@ -55,15 +55,55 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 static char const kSaveFileName[] = "savgamea.sav";
 
+#define kMaxSaveSlots       5
+#define kMaxSaveSlotChars   25
+
+// PowerSlave stores all progress records in one unversioned file. Validate
+// the entire layout before trusting names or updating a single record.
+static bool ValidCampaignFile(FILE *fp)
+{
+    char names[kMaxSaveSlots][kMaxSaveSlotChars];
+    if (fread(names, sizeof(names), 1, fp) != 1)
+        return false;
+    for (auto &name : names)
+    {
+        GameStat stats;
+        if (!memchr(name, 0, sizeof(name)) || fread(&stats, sizeof(stats), 1, fp) != 1 ||
+            (name[0] && (!stats.nMap || stats.nMap > 25)))
+            return false;
+    }
+    int const marker = fgetc(fp);
+    return (marker == EOF || (marker == 0x0f && fgetc(fp) == EOF)) && !ferror(fp) && fseek(fp, 0, SEEK_SET) == 0;
+}
+
 static FILE *OpenSaveFile(char const *mode)
 {
-    if (!g_saveDir[0])
-        return fopen(kSaveFileName, mode);
     char path[BMAX_PATH];
-    return G_SavePath(path, kSaveFileName) < 0 ? nullptr : fopen(path, mode);
+    if (G_SavePath(path, kSaveFileName) < 0)
+    {
+        errno = EINVAL;
+        return nullptr;
+    }
+    if (mode[0] == 'w')
+    {
+        int const fd = Bopen(path, BO_CREAT | BO_WRONLY | BO_BINARY | O_EXCL, BS_IREAD | BS_IWRITE);
+        if (fd < 0)
+            return nullptr;
+        FILE *created = fdopen(fd, "wb");
+        if (!created)
+            Bclose(fd);
+        return created;
+    }
+    FILE *fp = fopen(path, mode);
+    if (fp && mode[0] == 'r' && !ValidCampaignFile(fp))
+    {
+        fclose(fp);
+        LOG_F(ERROR, "Incompatible campaign file: %s", path);
+        errno = EINVAL;
+        return nullptr;
+    }
+    return fp;
 }
-#define kMaxSaveSlots		5
-#define kMaxSaveSlotChars	25
 
 GameStat GameStats;
 
@@ -967,23 +1007,25 @@ int menu_NewGameMenu()
     int arg_3E = tilesiz[kMenuBlankTitleTile].x - 10;
 
     FILE *fp = OpenSaveFile("rb");
+    if (!fp && errno != ENOENT)
+    {
+        Query(2, 4, "Incompatible campaign file", "Press Enter", 13, 13, 27, 27);
+        return -1;
+    }
     if (fp == NULL)
     {
         memset(nameList,   0, nameListSize);
         memset(&GameStats, 0, sizeof(GameStat));
 
-        fp = OpenSaveFile("wb+");
-        if (fp != NULL)
-        {
-            // write new blank save file
-            fwrite(nameList, nameListSize, 1, fp);
-            for (int i = 0; i < kMaxSaveSlots; i++) {
-                fwrite(&GameStats, sizeof(GameStats), 1, fp);
-            }
-
-            fwrite(&endMark, sizeof(endMark), 1, fp);
-            fclose(fp);
-        }
+        fp = OpenSaveFile("wb");
+        if (!fp)
+            return -1;
+        bool ok = fwrite(nameList, nameListSize, 1, fp) == 1;
+        for (int i = 0; ok && i < kMaxSaveSlots; ++i)
+            ok = fwrite(&GameStats, sizeof(GameStats), 1, fp) == 1;
+        ok = ok && fwrite(&endMark, sizeof(endMark), 1, fp) == 1;
+        if (fclose(fp) || !ok)
+            return -1;
     }
     else
     {
@@ -1019,7 +1061,7 @@ int menu_NewGameMenu()
                 int8_t shade = ((Sin((int)totalclock << 4) >> 9) * (i == nSlot)) + ((i != nSlot) * 31);
 
                 overwritesprite(55, arg_4A, kMenuBlankTitleTile, shade, 2, kPalNormal);
-                myprintext(63, arg_4E, confirmDelete && i == nSlot ? "DELETE SAVE? Y/N" : nameList[i], 0);
+                myprintext(63, arg_4E, confirmDelete && i == nSlot ? "DELETE SAVE? Y/N" : nameList[i][0] ? nameList[i] : "<EMPTY>", 0);
 
                 arg_4E += 22;
                 arg_4A += 22;
@@ -1256,6 +1298,11 @@ int menu_LoadGameMenu()
     bool confirmDelete = false;
 
     FILE *fp = OpenSaveFile("rb");
+    if (!fp && errno != ENOENT)
+    {
+        Query(2, 4, "Incompatible campaign file", "Press Enter", 13, 13, 27, 27);
+        return -1;
+    }
     if (fp == NULL)
     {
         memset(nameList, 0, sizeof(nameList));
@@ -1283,7 +1330,7 @@ int menu_LoadGameMenu()
             int8_t shade = ((Sin((int)totalclock << 4) >> 9)* (i == nSlot)) + ((i != nSlot) * 31);
             overwritesprite(55, spriteY, kMenuBlankTitleTile, shade, 2, kPalNormal);
 
-            myprintext(63, textY, confirmDelete && i == nSlot ? "DELETE SAVE? Y/N" : nameList[i], 0);
+            myprintext(63, textY, confirmDelete && i == nSlot ? "DELETE SAVE? Y/N" : nameList[i][0] ? nameList[i] : "<EMPTY>", 0);
             textY += 22;
             spriteY += 22;
         }
@@ -1424,6 +1471,13 @@ short menu_GameLoad(int nSlot)
 {
     memset(&GameStats, 0, sizeof(GameStats));
 
+    FILE *check = OpenSaveFile("rb");
+    if (!check || unsigned(nSlot) >= kMaxSaveSlots)
+    {
+        if (check) fclose(check);
+        return 0;
+    }
+    fclose(check);
     buildvfs_kfd hFile = G_OpenSave(kSaveFileName);
     if (hFile < 0) {
         return 0;
@@ -1501,7 +1555,7 @@ void menu_GameSave2(FILE *fp)
 
 void menu_GameSave(int nSaveSlot)
 {
-    if (nSaveSlot < 0) {
+    if (unsigned(nSaveSlot) >= kMaxSaveSlots) {
         return;
     }
 

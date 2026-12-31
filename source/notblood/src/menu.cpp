@@ -4705,7 +4705,7 @@ static bool SaveSlot(int slot, const char *name)
         return false;
 
     // An explicit directory can contain foreign or unreadable files.
-    if (buildvfs_exists(path) && !gSaveGameOptions[slot].zLevelName[0])
+    if (InspectSave(slot) == SaveState::Incompatible)
     {
         viewSetMessage("Incompatible save. Choose a different slot or -savedir.");
         return false;
@@ -4784,6 +4784,8 @@ void AutosaveGame(bool bLevelStartSave)
 
 static bool LoadSlot(int slot)
 {
+    if (InspectSave(slot) != SaveState::Compatible)
+        return false;
     char path[BMAX_PATH];
     if (gGameOptions.nGameType != kGameTypeSinglePlayer || !GetSavePath(path, slot) ||
         !gSaveGameOptions[slot].zLevelName[0] || !buildvfs_exists(path))

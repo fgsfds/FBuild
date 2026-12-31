@@ -218,3 +218,52 @@ void ConfirmDeleteSave(int slot)
     name.m_pzText = strRestoreGameStrings[slot];
     gGameMenuMgr.Push(&menu, -1);
 }
+
+class OverwritePrompt : public CGameMenuItemText
+{
+public:
+    CGameMenuItemZEditBitmap *target = nullptr;
+    bool confirmed = false;
+
+    OverwritePrompt() : CGameMenuItemText("Y: Overwrite     N: Cancel", 0, 160, 115, 1) { bEnable = 1; }
+
+    bool Event(CGameMenuEvent &event) override
+    {
+        if (event.at0 == kMenuEventKey && event.at2 == sc_Y)
+        {
+            gGameMenuMgr.Pop();
+            CGameMenuEvent enter = { kMenuEventEnter, 0 };
+            confirmed = true;
+            target->Event(enter);
+            confirmed = false;
+            return false;
+        }
+        return event.at0 == kMenuEventEscape || (event.at0 == kMenuEventKey && event.at2 == sc_N);
+    }
+};
+
+bool BeginSaveEdit(CGameMenuItemZEditBitmap *item, int slot)
+{
+    static CGameMenu menu;
+    static OverwritePrompt prompt;
+    static CGameMenuItemTitle title("Overwrite Save?", 1, 160, 55, 2038);
+    static CGameMenuItemText name(nullptr, 0, 160, 95, 1);
+    auto const state = InspectSave(slot);
+    if (state == SaveState::Incompatible)
+    {
+        viewSetMessage("Incompatible save. Choose another slot.");
+        return false;
+    }
+    if (state == SaveState::Empty || (prompt.confirmed && prompt.target == item))
+        return true;
+    if (!menu.m_nItems)
+    {
+        menu.Add(&title, false);
+        menu.Add(&name, false);
+        menu.Add(&prompt, true);
+    }
+    name.m_pzText = strRestoreGameStrings[slot];
+    prompt.target = item;
+    gGameMenuMgr.Push(&menu, -1);
+    return false;
+}

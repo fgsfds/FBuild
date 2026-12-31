@@ -587,39 +587,47 @@ bool GetSavePath(char (&path)[BMAX_PATH], int slot)
     return G_SavePath(path, name) >= 0;
 }
 
+// Recheck the on-disk header before loading or replacing a slot. A failed
+// read is not an empty slot, even for automatic saves and quicksaves.
+SaveState InspectSave(int slot, bool populate)
+{
+    char path[BMAX_PATH];
+    if (!GetSavePath(path, slot))
+        return SaveState::Incompatible;
+    auto const file = kopen4loadlocal(path);
+    if (file == buildvfs_kfd_invalid)
+        return buildvfs_exists(path) ? SaveState::Incompatible : SaveState::Empty;
+
+    int id;
+    short version, skill;
+    uint32_t crc;
+    GAMEOPTIONS options;
+    bool const valid = (kread(file, &id, sizeof(id)) == sizeof(id) && id == 0x5653424e &&
+        kread(file, &version, sizeof(version)) == sizeof(version) && version == BYTEVERSION &&
+        kread(file, &crc, sizeof(crc)) == sizeof(crc) && crc == Bcrc32(pINISelected->zName, BMAX_PATH, 0) &&
+        kread(file, &skill, sizeof(skill)) == sizeof(skill) &&
+        kread(file, &options, sizeof(options)) == sizeof(options) && options.nSaveGameSlot == slot) && options.zLevelName[0];
+    if (valid && populate)
+    {
+        options.szUserGameName[sizeof(options.szUserGameName)-1] = 0;
+        options.zLevelName[sizeof(options.zLevelName)-1] = 0;
+        gSaveGameOptions[slot] = options;
+        LoadUpdateSaveGame(slot, skill);
+        ReadSavePreview(file, slot);
+    }
+    kclose(file);
+    return valid ? SaveState::Compatible : SaveState::Incompatible;
+}
+
 void LoadSavedInfo(void)
 {
     if (!g_appProfile.campaign("blood", Bstrcasecmp(pINISelected->zName, "BLOOD.INI") ? pINISelected->zName : nullptr))
         ThrowError("Cannot open the campaign save directory. Specify a writable -savedir.");
-    uint32_t const iniCRC = Bcrc32(pINISelected->zName, BMAX_PATH, 0);
-    // Read only this profile's known slot names. Never search the game
-    // directory or a PK3 for a missing slot and never trust a stored index.
-    for (int slot = 0; slot < kMaxLoadSaveSlot; ++slot)
+    for (int slot = 0; slot < kSaveSlotCount; ++slot)
     {
-        char path[BMAX_PATH];
-        if (!GetSavePath(path, slot))
-            continue;
-        auto const file = kopen4loadlocal(path);
-        if (file == buildvfs_kfd_invalid)
-            continue;
-
-        int id;
-        short version, skill;
-        uint32_t crc;
-        GAMEOPTIONS options;
-        if (kread(file, &id, sizeof(id)) == sizeof(id) && id == 0x5653424e &&
-            kread(file, &version, sizeof(version)) == sizeof(version) && version == BYTEVERSION &&
-            kread(file, &crc, sizeof(crc)) == sizeof(crc) && crc == iniCRC &&
-            kread(file, &skill, sizeof(skill)) == sizeof(skill) &&
-            kread(file, &options, sizeof(options)) == sizeof(options) && options.nSaveGameSlot == slot)
-        {
-            options.szUserGameName[sizeof(options.szUserGameName)-1] = 0;
-            options.zLevelName[sizeof(options.zLevelName)-1] = 0;
-            gSaveGameOptions[slot] = options;
-            LoadUpdateSaveGame(slot, skill);
-            ReadSavePreview(file, slot);
-        }
-        kclose(file);
+        gSaveGameOptions[slot] = {};
+        if (InspectSave(slot, true) == SaveState::Incompatible)
+            Bstrcpy(strRestoreGameStrings[slot], "<Incompatible>");
     }
 }
 
