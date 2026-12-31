@@ -37,6 +37,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "globals.h"
 #include "levels.h"
 #include "loadsave.h"
+#include "menu.h"
 #include "map2d.h"
 #include "network.h"
 #include "player.h"
@@ -3218,11 +3219,7 @@ int playerDamageSprite(int nSource, PLAYER *pPlayer, DAMAGE_TYPE nDamageType, in
             viewSetMessage("game over. press \"use\" or \"enter\" to quit");
         else if (gRestoreLastSave && (gGameOptions.nGameType == kGameTypeSinglePlayer) && (numplayers == 1) && (pPlayer->pXSprite->health <= 0) && !gDemo.bPlaying && !gDemo.bRecording) // if died in single-player and not playing demo
         {
-            extern short gQuickLoadSlot; // from menu.h
-            char bAutosavedInSession = gAutosaveInCurLevel;
-            if (!bAutosavedInSession) // if player has not triggered autosave in current level, check if last manual save/load was in current level
-                bAutosavedInSession = LoadSavedInCurrentSession(gQuickLoadSlot) || LoadSavedInCurrentSession(kLoadSaveSlotQuick);
-            if (bAutosavedInSession)
+            if (CanRestoreLastSave())
                 viewSetMessage("press \"use\" to load last save or press \"enter\" to restart level"); // string borrowed from bloodgdx (thank you M210)
             else
                 viewSetMessage("press \"use\" or \"enter\" to restart level");

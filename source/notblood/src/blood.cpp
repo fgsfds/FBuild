@@ -975,21 +975,10 @@ void StartLevel(GAMEOPTIONS *pOpt)
 
 void DoQuickLoad(const bool bIgnoreMenu)
 {
-    if (!gGameMenuMgr.m_bActive || bIgnoreMenu)
-    {
-        if (gQuickLoadSlot != kLoadSaveNull)
-        {
-            QuickLoadGame();
-            return;
-        }
-        if (gLockManualSaving && gAutosaveInCurLevel) // if quicksave slot is not set, and manual saving is locked, load autosave
-        {
-            gQuickLoadSlot = kLoadSaveSlotSpawn;
-            QuickLoadGame();
-            return;
-        }
-        gGameMenuMgr.Push(&menuLoadGame,-1);
-    }
+    if (gGameMenuMgr.m_bActive && !bIgnoreMenu)
+        return;
+    if (!QuickLoadGame() && gGameMenuMgr.pActiveMenu != &menuLoadGame)
+        gGameMenuMgr.Push(&menuLoadGame, -1);
 }
 
 static void DoQuickSave(void)
@@ -1004,32 +993,6 @@ static void DoQuickSave(void)
         }
         QuickSaveGame();
     }
-}
-
-static int DoRestoreSave(void)
-{
-    if (gGameOptions.nGameType != kGameTypeSinglePlayer || numplayers > 1) // in multiplayer game, do not save
-        return 0;
-    if (gGameOptions.bPermaDeath)
-        return 0;
-    if (LoadSavedInCurrentSession(gQuickLoadSlot)) // if quickload is set to save from current session, load save
-    {
-        QuickLoadGame();
-        return 1;
-    }
-    else if (LoadSavedInCurrentSession(kLoadSaveSlotQuick)) // if quicksaved has saved in session, load save
-    {
-        gQuickLoadSlot = kLoadSaveSlotQuick;
-        QuickLoadGame();
-        return 1;
-    }
-    else if (gAutosaveInCurLevel) // if autosaved in session, load autosave
-    {
-        gQuickLoadSlot = kLoadSaveSlotSpawn;
-        QuickLoadGame();
-        return 1;
-    }
-    return 0;
 }
 
 void LocalKeys(void)
@@ -1316,7 +1279,7 @@ void ProcessFrame(void)
             }
             if (!gDemo.bPlaying && gPlayer[i].input.keyFlags.action && bSinglePlayer)
             {
-                if (DoRestoreSave()) // attempt to load last save, if fail then restart current level
+                if (RestoreLastSave()) // attempt to load last save, if fail then restart current level
                     return;
             }
             levelRestart(); // pitchfork restart
