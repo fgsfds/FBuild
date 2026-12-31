@@ -580,7 +580,7 @@ SaveState InspectSave(int slot, bool populate)
     else if (kread(file, &version, sizeof(version)) != sizeof(version) || version != BYTEVERSION)
         info.problem = "Incompatible save version";
     else if (kread(file, &crc, sizeof(crc)) != sizeof(crc) || crc != Bcrc32(pINISelected->zName, BMAX_PATH, 0))
-        info.problem = "Different campaign or invalid CRC";
+        info.problem = "Different campaign or damaged save";
     else if (kread(file, &options, sizeof(options)) != sizeof(options) || !options.zLevelName[0])
         info.problem = "Incomplete save data";
     else if (options.nSaveGameSlot != slot)
@@ -606,7 +606,7 @@ void LoadSavedInfo(void)
     for (int slot = 0; slot < kSaveSlotCount; ++slot)
     {
         gSaveGameOptions[slot] = {};
-        strRestoreGameStrings[slot][0] = 0;
+        Bstrcpy(strRestoreGameStrings[slot], slot == kQuickSaveSlot ? "Quicksave: -" : "<Empty>");
         if (InspectSave(slot, true) == SaveState::Incompatible)
             Bstrcpy(strRestoreGameStrings[slot], "<Incompatible>");
     }
