@@ -30,7 +30,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include <cstring>
 #include "baselayer.h"
 #include "typedefs.h"
-#include "keyboard.h"
 #include "fx_man.h"
 #include "config.h"
 #include "sound.h"
@@ -291,10 +290,6 @@ void PlayMovie(const char* fileName)
     bankptr = 0;
     banktail = 0;
 
-    // clear keys
-    KB_FlushKeyboardQueue();
-    KB_ClearKeysDown();
-
     if (bDoFade) {
         StartFadeIn();
     }
@@ -311,7 +306,7 @@ void PlayMovie(const char* fileName)
         // start audio playback
         hFx = FX_StartDemandFeedPlayback(ServeSample, 8, 1, kSampleRate, 0, MusicVolume, MusicVolume, MusicVolume, FX_MUSIC_PRIORITY, fix16_one, -1, nullptr);
 
-        while (!KB_KeyWaiting())
+        while (!IntroSkipRequested())
         {
             HandleAsync();
 
@@ -365,10 +360,6 @@ void PlayMovie(const char* fileName)
         FX_StopSound(hFx);
     }
 
-    if (KB_KeyWaiting()) {
-        KB_GetCh();
-    }
-
     mutex_destroy(&mutex);
 
     if (pMovieFile)
@@ -378,7 +369,7 @@ void PlayMovie(const char* fileName)
     // need to do OpenGL fade out here
     f = 0;
 
-    while (f <= 255)
+    while (videoGetRenderMode() > REND_CLASSIC && f <= 255 && !IntroSkipRequested())
     {
         HandleAsync();
 

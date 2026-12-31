@@ -44,6 +44,8 @@
 
 
 #include "playmve.h"
+#include "intro_input.h"
+#include "input.h"
 #include "filestream.h"
 #include "control.h"
 #include "joystick.h"
@@ -262,10 +264,12 @@ InterplayDecoder::~InterplayDecoder()
 
 bool playmve(const char* filename)
 {
+    IntroInput intro;
     InterplayDecoder *id = new InterplayDecoder;
     id->Open(filename);
 
     delete id;
+    I_ClearAllInput();
 
     return true;
 }
@@ -378,9 +382,7 @@ bool InterplayDecoder::Run()
         {
             handleevents();
 
-            if (KB_KeyWaiting() || BUTTON(gamefunc_Fire)
-                || (JOYSTICK_GetControllerButtons() & (1 << CONTROLLER_BUTTON_A))
-                || (JOYSTICK_GetControllerButtons() & (1 << CONTROLLER_BUTTON_START)))
+            if (IntroInput::requested())
             {
                 renderSetAspect(viewingrange, oyxaspect);
                 Close();

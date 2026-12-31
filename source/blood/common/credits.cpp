@@ -20,6 +20,7 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 //-------------------------------------------------------------------------
+#include "intro_input.h"
 #include "credits.h"
 #include "build.h"
 #include "compat.h"
@@ -38,6 +39,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 inline char keyJoyGetScan(void)
 {
+    if (IntroInput::active())
+        return IntroInput::requested();
     char ch = keyGetScan();
     if (CONTROL_JoystickEnabled && !ch)
     {
@@ -98,10 +101,7 @@ char DoUnFade(int nTicks)
 
 void credLogosDos(void)
 {
-    char bShift = keystatus[sc_LeftShift] | keystatus[sc_RightShift];
-    if (bShift)
-        return;
-
+    IntroInput intro;
     videoClearScreen(0);
     DoUnFade(1);
 
@@ -120,6 +120,7 @@ void credLogosDos(void)
     if (videoGetRenderMode() == REND_CLASSIC)
         credReset();
 
+    intro.finish();
     if (!credPlaySmk("GTI.SMK", "gti.wav", 301) && !credPlaySmk("movie/GTI.SMK", "movie/gti.wav", 301))
     {
         rotatesprite(160<<16, 100<<16, 65536, 0, 2052, 0, 0, 0x0a, 0, 0, xdim-1, ydim-1);
@@ -133,6 +134,7 @@ void credLogosDos(void)
     }
 
     credReset();
+    intro.finish();
 
     videoClearScreen(gMenuColor);
     rotatesprite(160<<16, 100<<16, 65536, 0, gMenuPicnum, 0, 0, 0xa, 0, 0, xdim-1, ydim-1);
@@ -141,6 +143,7 @@ void credLogosDos(void)
     sndPlaySpecialMusicOrNothing(MUS_INTRO);
     Wait(360);
     sndFadeSong(4000);
+    ctrlClearAllInput();
 }
 
 void credReset(void)
@@ -292,7 +295,7 @@ char credPlaySmk(const char *_pzSMK, const char *_pzWAV, int nWav)
         if (scale((int)(totalclock-nStartTime), nFrameRate, kTicRate) < nFrame)
             continue;
 
-        if (KB_KeyPressed(sc_Escape) || (nFrame > nFrameRate && ctrlCheckAllInput()))
+        if (IntroInput::active() ? IntroInput::requested() : (KB_KeyPressed(sc_Escape) || (nFrame > nFrameRate && ctrlCheckAllInput())))
             break;
 
         videoClearScreen(0);

@@ -62,7 +62,7 @@ NBlood also recognizes its earlier enhanced recordings by their header.
 
 - **Game detection.** FBuild searches all Steam libraries, even when Windows has no installation path on record. It recognizes more editions of Duke Nukem 3D, both Redneck Rampage games, both Witchaven games, and the DOS files bundled with Blood: Fresh Supply, Blood: Refreshed Supply and PowerSlave.
 - **Windows launchers.** NBlood, Rednukem and PCExhumed show filenames without folder paths. Same-named files remain independently selectable. NotBlood keeps its original launcher with Quick Start.
-- **Startup options.** NBlood, NotBlood, Rednukem and PCExhumed honor `-nosetup` on the first run. Rednukem’s `-nodemo` option skips automatic demos that could crash on missing maps. You can still play a demo explicitly.
+- **Startup options.** NBlood, NotBlood, Rednukem and PCExhumed honor `-nosetup` on the first run. Rednukem respects `-nologo` in both Redneck games. Its new `-nodemo` option skips automatic demos that could crash on missing maps. You can still play a demo explicitly.
 
 ### Saves and profiles
 
@@ -86,6 +86,7 @@ NBlood also recognizes its earlier enhanced recordings by their header.
 ### PowerSlave and Exhumed
 
 - Open **Options** from the title or pause menu to change video, sound, keyboard, mouse and controller settings. Select **Apply Changes** to try a new video mode. The old mode returns if you do not confirm.
+- Each new key, mouse or controller press skips one startup sequence. You can skip either logo, the intro movie or the skull independently.
 
 ### Other gameplay fixes
 

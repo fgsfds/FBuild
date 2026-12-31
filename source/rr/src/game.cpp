@@ -8524,7 +8524,7 @@ int app_main(int argc, char const * const * argv)
     for (bssize_t i = MINIFONT + ('a'-'!'); minitext_lowercase && i < MINIFONT + ('z'-'!') + 1; ++i)
         minitext_lowercase &= (int)tileLoad(i);
 
-    if (RRRA)
+    if (RRRA && !g_noLogo)
         playmve("REDINT.MVE");
 
     //if (g_networkMode != NET_DEDICATED_SERVER)
