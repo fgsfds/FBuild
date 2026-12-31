@@ -22,6 +22,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 //-------------------------------------------------------------------------
 
 #include "app_profile.h"
+#include "atomic_file.h"
 #include "compat.h"
 #include "renderlayer.h"
 #include "_control.h"
@@ -806,7 +807,8 @@ void CONFIG_WriteSettings(void)
 {
     char const *const filename = g_appProfile.settings;
 
-    buildvfs_FILE fp = buildvfs_fopen_write(filename);
+    AtomicFile output(filename, true);
+    FILE *fp = output.get();
 
     if (fp)
     {
@@ -852,11 +854,11 @@ void CONFIG_WriteSettings(void)
 
         OSD_WriteCvars(fp);
 
-        buildvfs_fclose(fp);
-
-        OSD_Printf("Wrote %s\n", filename);
-
-        return;
+        if (output.commit())
+        {
+            OSD_Printf("Wrote %s\n", filename);
+            return;
+        }
     }
 
     OSD_Printf("Error writing %s: %s\n", filename, strerror(errno));
@@ -1015,7 +1017,6 @@ void CONFIG_WriteSetup(uint32_t flags)
     if ((flags & 2) == 0)
         SCRIPT_Free(scripthandle);
 
-    OSD_Printf("Wrote %s\n",setupfilename);
     CONFIG_WriteSettings();
     Bfflush(NULL);
 }

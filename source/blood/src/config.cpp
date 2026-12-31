@@ -22,6 +22,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 //-------------------------------------------------------------------------
 
 #include "app_profile.h"
+#include "atomic_file.h"
 #include "pathutil.h"
 #include "baselayer.h"
 #include "common_game.h"
@@ -748,7 +749,8 @@ void CONFIG_WriteSettings(void)
 {
     char const *const filename = g_appProfile.settings;
 
-    BFILE *fp = Bfopen(filename, "wt");
+    AtomicFile output(filename);
+    FILE *fp = output.get();
 
     if (fp)
     {
@@ -772,11 +774,11 @@ void CONFIG_WriteSettings(void)
 
         OSD_WriteCvars(fp);
 
-        Bfclose(fp);
-
-        OSD_Printf("Wrote %s\n", filename);
-
-        return;
+        if (output.commit())
+        {
+            OSD_Printf("Wrote %s\n", filename);
+            return;
+        }
     }
 
     OSD_Printf("Error writing %s: %s\n", filename, strerror(errno));
@@ -917,7 +919,6 @@ void CONFIG_WriteSetup(uint32_t flags)
     if ((flags & 2) == 0)
         SCRIPT_Free(scripthandle);
 
-    OSD_Printf("Wrote %s\n",SetupFilename);
     CONFIG_WriteSettings();
     Bfflush(NULL);
 }

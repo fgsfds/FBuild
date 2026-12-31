@@ -22,6 +22,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 //-------------------------------------------------------------------------
 #include <stdio.h>
 #include "app_profile.h"
+#include "atomic_file.h"
 #include "build.h"
 #include "compat.h"
 #include "savedir.h"
@@ -311,26 +312,17 @@ void LoadSave::LoadGame(char *pzFile)
 
 void LoadSave::SaveGame(char *pzFile)
 {
-    // Only replace the old slot once all game data and the preview are on disk.
-    char temporary[BMAX_PATH+4];
-    Bsnprintf(temporary, sizeof(temporary), "%s_tmp", pzFile);
-    hSFile = Bfopen(temporary, "wb");
+    AtomicFile output(pzFile, true);
+    hSFile = output.get();
     if (!hSFile)
         ThrowError("File error #%d creating save file.", errno);
     for (auto *rover = head.next; rover != &head; rover = rover->next)
         rover->Save();
 
     WriteSavePreview(hSFile, gGameOptions.nSaveGameSlot);
-    if (fclose(hSFile))
-        ThrowError("File error #%d closing save file.", errno);
     hSFile = nullptr;
-#ifdef _WIN32
-    if (!MoveFileExA(temporary, pzFile, MOVEFILE_REPLACE_EXISTING))
-        ThrowError("Windows error #%lu replacing save file.", GetLastError());
-#else
-    if (rename(temporary, pzFile))
+    if (!output.commit())
         ThrowError("File error #%d replacing save file.", errno);
-#endif
 }
 
 class MyLoadSave : public LoadSave

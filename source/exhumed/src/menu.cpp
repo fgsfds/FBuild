@@ -23,6 +23,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 #include "compat.h"
 #include "savedir.h"
+#include "atomic_file.h"
 #include "build.h"
 #include "exhumed.h"
 #include "typedefs.h"
@@ -76,7 +77,7 @@ static bool ValidCampaignFile(FILE *fp)
     return (marker == EOF || (marker == 0x0f && fgetc(fp) == EOF)) && !ferror(fp) && fseek(fp, 0, SEEK_SET) == 0;
 }
 
-static FILE *OpenSaveFile(char const *mode)
+static FILE *OpenSaveFile()
 {
     char path[BMAX_PATH];
     if (G_SavePath(path, kSaveFileName) < 0)
@@ -84,18 +85,8 @@ static FILE *OpenSaveFile(char const *mode)
         errno = EINVAL;
         return nullptr;
     }
-    if (mode[0] == 'w')
-    {
-        int const fd = Bopen(path, BO_CREAT | BO_WRONLY | BO_BINARY | O_EXCL, BS_IREAD | BS_IWRITE);
-        if (fd < 0)
-            return nullptr;
-        FILE *created = fdopen(fd, "wb");
-        if (!created)
-            Bclose(fd);
-        return created;
-    }
-    FILE *fp = fopen(path, mode);
-    if (fp && mode[0] == 'r' && !ValidCampaignFile(fp))
+    FILE *fp = fopen(path, "rb");
+    if (fp && !ValidCampaignFile(fp))
     {
         fclose(fp);
         LOG_F(ERROR, "Incompatible campaign file: %s", path);
@@ -103,6 +94,34 @@ static FILE *OpenSaveFile(char const *mode)
         return nullptr;
     }
     return fp;
+}
+
+// All five campaigns share a single DOS file. Read the latest validated
+// records and preserve the optional trailing marker when updating a slot.
+static bool WriteCampaign(int slot, const char *name, GameStat const &stats)
+{
+    char path[BMAX_PATH];
+    if (G_SavePath(path, kSaveFileName) < 0 || slot >= kMaxSaveSlots)
+        return false;
+    char names[kMaxSaveSlots][kMaxSaveSlotChars] = {};
+    GameStat records[kMaxSaveSlots] = {};
+    bool marker = true;
+    if (slot >= 0)
+    {
+        FILE *fp = OpenSaveFile();
+        if (!fp) return false;
+        bool const ok = fread(names, sizeof(names), 1, fp) == 1 && fread(records, sizeof(records), 1, fp) == 1;
+        marker = fgetc(fp) == 0x0f;
+        bool const failed = ferror(fp);
+        fclose(fp);
+        if (!ok || failed) return false;
+        if (name) memcpy(names[slot], name, sizeof(names[slot]));
+        records[slot] = stats;
+    }
+    AtomicFile output(path, true);
+    FILE *fp = output.get();
+    return fp && fwrite(names, sizeof(names), 1, fp) == 1 && fwrite(records, sizeof(records), 1, fp) == 1
+        && (!marker || fputc(0x0f, fp) != EOF) && output.commit(slot >= 0);
 }
 
 GameStat GameStats;
@@ -947,19 +966,8 @@ int menu_DrawTheMap(int nLevel, int nLevelNew, int nLevelBest)
 // All campaign names precede the corresponding GameStat records in savgamea.sav.
 static bool DeleteCampaign(int slot)
 {
-    FILE *fp = OpenSaveFile("rb+");
-    if (!fp)
-        return false;
-
     char const emptyName[kMaxSaveSlotChars] = {};
-    GameStat const emptyStats = {};
-    long const offset = kMaxSaveSlots * kMaxSaveSlotChars + slot * sizeof(GameStat);
-    bool const ok = fseek(fp, 0, SEEK_END) == 0 && ftell(fp) >= offset + (long)sizeof(GameStat)
-        && fseek(fp, slot * kMaxSaveSlotChars, SEEK_SET) == 0
-        && fwrite(emptyName, sizeof(emptyName), 1, fp) == 1
-        && fseek(fp, offset, SEEK_SET) == 0
-        && fwrite(&emptyStats, sizeof(emptyStats), 1, fp) == 1;
-    return fclose(fp) == 0 && ok;
+    return slot >= 0 && WriteCampaign(slot, emptyName, GameStat{});
 }
 
 static bool HandleCampaignDelete(bool &confirm, int slot, char *name)
@@ -996,7 +1004,6 @@ static bool HandleCampaignDelete(bool &confirm, int slot, char *name)
 
 int menu_NewGameMenu()
 {
-    const char endMark = 0xF;
     char nameList[kMaxSaveSlots][kMaxSaveSlotChars];
     int nameListSize = sizeof(nameList);
 
@@ -1006,7 +1013,7 @@ int menu_NewGameMenu()
 
     int arg_3E = tilesiz[kMenuBlankTitleTile].x - 10;
 
-    FILE *fp = OpenSaveFile("rb");
+    FILE *fp = OpenSaveFile();
     if (!fp && errno != ENOENT)
     {
         Query(2, 4, "Incompatible campaign file", "Press Enter", 13, 13, 27, 27);
@@ -1017,14 +1024,7 @@ int menu_NewGameMenu()
         memset(nameList,   0, nameListSize);
         memset(&GameStats, 0, sizeof(GameStat));
 
-        fp = OpenSaveFile("wb");
-        if (!fp)
-            return -1;
-        bool ok = fwrite(nameList, nameListSize, 1, fp) == 1;
-        for (int i = 0; ok && i < kMaxSaveSlots; ++i)
-            ok = fwrite(&GameStats, sizeof(GameStats), 1, fp) == 1;
-        ok = ok && fwrite(&endMark, sizeof(endMark), 1, fp) == 1;
-        if (fclose(fp) || !ok)
+        if (!WriteCampaign(-1, nullptr, GameStats))
             return -1;
     }
     else
@@ -1199,20 +1199,12 @@ check_keys:
                     }
                 }
 
-                FILE *fp = OpenSaveFile("rb+");
-                if (fp == NULL) {
-                    return -1;
-                }
-
                 memset(&GameStats, 0, sizeof(GameStat));
                 GameStats.nWeapons = 1;
                 GameStats.nMap = 1;
 
-                fwrite(nameList, sizeof(nameList), 1, fp);
-                fseek(fp, sizeof(nameList), SEEK_SET);
-                fseek(fp, nSlot * sizeof(GameStat), SEEK_CUR);
-                fwrite(&GameStats, sizeof(GameStat), 1, fp);
-                fclose(fp);
+                if (!WriteCampaign(nSlot, nameList[nSlot], GameStats))
+                    return -1;
                 return nSlot;
             }
             else
@@ -1297,7 +1289,7 @@ int menu_LoadGameMenu()
     int nSlot = 0;
     bool confirmDelete = false;
 
-    FILE *fp = OpenSaveFile("rb");
+    FILE *fp = OpenSaveFile();
     if (!fp && errno != ENOENT)
     {
         Query(2, 4, "Incompatible campaign file", "Press Enter", 13, 13, 27, 27);
@@ -1471,7 +1463,7 @@ short menu_GameLoad(int nSlot)
 {
     memset(&GameStats, 0, sizeof(GameStats));
 
-    FILE *check = OpenSaveFile("rb");
+    FILE *check = OpenSaveFile();
     if (!check || unsigned(nSlot) >= kMaxSaveSlots)
     {
         if (check) fclose(check);
@@ -1537,7 +1529,7 @@ void menu_DemoGameSave(FILE* fp)
     fwrite(&dh, sizeof(dh), 1, fp);
 }
 
-void menu_GameSave2(FILE *fp)
+static void CaptureCampaign()
 {
     memset(&GameStats, 0, sizeof(GameStats));
 
@@ -1550,7 +1542,6 @@ void menu_GameSave2(FILE *fp)
 
     memcpy(&GameStats.player, &PlayerList[nLocalPlayer], sizeof(GameStats.player));
 
-    fwrite(&GameStats, sizeof(GameStats), 1, fp);
 }
 
 void menu_GameSave(int nSaveSlot)
@@ -1559,14 +1550,9 @@ void menu_GameSave(int nSaveSlot)
         return;
     }
 
-    FILE *fp = OpenSaveFile("rb+");
-    if (fp != NULL)
-    {
-        fseek(fp, 125, SEEK_SET); // skip save slot names
-        fseek(fp, sizeof(GameStat) * nSaveSlot, SEEK_CUR);
-        menu_GameSave2(fp);
-        fclose(fp);
-    }
+    CaptureCampaign();
+    if (!WriteCampaign(nSaveSlot, nullptr, GameStats))
+        LOG_F(ERROR, "Could not save campaign progress.");
 }
 
 void menu_ResetZoom()

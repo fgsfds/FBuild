@@ -26,6 +26,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "premap.h"
 #include "prlights.h"
 #include "savegame.h"
+#include "atomic_file.h"
 
 static OutputFileCounter savecounter;
 
@@ -571,9 +572,9 @@ int32_t G_SavePlayer(savebrief_t & sv, bool isAutoSave)
     char temp[BMAX_PATH];
 
     errno = 0;
-    FILE *fil;
+    bool const replace = sv.isValid();
 
-    if (sv.isValid())
+    if (replace)
     {
         if (G_SavePath(temp, sv.path) < 0)
         {
@@ -593,7 +594,7 @@ int32_t G_SavePlayer(savebrief_t & sv, bool isAutoSave)
                 goto saveproblem;
             }
         }
-        fil = fopen(temp, "wb");
+
     }
     else
     {
@@ -605,31 +606,39 @@ int32_t G_SavePlayer(savebrief_t & sv, bool isAutoSave)
             goto saveproblem;
         }
         char * zeros = temp + (len-8);
-        fil = savecounter.opennextfile(temp, zeros);
-        savecounter.count++;
+        do
+        {
+            if (savecounter.count > 9999)
+                goto saveproblem;
+            Bsprintf(zeros, "%04d.esv", savecounter.count++);
+        } while (buildvfs_exists(temp));
         // don't copy the mod dir into sv.path
         Bstrcpy(sv.path, temp + (len-(ARRAY_SIZE(SaveName)-1)));
     }
 
-    if (!fil)
     {
-        OSD_Printf("G_SavePlayer: failed opening \"%s\" for writing: %s\n",
-                   temp, strerror(errno));
-        goto saveproblem;
-    }
+        AtomicFile output(temp, true);
+        FILE *fil = output.get();
+        if (!fil)
+        {
+            OSD_Printf("G_SavePlayer: failed opening \"%s\" for writing: %s\n",
+                       temp, strerror(errno));
+            goto saveproblem;
+        }
 
-    // temporary hack
-    ud.user_map = G_HaveUserMap();
+        ud.user_map = G_HaveUserMap();
 
 #ifdef POLYMER
-    if (videoGetRenderMode() == REND_POLYMER)
-        polymer_resetlights();
+        if (videoGetRenderMode() == REND_POLYMER)
+            polymer_resetlights();
 #endif
 
-    // SAVE!
-    sv_saveandmakesnapshot(fil, sv.name, 0, 0, 0, 0, isAutoSave);
-
-    fclose(fil);
+        if (sv_saveandmakesnapshot(fil, sv.name, 0, 0, 0, 0, isAutoSave) || !output.commit(replace))
+        {
+            G_AddUserQuote("Could not write save file.");
+            goto saveproblem;
+        }
+    }
 
     if (!g_netServer && ud.multimode < 2)
     {
