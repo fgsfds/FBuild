@@ -35,6 +35,8 @@ Legacy aliases are removed. Use `-nologo` to skip intros and `-nodemo` to skip a
 
 ### Profiles and saves
 
+Use `-safe -nosetup` to start with defaults if a graphics setting or startup script prevents launch. Safe mode requests a 640x480 window using the classic renderer. Duke Nukem 64 still requires OpenGL. This skips the configuration, generated bindings and both autoexecs for one session. Changes to settings during that session are discarded. Saves and screenshots still use the selected profile.
+
 Windows uses the executable directory by default. Linux uses `$XDG_CONFIG_HOME/fbuild` or `~/.config/fbuild`. Use `-portable` to write beside the executable or `-profile <dir>` to select another root. For example, `rednukem -profile .` uses the launch directory. The old marker files and `-usecwd` no longer select a profile.
 
 | Profile folder | Contents | Override |

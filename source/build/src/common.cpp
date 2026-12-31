@@ -539,6 +539,7 @@ static constexpr LaunchOption commonOptions[] = {
     { "playback", "<file>", "Play a demo" },
     { "record", "<file>", "Record a DOS demo or an enhanced .edm" },
     { "profile", "<dir>", "Use a custom profile root" },
+    { "safe", "", "Use defaults without loading scripts or saving settings" },
     { "portable", "", "Use the executable directory for the profile" },
     { "cfg", "<file>", "Use a custom configuration file" },
     { "configdir", "<dir>", "Set the configuration directory" },
@@ -754,7 +755,7 @@ bool AppProfile::init(const char *port, const char *dosExt, char (&config)[BMAX_
         return false;
     }
 
-    if (buildvfs_isdir(config) || buildvfs_isdir(settings))
+    if (!safe && (buildvfs_isdir(config) || buildvfs_isdir(settings)))
     {
         LOG_F(ERROR, "Expected a configuration file, not a directory: %s", config);
         return false;
@@ -777,7 +778,10 @@ bool AppProfile::init(const char *port, const char *dosExt, char (&config)[BMAX_
     }
     maybe_redirect_outputs(log);
     LOG_F(INFO, "Profile: %s", root);
-    LOG_F(INFO, "Configuration: %s", config);
+    if (safe)
+        LOG_F(INFO, "Safe startup: ignoring configuration, bindings and startup scripts. Settings will not be saved.");
+    else
+        LOG_F(INFO, "Configuration: %s", config);
     return true;
 }
 
@@ -837,6 +841,7 @@ int32_t AppProfile::openDemo(const char *name) const
 
 void AppProfile::runAutoexec() const
 {
+    if (safe) return;
     OSD_Exec(sharedScript);
     OSD_Exec(portScript);
 }

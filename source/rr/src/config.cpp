@@ -682,11 +682,18 @@ int32_t CONFIG_ReadSetup(void)
 
     CONTROL_ClearAssignments();
     CONFIG_SetDefaults();
+    if (g_appProfile.safe)
+    {
+        ud.setup.fullscreen = 0;
+        ud.setup.xdim = 640;
+        ud.setup.ydim = 480;
+        ud.setup.bpp = 8;
+    }
 
     ud.config.setupread = 1;
     pathsearchmode = 1;
 
-    if (ud.config.scripthandle < 0 && buildvfs_exists(g_setupFileName))
+    if (ud.config.scripthandle < 0 && !g_appProfile.safe && buildvfs_exists(g_setupFileName))
         ud.config.scripthandle = SCRIPT_Load(g_setupFileName);
 
     pathsearchmode = 0;
@@ -817,6 +824,7 @@ void CONFIG_WriteSettings(void)
 
 void CONFIG_WriteSetup(uint32_t flags)
 {
+    if (g_appProfile.safe) return;
     int32_t dummy;
 
     if (!ud.config.setupread) return;

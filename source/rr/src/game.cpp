@@ -8495,7 +8495,8 @@ int app_main(int argc, char const * const * argv)
     g_clipMapFiles.clear();
 #endif
 
-    OSD_Exec(g_appProfile.settings);
+    if (!g_appProfile.safe)
+        OSD_Exec(g_appProfile.settings);
 
     CONFIG_SetDefaultKeys(keydefaults, true);
 

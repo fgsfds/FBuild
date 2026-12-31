@@ -25,6 +25,7 @@ struct AppProfile
     const char *shotDirArg = nullptr;
     const char *record = nullptr;
     const char *playback = nullptr;
+    bool safe = false;
     bool portable = false;
     bool dosRecording = false;
     char demos[BMAX_PATH] = {};

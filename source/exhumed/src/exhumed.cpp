@@ -1969,6 +1969,8 @@ int app_main(int argc, char const* const* argv)
         }
         else if (!Bstrcasecmp(pChar, "nodemo"))
             gNoDemo = true;
+        else if (!Bstrcasecmp(pChar, "safe"))
+            g_appProfile.safe = true;
         else if (!Bstrcasecmp(pChar, "portable"))
             g_appProfile.portable = true;
         else if (Bstrcasecmp(pChar, "map") == 0)
@@ -2259,7 +2261,8 @@ int app_main(int argc, char const* const* argv)
     registerosdcommands();
 
     SetupInput();
-    OSD_Exec(g_appProfile.settings);
+    if (!g_appProfile.safe)
+        OSD_Exec(g_appProfile.settings);
     g_appProfile.runAutoexec();
 
     CONFIG_SetDefaultKeys(keydefaults, true);

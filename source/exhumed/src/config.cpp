@@ -549,11 +549,18 @@ int CONFIG_ReadSetup()
 
     CONTROL_ClearAssignments();
     CONFIG_SetDefaults();
+    if (g_appProfile.safe)
+    {
+        gSetup.fullscreen = 0;
+        gSetup.xdim = 640;
+        gSetup.ydim = 480;
+        gSetup.bpp = 8;
+    }
 
     setupread = 1;
     pathsearchmode = 1;
 
-    if (scripthandle < 0 && buildvfs_exists(setupfilename))
+    if (scripthandle < 0 && !g_appProfile.safe && buildvfs_exists(setupfilename))
         scripthandle = SCRIPT_Load(setupfilename);
 
     pathsearchmode = 0;
@@ -866,6 +873,7 @@ void CONFIG_WriteSettings(void)
 
 void CONFIG_WriteSetup(uint32_t flags)
 {
+    if (g_appProfile.safe) return;
     char buf[256];
     if (!setupread) return;
 
