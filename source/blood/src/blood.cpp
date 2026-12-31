@@ -1014,7 +1014,7 @@ void LocalKeys(void)
         case sc_F11:
             break;
         case sc_F12:
-            videoCaptureScreen("blud0000.tga", 0);
+            G_TakeScreenshot();
             break;
         }
     }
@@ -2760,4 +2760,9 @@ void sndPlaySpecialMusicOrNothing(int nMusic)
         sndStopSong();
         strncpy(gGameOptions.zLevelSong, gEpisodeInfo[nEpisode].levelsInfo[nLevel].Song, BMAX_PATH);
     }
+}
+
+void G_TakeScreenshot(bool tga)
+{
+    viewSetMessage(videoScreenshot(tga));
 }

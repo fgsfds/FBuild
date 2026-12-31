@@ -2829,7 +2829,7 @@ LOOP3:
             else if (KB_UnBoundKeyPressed(sc_F12))
             {
                 KB_ClearKeyDown(sc_F12);
-                videoCaptureScreen("captxxxx.png", 0);
+                G_TakeScreenshot();
             }
             else if (BUTTON(gamefunc_Map)) // e.g. TAB (to show 2D map)
             {
@@ -3398,4 +3398,9 @@ void PrintHelp()
 #else
     LOG_F(INFO, "%s", s);
 #endif
+}
+
+void G_TakeScreenshot(bool tga)
+{
+    StatusMessage(300, "%s", videoScreenshot(tga));
 }

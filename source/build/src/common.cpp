@@ -672,6 +672,7 @@ bool AppProfile::init(const char *port, const char *dosExt, char (&config)[BMAX_
 
 bool AppProfile::campaign(const char *game, const char *custom) const
 {
+    Bstrncpyz(screenshot_game, game, sizeof(screenshot_game));
     if (!saves[0]) // explicit -savedir
         return true;
     char path[BMAX_PATH], name[96];

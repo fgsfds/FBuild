@@ -196,11 +196,7 @@ void G_HandleSpecialKeys(void)
     if (KB_UnBoundKeyPressed(sc_F12))
     {
         KB_ClearKeyDown(sc_F12);
-        videoCaptureScreen(
-        "duke0000.tga"
-        ,
-        0);
-        P_DoQuote(QUOTE_SCREEN_SAVED, g_player[myconnectindex].ps);
+        G_TakeScreenshot();
     }
 
     // only dispatch commands here when not in a game
@@ -9258,4 +9254,9 @@ static void G_SetupGameButtons(void)
     CONTROL_DefineFlag(gamefunc_Alt_Fire,FALSE);
     CONTROL_DefineFlag(gamefunc_Third_Person_View, FALSE);
     CONTROL_DefineFlag(gamefunc_Toggle_Crouch, FALSE);
+}
+
+void G_TakeScreenshot(bool tga)
+{
+    G_AddUserQuote(videoScreenshot(tga));
 }

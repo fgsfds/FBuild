@@ -2,6 +2,7 @@
 #include "build.h"
 
 #include "pngwrite.h"
+#include <ctime>
 
 #include "vfs.h"
 
@@ -40,12 +41,67 @@ buildvfs_FILE OutputFileCounter::opennextfile_withext(char *fn, const char *ext)
 
 static OutputFileCounter capturecounter;
 
-static void screencapture_end(char *fn, buildvfs_FILE * filptr)
+char screenshot_game[64] = "game";
+static char captureMessage[BMAX_PATH];
+static buildvfs_FILE openCapture(char *path, const char *ext, bool automatic)
 {
-    buildvfs_fclose(*filptr);
+    if (!automatic)
+        return capturecounter.opennextfile_withext(path, ext);
+
+    char stamp[32];
+    time_t now = time(nullptr);
+    tm *local = localtime(&now);
+    if (!local || !strftime(stamp, sizeof(stamp), "%Y-%m-%d_%H-%M-%S", local))
+        return nullptr;
+    for (int n = 0; n <= 9999; ++n)
+    {
+        char suffix[8] = {};
+        if (n)
+            Bsnprintf(suffix, sizeof(suffix), "_%04d", n);
+        if ((unsigned)Bsnprintf(path, BMAX_PATH, "%s/%s_%s%s.%s", screenshot_dir, screenshot_game, stamp, suffix, ext) >= BMAX_PATH)
+            return nullptr;
+        int fd = Bopen(path, BO_CREAT | BO_WRONLY | BO_BINARY | O_EXCL, BS_IREAD | BS_IWRITE);
+        if (fd >= 0)
+        {
+            FILE *fp = fdopen(fd, "wb");
+            if (!fp)
+            {
+                Bclose(fd);
+                remove(path);
+            }
+            return fp;
+        }
+        if (errno != EEXIST)
+            break;
+    }
+    return nullptr;
+}
+
+const char *videoScreenshot(bool tga)
+{
+    if ((tga ? videoCaptureScreenTGA : videoCaptureScreen)("", 0) < 0)
+    {
+        OSD_Printf("Screenshot failed in %s\n", screenshot_dir);
+        return "Screenshot failed";
+    }
+    return captureMessage;
+}
+
+static int screencapture_end(char *fn, buildvfs_FILE * filptr)
+{
+    bool const failed = ferror(*filptr) != 0;
+    if (buildvfs_fclose(*filptr) || failed)
+    {
+        remove(fn);
+        Xfree(fn);
+        return -1;
+    }
+    const char *name = Bstrrchr(fn, '/');
+    Bsnprintf(captureMessage, sizeof(captureMessage), "Saved %s", name ? name + 1 : fn);
     OSD_Printf("Saved screenshot to %s\n", fn);
     Xfree(fn);
     capturecounter.count++;
+    return 0;
 }
 
 # ifdef USE_OPENGL
@@ -60,6 +116,8 @@ static char* getScreenshotPath(const char* filename)
 
     if (screenshot_dir[0] && !buildvfs_ensure_directory(screenshot_dir))
         return nullptr;
+    if (!*filename)
+        return (char *)Xmalloc(BMAX_PATH);
     int const length = screenshot_dir[0] ? Bsnprintf(fn, sizeof(fn), "%s/%s", screenshot_dir, filename)
                                          : Bsnprintf(fn, sizeof(fn), "%s", filename);
     if ((unsigned)length >= sizeof(fn))
@@ -75,7 +133,7 @@ int videoCaptureScreen(const char *filename, char inverseit)
     char* fn = getScreenshotPath(filename);
     if (!fn)
         return -1;
-    buildvfs_FILE fp = capturecounter.opennextfile_withext(fn, "png");
+    buildvfs_FILE fp = openCapture(fn, "png", !*filename);
 
     if (fp == nullptr)
     {
@@ -144,9 +202,7 @@ int videoCaptureScreen(const char *filename, char inverseit)
     png_set_text("Software", osd->version.buf);
     png_write(fp, xdim, ydim, HICOLOR ? PNG_TRUECOLOR : PNG_INDEXED, imgBuf);
     Xfree(imgBuf);
-    screencapture_end(fn, &fp);
-
-    return 0;
+    return screencapture_end(fn, &fp);
 }
 
 int videoCaptureScreenTGA(const char *filename, char inverseit)
@@ -158,7 +214,7 @@ int videoCaptureScreenTGA(const char *filename, char inverseit)
     if (!fn)
         return -1;
 
-    buildvfs_FILE fil = capturecounter.opennextfile_withext(fn, "tga");
+    buildvfs_FILE fil = openCapture(fn, "tga", !*filename);
     if (fil == nullptr)
     {
         Xfree(fn);
@@ -239,8 +295,6 @@ int videoCaptureScreenTGA(const char *filename, char inverseit)
 
     videoEndDrawing();   //}}}
 
-    screencapture_end(fn, &fil);
-
-    return 0;
+    return screencapture_end(fn, &fil);
 }
 #undef HICOLOR
