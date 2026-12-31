@@ -154,7 +154,7 @@ static void playCommands(bool recording)
     FILE *in = fopen("commands.bin", "rb");
     if (!in) exit(161);
     int32_t c[5];
-    start(recording ? "edemo001.edm" : "live", ud.level_number, number("CC_TICKS"), ud.multimode, redGame(), ud.volume_number);
+    start(recording ? g_appProfile.record : "live", ud.level_number, number("CC_TICKS"), ud.multimode, redGame(), ud.volume_number);
     while (fread(c, sizeof(c), 1, in) == 1)
     {
         input_t a = {};
@@ -174,7 +174,8 @@ static void playCommands(bool recording)
         return;
     }
     G_CloseDemoWrite();
-    checkRules(true, 1);
+    int const pref = number("CC_VANILLA_PREF");
+    checkRules(pref != 0, pref);
     fprintf(events, "closed %d %d %d\n", g_demo_cnt, ud.recstat, g_demo_filePtr == nullptr);
     finish("record");
 }

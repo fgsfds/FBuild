@@ -3,9 +3,11 @@
 import blood_actions
 import catalog
 import controls
+import demo_paths
 import ordinary
 import recording
 import scripted
+import writers
 from enhanced import cases
 from kit import GAMES
 
@@ -38,6 +40,8 @@ def entries(game, selection="both", *, shared=True):
     if selection != "dos" and game not in scripted.GAMES:
         yield from cases.entries(game)
         yield from ordinary.entries(game)
+        yield from writers.entries(game)
+        yield from demo_paths.entries(game)
         if game == "notblood":
             yield game, "recording", "dos-writer", {"case": "ONE.DEM"}
         else:
@@ -48,7 +52,7 @@ def entries(game, selection="both", *, shared=True):
 def source(entry):
     """Resolve NotBlood's shared inputs while retaining distinct report IDs."""
     game, kind, name, row = entry
-    if game != "notblood" or kind in ("gameplay", "controls"):
+    if game != "notblood" or kind in ("gameplay", "controls") or "writer" in row:
         return entry
     if kind == "recording":
         data = blood_actions.manifest()["demos"][row["case"]]

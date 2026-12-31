@@ -17,8 +17,8 @@ from formats import DUKE_ADDONS, PS, WW2GI
 from kit import sha
 from reference import require
 
-# Each Rednukem case records an actual EDM and plays it back. Native snapshots
-# contain game data, so only the input recipe and measured signatures are kept.
+# Use only the authored test rooms for Rednukem. Its EDMs include an
+# initial map snapshot, unlike the input-only recordings in the other ports.
 SHARED = ("turn-in-flight", "switch-solo", "lean-right", "shoot-bottle")
 RED = {
     "duke": ("ai-trooper-shooting", "barrel-knockback", "submerged-rocket",
@@ -36,11 +36,13 @@ RED = {
 DEATH_TICKS = {("nam", "airstrike"): 45, ("nwinter", "gun-elf"): 174, ("nwinter", "uzi-elf"): 128}
 POWER = ("turn-in-flight", "ai-anubis", "fire-grenade", "grenade-cook", "fire-m60",
          "machine-gun-reload", "fire-magnum", "item-twice", "key-power", "trap-fireball",
-         "pan-horizon", "submerged-flame", "fall-large", "pressure-pad", "fractional-turns")
+         "pan-horizon", "submerged-flame", "fall-large", "pressure-pad", "fractional-turns",
+         "one-packet-7", "packet-item", "weapon-cycle", "weapon-guard", "ammo-no-gun")
 BLOOD = {
     "turnback": "TURNBACK.DEM", "alt-fire": "ALTFIRE.DEM", "switch": "SWITCH.DEM",
     "recoil": "RECOIL.DEM", "shot": "SHOT.DEM", "quarter-turns": "TURNBACK.DEM",
     "refill": "EDGE1025.DEM", "last-shot": "SHOT.DEM",
+    "last-weapon": "SWITCH.DEM", "last-empty": "ALTFIRE.DEM", "single-tick": "ONE.DEM",
 }
 # Five Game Options followed by the console variable cl_weaponfastswitch.
 PROFILE = ("WeaponsVer", "EnemyBehavior", "ProjectilesBehavior", "PlayerModSpeed", "QuadDamagePowerup")
@@ -65,6 +67,8 @@ def entries(game):
         return game, "gameplay", name, dict(case=source or name, **options)
 
     if game in RED:
+        yield emit("single-tick", "walk-stop")
+        yield emit("fractional-aim", "turn-in-flight")
         for name in (*SHARED, *RED[game]):
             if game == WW2GI and name.startswith("colt-"):
                 # Enhanced WWII GI fires twice by default. Force a single
@@ -82,9 +86,14 @@ def entries(game):
                 options["walls"] = int(name.split("-")[1])
             yield emit(name, **options)
     elif game == PS:
+        yield emit("single-tick", "one-packet-1")
         for name in POWER:
             if name == "fractional-turns":
                 yield emit(name, "walk-stop", issue=965)
+            elif name == "weapon-cycle":
+                yield emit(name, "fire-m60")
+            elif name == "weapon-guard":
+                yield emit(name, "fire-grenade")
             else:
                 yield emit(name)
     elif game in ("blood", "notblood"):
@@ -104,6 +113,12 @@ def blood_commands(entry, raw):
     # survive native recording. Rounding them as a DOS stream is a regression.
     commands = list(blood_actions.legacy_inputs(raw))
     name = entry[2]
+    if name in ("last-weapon", "last-empty"):
+        # Use the native high bit instead of DOS numbered selections. The
+        # empty flare pistol must be ignored once alt-fire consumes its ammo.
+        for tick in ((138, 180) if name == "last-weapon" else (215,)):
+            c = commands[tick-1]
+            commands[tick-1] = (*c[:5], 1 << 15, c[6], 0, c[8])
     if name == "last-shot":
         # End on the exact update that consumes the flare.
         commands = commands[:140]
@@ -132,6 +147,22 @@ def power_polls(name, demo):
                                     (2, -65536, -16384), (1, 24576, 0), (1, 0, 0)):
             yield (frames, delta, 0, 0, 0, -1, 92*65536+look, -1, 0, 0)
         return
+    if name in ("weapon-cycle", "weapon-guard"):
+        # The high bits drive GetLocalInput during capture only. The low
+        # bits specify the independently expected command on disk.
+        polls = list(ordinary.power_polls(demo))
+        last, forward, back = 1, 2, 3
+        if name == "weapon-cycle":
+            polls = polls[:61] + [polls[-1]]*178
+            actions = {68: (last, 1), 112: (forward, 3), 156: (forward, 1), 200: (back, 3)}
+        else:
+            # No previous weapon, busy throwing, then no grenades left.
+            actions = {2: (last, 0), 66: (back, 0), 139: (last, 0), 162: (forward, 0), 185: (back, 0)}
+        for tick, (action, expected) in actions.items():
+            c = polls[tick-1]
+            polls[tick-1] = (*c[:4], c[4] | (action << 16) | (expected << 13), *c[5:])
+        yield from polls
+        return
     yield from ordinary.power_polls(demo)
 
 
@@ -156,6 +187,19 @@ def inputs(entry):
         else:
             seq = playback.shortcut_inputs(q) if row.get("shortcut") else q.seq
             commands = controls.command_bytes(seq, row.get("death", len(seq)))
+            if name == "single-tick":
+                # Make the sole input distinguishable from both a neutral
+                # start and a legacy command rounded to whole angles.
+                commands = controls.COMMAND.pack(40, -16, 0, 98305, -49153)
+            if name == "fractional-aim":
+                # Cross the default snapshot at tick 60, then end on a
+                # nonzero command. A DMO would quantize both axes.
+                packets = list(controls.COMMAND.iter_unpack(commands))
+                for tick in (1, 59, 60, 61, len(packets)):
+                    x, y, bits, turn, look = packets[tick-1]
+                    delta = (-1 if tick & 1 else 1) * (32768 + tick)
+                    packets[tick-1] = x, y, bits, turn + delta, look - delta
+                commands = b"".join(controls.COMMAND.pack(*p) for p in packets)
     require(commands, (game, name, "no inputs"))
     identity = dict(id="/".join(entry[:3]), settings=row, commands=sha(commands),
                     files={k: sha(v) for k, v in maps.items()})

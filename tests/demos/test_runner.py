@@ -328,15 +328,15 @@ class ReportedTests(unittest.TestCase):
         auto, writer = entries["508-automatic-name"], entries["964-input-size"]
         with tempfile.TemporaryDirectory(dir=kit.BASE) as tmp:
             folder = Path(tmp)
-            self.assertEqual(recording.prepare(auto, folder), ["-record"])
+            self.assertEqual(recording.prepare(auto, folder), ["-nodemo"])
             self.assertEqual(recording.check(auto, folder, ["record 1 0"])[0], "assertion")
             (folder / "blood000.dem").touch()
             self.assertEqual(recording.check(auto, folder, ["record 1 1"])[0], "pass")
             with self.assertRaises(ValueError):
                 recording.prepare(auto, folder)
-            recording.prepare(writer, folder)
+            self.assertEqual(recording.prepare(writer, folder), ["-record", "OUTPUT.EDM"])
             self.assertEqual(len((folder / "commands.bin").read_bytes()), 587 * 36)
-            (folder / "OUTPUT.DEM").write_bytes(bytes(587 * 17))
+            (folder / "OUTPUT.EDM").write_bytes(bytes(587 * 17))
             for width in (128, 136, 137):
                 events = ["record 1 1", f"encoded 587 {587 * width}"]
                 self.assertNotEqual(recording.check(writer, folder, events)[0], "pass")
@@ -628,8 +628,8 @@ class SuiteTests(unittest.TestCase):
         self.assertEqual(
             {k: len(v) for k, v in groups.items()},
             dict(
-                duke=317, rr=259, ra=315, ps=216, blood=278, notblood=25, nam=298, ww2gi=293,
-                vaca=288, nwinter=310, wh1=15, wh2=15, tw=15,
+                duke=326, rr=262, ra=318, ps=231, blood=295, notblood=46, nam=301, ww2gi=296,
+                vaca=291, nwinter=313, wh1=15, wh2=15, tw=15,
             ),
         )
         counts = Counter(e[1] for group in groups.values() for e in group.values())
@@ -643,9 +643,9 @@ class SuiteTests(unittest.TestCase):
                 batches=63,
                 scripted=45,
                 reported=10,
-                recording=18,
-                controls=96,
-                gameplay=110,
+                recording=42,
+                controls=126,
+                gameplay=136,
             ),
         )
         self.assertEqual(
@@ -665,7 +665,7 @@ class SuiteTests(unittest.TestCase):
             self.assertEqual(args.mode, "ports")
             self.assertTrue(args.fast)
             self.assertEqual(set(groups), set(suites.PORTS))
-            self.assertEqual(sum(map(len, groups.values())), 2846)
+            self.assertEqual(sum(map(len, groups.values())), 2926)
 
     def test_notblood_reuses_blood_references_but_has_its_own_gameplay(self):
         with patch.object(sys, "argv", ["run.py", "--games", "blood", "--suite", "dos"]):
@@ -679,7 +679,7 @@ class SuiteTests(unittest.TestCase):
         self.assertEqual(original["notblood"].keys(), {"not" + key for key in original["blood"]})
         self.assertEqual(original["notblood"], {key: e for key, e in selected["notblood"].items()
                                                if e[1] in suites.DOS})
-        self.assertEqual(len(selected["notblood"]), 272)
+        self.assertEqual(len(selected["notblood"]), 293)
         for key, entry in original["notblood"].items():
             self.assertEqual(suites.source(entry), original["blood"][key.removeprefix("not")])
         for option in (["dos"], ["--games", "duke"], ["--suite", "dos", "--sets", "recording"]):
@@ -766,10 +766,14 @@ class SuiteTests(unittest.TestCase):
                     stage.mkdir()
                     args, env = ports.prepare(entry, stage, Path(tmp))
                     self.assertEqual(env["CC_RATE"], rate)
-                    self.assertIn("-usecwd", args)
+                    self.assertEqual(args[1:5], ["-profile", ".", "-demodir", "."])
+                    self.assertIn("-nologo", args)
+                    self.assertTrue({"-quick", "-usecwd", "-ns", "-nm"}.isdisjoint(args))
+                    if g == PS and kind == "custom":
+                        self.assertEqual(args[-2:], ["-playback", "DATA.VCR"])
                     if rate == 2:
                         self.assertEqual(args[args.index("-gamegrp") + 1], kit.GAMES[g].archive)
-                        self.assertEqual("-dTEST.DMO:0" in args, kind == "custom")
+                        self.assertEqual(args[-2:] == ["-playback", "TEST.DMO:0"], kind == "custom")
 
     def test_scripted_profiles_and_references(self):
         rows = list(scripted.entries())

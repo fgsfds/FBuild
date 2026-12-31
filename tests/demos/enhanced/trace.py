@@ -36,10 +36,10 @@ def measure(identity, samples):
 
 
 def validate(row):
-    require(isinstance(row, dict) and set(row) == {"inputs", "ticks", "state", "rng", "blocks"},
+    require(isinstance(row, dict) and set(row) - {"edm"} == {"inputs", "ticks", "state", "rng", "blocks"},
             "Unexpected enhanced fields")
     require(all(isinstance(row[k], str) and re.fullmatch("[0-9a-f]{64}", row[k])
-                for k in ("inputs", "state", "rng")),
+                for k in ("inputs", "state", "rng", "edm") if k in row),
             "Invalid enhanced digest")
     require(type(row["ticks"]) is int and row["ticks"] > 0 and isinstance(row["blocks"], list)
             and len(row["blocks"]) == (row["ticks"] + BLOCK - 1)//BLOCK
@@ -88,6 +88,8 @@ def compare(wanted, actual):
     for key, status in (("inputs", "input"), ("ticks", "length")):
         if wanted[key] != actual[key]:
             return status, actual["ticks"], f"{key} changed from {wanted[key]} to {actual[key]}"
+    if wanted.get("edm") != actual.get("edm"):
+        return "edm", actual["ticks"], "Native EDM bytes changed"
     changed = [k for k in ("state", "rng") if wanted[k] != actual[k]]
     block = next((i for i, (a, b) in enumerate(zip(wanted["blocks"], actual["blocks"])) if a != b), None)
     where = (f" at ticks {block*BLOCK+1}..{min((block+1)*BLOCK, actual['ticks'])}" if block is not None else "")

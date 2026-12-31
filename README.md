@@ -146,7 +146,7 @@ NBlood also recognizes its earlier enhanced recordings by their header.
 
 ## Demo tests
 
-The [local demo suite](tests/demos/README.md) runs all four released ports in fast-forward. The DOS suite compares vanilla play with fixed results from the original games. The enhanced suite checks port-specific gameplay against separately reviewed results. Run `python tests/demos/run.py audit` without game data. Live playback requires your own game files.
+The [local demo suite](tests/demos/README.md) runs all four released ports in fast-forward. The DOS suite compares vanilla play with fixed results from the original games. The enhanced suite plays [136 native EDMs](tests/demos/enhanced/edm/) against separately reviewed results, including [78 Rednukem recordings](tests/demos/enhanced/edm/rednukem/) across seven games and expansions. Run `python tests/demos/run.py audit` without game data. Live playback requires your own game files.
 
 ## Credits and licenses
 

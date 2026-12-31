@@ -15,11 +15,13 @@ from datetime import datetime
 from pathlib import Path
 
 import build
+import demo_paths
 import frozen
 import ordinary
 import scripted
 import suites
-from enhanced import replay, trace
+import writers
+from enhanced import edm, replay, trace
 from kit import BASE
 
 SETS = (*suites.DOS, *suites.ENHANCED)
@@ -148,6 +150,10 @@ def play(args, entry, stage, wd):
     g, kind, _, info = entry
     if kind == "gameplay":
         return replay.check(args.mode, entry, stage, wd)
+    if kind == "recording" and "writer" in info:
+        return writers.check(args.mode, entry, stage, wd)
+    if kind == "controls" and "startup" in info:
+        return demo_paths.check(args.mode, entry, stage, wd)
     if kind == "controls" and "ordinary" in info:
         return ordinary.check(args.mode, entry, stage, wd)
     entry = suites.source(entry)
@@ -185,12 +191,15 @@ def run_one(args, entry, stage, work, report):
                     dest = report / key
                     dest.mkdir(parents=True)
                     shutil.copyfile(wd / "candidate.json", dest / "candidate.json")
+                    if not args.keep:
+                        shutil.copyfile(wd / edm.OUTPUT, dest / edm.OUTPUT)
             finally:
                 if args.keep:
                     dest = report / key
                     dest.mkdir(parents=True, exist_ok=True)
                     for name in (
-                        *(("DATA.VCR", "OUTPUT.DEM") if entry[1] in ("recording", "gameplay") else ()),
+                        *(("DATA.VCR", edm.OUTPUT, writers.DEM, writers.DMO)
+                          if entry[1] in ("recording", "gameplay") else ()),
                         "observed.json",
                         "actors.bin",
                         "angles.bin",
@@ -217,9 +226,10 @@ def run_one(args, entry, stage, work, report):
                         if path.is_file():
                             shutil.copyfile(path, dest / path.name)
                     for subdir in ("replay", "uninterrupted", "vanilla", "enhanced", "repeat",
-                                   "repeat/replay", "repeat/enhanced"):
+                                   "record", "repeat/replay", "repeat/enhanced", "repeat/record"):
                         for name in ("decoded.bin", "port-trace.bin", "port-events.txt", "stdout.txt", "rules-error.txt",
-                                     "actors.bin", "angles.bin", "player.bin", "observed.json"):
+                                     "actors.bin", "angles.bin", "player.bin", "observed.json", edm.OUTPUT,
+                                     "commands.bin", "polls.bin", "level.bin"):
                             path = wd / subdir / name
                             if path.is_file():
                                 (dest / subdir).mkdir(parents=True, exist_ok=True)
@@ -326,7 +336,9 @@ def main():
         try:
             frozen.verify()
             if args.mode == "audit" and "gameplay" in args.sets:
-                retired = trace.references().keys() - suites.recipes().keys()
+                recipes = suites.recipes()
+                edm.inventory(recipes)
+                retired = trace.references().keys() - recipes.keys()
                 if retired:
                     raise ValueError(f"Unknown enhanced references: {sorted(retired)}")
         except (OSError, ValueError) as exc:

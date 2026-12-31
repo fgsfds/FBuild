@@ -18,7 +18,7 @@ import ports
 import run
 import suites
 import update_enhanced as update
-from enhanced import cases, replay, trace
+from enhanced import cases, edm, replay, trace
 
 
 def select(*options):
@@ -33,7 +33,7 @@ class Boundaries(unittest.TestCase):
         _, dos = select("--suite", "dos")
         _, enhanced = select("--suite", "enhanced")
         self.assertEqual(len(dos), 2622)
-        self.assertEqual(len(enhanced), 224)
+        self.assertEqual(len(enhanced), 304)
         self.assertTrue(dos.keys().isdisjoint(enhanced))
         self.assertEqual(default, {**dos, **enhanced})
         self.assertTrue(all(e[1] in suites.DOS for e in dos.values()))
@@ -206,7 +206,7 @@ class Updates(unittest.TestCase):
         base = Path(tmp.name)
         self.folder = base / "reports" / "capture-1"
         self.dest = base / "expected.json"
-        self.key = "ps/gameplay/fractional-turns"
+        self.key = "duke/gameplay/single-tick"
         original = trace.references()
         reference = original[self.key]
         self.second_key = "duke/gameplay/lean-right"
@@ -215,6 +215,9 @@ class Updates(unittest.TestCase):
         self.candidate = trace.measure(reference["inputs"], [(b"new", 33)])
         self.file = self.folder / self.key / "candidate.json"
         self.file.parent.mkdir(parents=True)
+        self.candidate["edm"] = reference["edm"]
+        self.recording = edm.path(self.key).read_bytes()
+        (self.file.parent / edm.OUTPUT).write_bytes(self.recording)
         self.file.write_text(json.dumps([self.candidate]*2))
         self.meta = dict(mode="capture", fast=True, suite="enhanced", baseline=kit.sha(self.original),
                          status={"captured": 1}, builds={"ports": {"version": 1}}, capture_ids=[self.key])
@@ -236,8 +239,10 @@ class Updates(unittest.TestCase):
     def test_review_is_read_only_and_apply_preserves_other_cases(self):
         update.update(self.folder.name)
         self.assertEqual(self.dest.read_bytes(), self.original)
+        self.assertFalse(edm.path(self.key).exists())
         update.update(self.folder, apply=True)
         frozen.verify.assert_called()
+        self.assertEqual(edm.path(self.key).read_bytes(), self.recording)
         self.assertEqual(trace.parse(self.dest.read_bytes()), {**trace.parse(self.original), self.key: self.candidate})
         with self.assertRaisesRegex(ValueError, "baseline changed"):
             update.update(self.folder, apply=True)

@@ -100,19 +100,21 @@ static GINPUT bloodCommand(int32_t const *fields)
 }
 
 #ifndef OBS_NOTBLOOD
-// Feed the production recorder immediately after it handles -record. Start
-// with a single player on E1M1 and let CDemo write and finalize its own header.
+// Narrow recorder probes. Gameplay cases go through StartLevel and ProcessFrame.
 static void checkRecording(CDemo &demo)
 {
     openFiles();
+    // The CLI requires a filename. Exercise the automatic-name API separately.
+    if (number("CC_RECORD") == 508)
+    {
+        checkRules(true, 1);
+        demo.Create(nullptr);
+    }
     fprintf(events, "record %d %d\n", (int)demo.at0, demo.hRFile != nullptr);
     if (number("CC_RECORD") == 964 && demo.hRFile)
     {
         FILE *commands = fopen("commands.bin", "rb");
         if (!commands) exit(157);
-        // This probe starts at -record, before the profile and network are initialized.
-        numplayers = 1;
-        gVanilla = 1;
         checkRules(false, 1);
         connecthead = myconnectindex = 0;
         connectpoint2[0] = -1;
@@ -120,9 +122,7 @@ static void checkRecording(CDemo &demo)
         gGameOptions.nEpisode = gGameOptions.nLevel = 0;
         gGameOptions.nDifficulty = gGameOptions.nDifficultyQuantity = gGameOptions.nDifficultyHealth = 3;
         strcpy(gGameOptions.zLevelName, "e1m1");
-        if (number("CC_ENHANCED"))
-            loadBloodLevel();
-        gGameOptions.weaponsV10x = number("CC_WEAPONS", number("CC_MIXED_DEMOS"));
+        gGameOptions.weaponsV10x = number("CC_MIXED_DEMOS");
         int32_t fields[9];
         int count = 0;
         while (fread(fields, sizeof(fields), 1, commands) == 1)
@@ -199,6 +199,14 @@ static void bloodInput(int input, int total, GINPUT const &cmd)
         if (gGameOptions.weaponsV10x != number("CC_WEAPONS", int(mixed && !dos)))
             exit(169); // Neither the profile nor the previous DEM can supply this option.
 #endif
+#ifdef OBS_NOTBLOOD
+        // Read the effective player options after StartLevel and demo setup,
+        // not the saved profile, which is deliberately different on playback.
+        if (number("CC_ENHANCED"))
+            fprintf(events, "settings %d %d %d %d %d %d\n", gGameOptions.nWeaponsVer,
+                    gGameOptions.nEnemyBehavior, gGameOptions.nProjectileBehavior, gGameOptions.nPlayerSpeed,
+                    gGameOptions.bQuadDamagePowerup, gProfile[myconnectindex].bWeaponFastSwitch);
+#endif
         wasInvalid = false;
         fprintf(events, "profile %d %d %d %u %d\n", segment, gAutoAim, gProfile[myconnectindex].nAutoAim, (unsigned)gGameOptions.uGameFlags,
                 gGameOptions.nDifficulty);
@@ -225,7 +233,10 @@ static void bloodInput(int input, int total, GINPUT const &cmd)
     if (input % 16 == 0 || input == 1 || invalid)
         fflush(fp);
     if (input >= total)
+    {
+        if (number("CC_WRITER")) gDemo.Close();
         finish("last-input");
+    }
 }
 #else
 // Explicit little-endian fields. The remaining data uses Build v7 structures.
@@ -248,10 +259,8 @@ static void saveState(int32_t *v)
 }
 #ifdef OBS_PS
 static int32_t decoded[9];
-static void powerPacket()
+static void powerInput()
 {
-    // Item use and target selection can be consumed by the first GameMove.
-    // Record the original values once even when this packet has no ticks.
     auto const &a = sPlayerInput[nLocalPlayer];
     decoded[0] = a.xVel;
     decoded[1] = a.yVel;
@@ -262,6 +271,12 @@ static void powerPacket()
     decoded[6] = a.nTarget;
     decoded[7] = a.h;
     decoded[8] = a.i;
+}
+
+static void powerPacket()
+{
+    // Include controller polls that have no game updates.
+    powerInput();
     fprintf(events, "packet %d %d %d", segment, ++packets, moveframes);
     for (auto x : decoded) fprintf(events, " %d", x);
     fputc('\n', events);
@@ -357,7 +372,8 @@ static void redTick(int left, int index, const input_t *a)
     if (!tick)
     {
         const char *action = getenv("CC_CONTROL");
-        bool const edm = action && (!strcmp(action, "write") || !strcmp(action, "read"));
+        bool const edm = action && !number("CC_DOS_WRITER")
+                         && (!strcmp(action, "write") || !strcmp(action, "read"));
         bool const live = action && !strcmp(action, "play");
         int const pref = number("CC_VANILLA_PREF");
         checkRules(live ? pref != 0 : !edm, pref);

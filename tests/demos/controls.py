@@ -109,8 +109,8 @@ def route66(wd, args):
 def audio(wd, args):
     # Enable the real audio path on SDL's dummy output. A silent PCM file
     # exercises the waveform decoder without requiring any commercial tracks.
-    args.remove("-nm")
-    args.remove("-ns")
+    args.remove("-nomusic")
+    args.remove("-nosound")
     cfg = wd / "config" / "rednukem.cfg"
     cfg.write_text(cfg.read_text().replace("Toggle = 0", "Toggle = 1"), encoding="ascii")
     with wave.open(str(wd / "track02.ogg"), "wb") as out:
@@ -131,13 +131,14 @@ def launch(entry, stage, wd, read=None, *, vanilla=None, commands=None):
     args, env = ports.prepare(base, stage, wd)
     q = catalog.authored(g)[row["case"]]
     demo = wd / "TEST.DMO"
-    explicit = args.pop()
-    require(explicit == "-dTEST.DMO:0", "Expected an explicit legacy demo")
+    explicit = args[-2:]
+    require(explicit == ["-playback", "TEST.DMO:0"], "Expected an explicit legacy demo")
+    del args[-2:]
     if row.get("single"):
         from scenarios.weapon_checks import create_script
         (wd / "BURST.CON").write_bytes(SINGLE_SHOT)
         create_script(wd)
-        args.append("-xTEST.CON")
+        args += ["-con", "TEST.CON"]
     action = "explicit"
     if name.startswith(("nodemo", "route66")):
         if name.startswith("nodemo"):
@@ -150,7 +151,7 @@ def launch(entry, stage, wd, read=None, *, vanilla=None, commands=None):
             attract = catalog.native_files(retail)[0]
         (wd / "DEMO1.DMO").write_bytes(attract)
         if name.endswith("explicit"):
-            args.append(explicit)
+            args.extend(explicit)
         else:
             demo.unlink()
             action = "guard"
@@ -164,44 +165,52 @@ def launch(entry, stage, wd, read=None, *, vanilla=None, commands=None):
         episode = int(name[-1])
         if episode == 2:
             link_or_copy(wd / "E1L1.MAP", wd / "E2L1.MAP")
-        args += [f"-v{episode}", "-l1", "-s2"]
+        args += ["-episode", str(episode), "-level", "1", "-skill", "2"]
     elif name.startswith("cheat-"):
         action = name[6:]
         room = Room().spr(40, x=-1700, y=-1200)
         if action == "boat":
             room.sectors[0].tag = 1
         (wd / "E1L1.MAP").write_bytes(room.serialize(g))
-        args += ["-v1", "-l1", "-s2"]
-    elif name == "vanilla-game" or name.startswith("native-edm"):
+        args += ["-episode", "1", "-level", "1", "-skill", "2"]
+    elif name == "vanilla-game" or name.startswith("native-edm") or row.get("writer") == "dmo":
         if read:
+            demo.unlink()  # Only the requested EDM belongs in this profile.
             action = "read"
             if row.get("seek"):
                 env["CC_EDM_SEEK"] = "1"
             link_or_copy(read, wd / EDM)
-            args.append(f"-d{EDM}:0")
+            args += ["-playback", f"{EDM}:0"]
         else:
             action = "write" if vanilla is None else "play"
             ticks = row.get("ticks", base[3]["ticks"])
             env["CC_TICKS"] = str(ticks)
-            args += [f"-v{DUKE_ADDONS.get(g, 0)+1}", "-l1", "-s2"]
+            args += ["-episode", str(DUKE_ADDONS.get(g, 0)+1), "-level", "1", "-skill", "2"]
             if action == "write":
-                args.append("-r")
+                if row.get("writer") == "dmo":
+                    env["CC_DOS_WRITER"] = "1"
+                    args += ["-record", "OUTPUT.DMO"]
+                else:
+                    args += ["-record", EDM]
+                    if entry[1] == "gameplay":
+                        # Keep regular recorder controls on the unmodified writer.
+                        env["CC_EDM_FIXTURE"] = row["fixture"]
             if commands is None:
                 commands = command_bytes(q.seq, ticks)
             require(len(commands) == ticks*COMMAND.size, "Wrong number of Rednukem inputs")
             (wd / "commands.bin").write_bytes(commands)
     elif name == "pause-rewind":
         action = "rewind"
-        args.append(explicit)
+        args.extend(explicit)
         env["CC_SEGMENTS"] = "2"
     else:
         action = "advance"
-        args.append(explicit)
+        args.extend(explicit)
         if name != "episode-end":
             level = 5 if name == "secret-spawn" else 1
             room = Room(start=ENTRY[:2], angle=ENTRY[2])
             (wd / mapname(g, episode=DUKE_ADDONS.get(g, 0), level=level)).write_bytes(room.serialize(g))
-    if action in ("write", "read") or vanilla:
+    if (action in ("write", "read") and not env.get("CC_DOS_WRITER")) or vanilla:
         # An EDM must suppress the preference. Ordinary gameplay must honor it.
         script = "cl_vanilla 1\n"
         if action == "write":
@@ -378,12 +387,11 @@ def vehicle_modes(entry, stage, wd, recording):
             require(not mismatch, ("enhanced play vs recording", mismatch))
 
 
-def native(entry, stage, wd, raw, lines):
-    from porttrace import HEADER, STRIDE, event
+def check_recording(entry, wd, raw, lines):
+    from porttrace import STRIDE
 
     ticks = entry[3]["ticks"]
-    path = wd / EDM
-    data = path.read_bytes()
+    data = (wd / EDM).read_bytes()
     require(data[:11] == b"E32SAVEGAME" and data[-4:] == b"EnD!" and b"sYnC" in data,
             "Missing EDM header, synchronization block or trailer")
     config = entry[3].get("config", {})
@@ -394,6 +402,23 @@ def native(entry, stage, wd, raw, lines):
     require(only(lines, "closed") == (ticks+1, 0, 1), "EDM was not finalized")
     commands = (wd / "commands.bin").read_bytes()
     require(len(raw) == ticks*STRIDE and len(commands) == ticks*COMMAND.size, "Wrong recorded length")
+    check_commands(entry, raw, commands)
+
+
+def native(entry, stage, wd, raw, lines):
+    check_recording(entry, wd, raw, lines)
+    folder = wd / "replay"
+    folder.mkdir()
+    replay, events = launch(entry, stage, folder, read=wd / EDM)
+    result = check_playback(entry, replay, events, raw)
+    if result[0] == "pass" and entry[3].get("issue") == 372:
+        vehicle_modes(entry, stage, wd, raw)
+    return result
+
+
+def check_commands(entry, raw, commands):
+    from porttrace import HEADER, STRIDE
+
     walls = entry[3].get("walls")
     for i, cmd in enumerate(COMMAND.iter_unpack(commands)):
         row = HEADER.unpack_from(raw, i*STRIDE)
@@ -403,9 +428,15 @@ def native(entry, stage, wd, raw, lines):
             # the animation flag one tick later, before the next snapshot.
             expected = -1 if i < 36 else int(i == 36)
             require((row[61], row[91]) == (walls, expected), ("recorded force field", i+1))
-    folder = wd / "replay"
-    folder.mkdir()
-    replay, events = launch(entry, stage, folder, read=path)
+
+
+def check_playback(entry, replay, events, raw=None):
+    """Validate the native reader both with and without a fresh writer trace."""
+    from porttrace import STRIDE, event
+
+    ticks = entry[3]["ticks"]
+    config = entry[3].get("config", {})
+    diffs = config.get("diffs", 1)
     selected(entry, events)
     start = event(events, "start", 0)
     end = event(events, "end", 0)
@@ -413,9 +444,10 @@ def native(entry, stage, wd, raw, lines):
             and int(start[7]) == DUKE_ADDONS.get(entry[0], 0), "Wrong EDM or starting map")
     if end[-1] == "corrupt":
         count = len(replay) // STRIDE
-        mismatch = compare_state(raw, replay, min(count, ticks), native=True)
-        if mismatch:
-            return mismatch
+        if raw is not None:
+            mismatch = compare_state(raw, replay, min(count, ticks), native=True)
+            if mismatch:
+                return mismatch
         snapshots = numbers(events, "snapshot")
         detail = f"EDM reader rejected the recording, code {end[5]} after {count}/{ticks} ticks"
         if snapshots and snapshots[-1][1]:
@@ -433,6 +465,8 @@ def native(entry, stage, wd, raw, lines):
     errors = numbers(events, "unsynced")
     if errors:
         return "rng", errors[0][0], "Native seed check failed"
+    if raw is None:
+        return "pass", total, ""
     position = 0
     for start, stop in passes:
         result = compare_state(memoryview(raw)[start*STRIDE:], memoryview(replay)[position*STRIDE:],
@@ -440,8 +474,6 @@ def native(entry, stage, wd, raw, lines):
         if result:
             return result[0], position+result[1], f"input {start+result[1]}, {result[2]}"
         position += stop-start
-    if entry[1] == "controls" and entry[3].get("issue") == 372:
-        vehicle_modes(entry, stage, wd, raw)
     return "pass", total, ""
 
 

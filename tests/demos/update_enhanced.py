@@ -1,4 +1,4 @@
-"""Review a complete capture. Only --apply writes enhanced/expected.json."""
+"""Review a complete capture. Only --apply replaces enhanced signatures and EDM files."""
 
 import argparse
 import csv
@@ -9,7 +9,7 @@ from pathlib import Path
 import build
 import frozen
 import suites
-from enhanced import cases, trace
+from enhanced import cases, edm, trace
 from kit import BASE
 from reference import require
 
@@ -42,7 +42,7 @@ def read_capture(folder):
     require(sorted(r["test"] for r in results) == keys and
             all(r["status"] == "captured" and r["suite"] == "enhanced" for r in results),
             "Missing or unsuccessful capture results")
-    updates = {}
+    updates, recordings = {}, {}
     for result in results:
         key = result["test"]
         first, second = trace.decode((folder / key / "candidate.json").read_bytes())
@@ -50,47 +50,74 @@ def read_capture(folder):
         trace.validate(second)
         require(first == second and first["ticks"] == int(result["observations"]),
                 (key, "Repeated captures differ or have the wrong length"))
-        require(first["inputs"] == cases.inputs(recipes[key])[2], (key, "Recipe changed since capture"))
+        entry = recipes[key]
+        commands, _, identity = cases.inputs(entry)
+        require(first["inputs"] == identity, (key, "Recipe changed since capture"))
+        data = (folder / key / edm.OUTPUT).read_bytes()
+        edm.verify(entry, commands, data, first)
+        recordings[key] = data
         updates[key] = first
-    return meta["baseline"], updates
+    return meta["baseline"], updates, recordings
 
 
-def replace(previous, content):
-    # The destination is deliberately fixed. No option can redirect this
-    # writer to a DOS fixture, an original observation or a lock file.
-    dest = trace.EXPECTED
+def atomic_write(dest, content):
+    dest.parent.mkdir(parents=True, exist_ok=True)
     pending = None
     try:
         with tempfile.NamedTemporaryFile(dir=dest.parent, delete=False) as out:
             pending = Path(out.name)
             out.write(content)
-        require(previous == trace.revision(), "Another update changed the baseline")
         os.replace(pending, dest)
-        trace.references.cache_clear()
     finally:
         if pending:
             pending.unlink(missing_ok=True)
 
 
+def replace(previous, content, recordings=None):
+    # Only catalog IDs determine destinations. Never copy arbitrary files or
+    # paths from a report. Roll back replaced EDMs if any later write fails.
+    require(previous == trace.revision(), "Another update changed the baseline")
+    saved = {}
+    try:
+        for key, data in (recordings or {}).items():
+            dest = edm.path(key)
+            saved[dest] = dest.read_bytes() if dest.exists() else None
+            atomic_write(dest, data)
+        require(previous == trace.revision(), "Another update changed the baseline")
+        atomic_write(trace.EXPECTED, content)
+        trace.references.cache_clear()
+    except BaseException:
+        for dest, original in saved.items():
+            if original is None:
+                dest.unlink(missing_ok=True)
+            elif not dest.exists() or dest.read_bytes() != original:
+                atomic_write(dest, original)
+        raise
+
+
 def update(name, apply=False):
     frozen.verify()
-    previous, updates = read_capture(report_folder(name))
+    previous, updates, recordings = read_capture(report_folder(name))
     current = trace.parse(trace.EXPECTED.read_bytes()) if previous else {}
     changes = {k: r for k, r in updates.items() if current.get(k) != r}
-    for key in sorted(changes):
-        row = changes[key]
+    files = {k: data for k, data in recordings.items()
+             if not edm.path(k).is_file() or edm.path(k).read_bytes() != data}
+    for key in sorted(set(changes) | set(files)):
+        row = updates[key]
         if key in current:
-            diff = [field for field in ("inputs", "ticks", "state", "rng", "blocks") if current[key][field] != row[field]]
-            reason = ", ".join(diff)
+            diff = [field for field in ("inputs", "edm", "ticks", "state", "rng", "blocks")
+                    if current[key].get(field) != row.get(field)]
+            reason = ", ".join(diff) or "Restore EDM file"
             print(f"{key}  {reason}  {trace.compare(current[key], row)[2]}")
         else:
             print(f"{key}  new  {row['ticks']} updates")
     content = trace.encode({**current, **changes})
     trace.parse(content)
-    if changes and apply:
-        replace(previous, content)
-    print(f"{len(changes)} changed out of {len(updates)} captured. " +
-          ("Updated enhanced/expected.json." if apply and changes else "No files changed."))
+    changed = len(changes.keys() | files.keys())
+    if changed and apply:
+        replace(previous, content, files)
+    print(f"{changed} changed out of {len(updates)} captured, {len(files)} EDM files. " +
+          ("Updated enhanced references." if apply and changed else "No files changed."))
 
 
 def main():

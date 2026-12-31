@@ -15,3 +15,4 @@ fixtures/**/*.MAP binary
 fixtures/**/*.INI binary
 fixtures/**/*.CON text eol=crlf
 vendor/*.tar.xz binary
+enhanced/edm/**/*.edm binary

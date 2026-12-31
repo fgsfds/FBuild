@@ -36,14 +36,16 @@ def check(binary_dir, data, work, port, mode):
         if ext == ".exe" or path.exists():
             shutil.copyfile(path, (app_dir if ext == ".exe" else work) / path.name)
     args = [str(app_dir / (port + ".exe")), "-nosetup", "-noautoload", "-nologo", "-noinstancechecking"]
-    if mode not in ("portable", "profile"):
+    if mode == "portable":
+        args.append("-portable")
+    elif mode not in ("default", "profile"):
         args += ["-profile", "."]
     if port == "rednukem":
         args += ["-gamegrp", "DUKE3D.GRP"]
     if port == "pcexhumed" and mode != "audio":
         args.append("-nosound")
 
-    root = app_dir if mode == "portable" else work
+    root = app_dir if mode in ("default", "portable") else work
     if mode == "profile":
         args += ["-profile", "my profile"]
         root = work / "my profile"
@@ -198,7 +200,7 @@ def main():
         for game in sorted(set(GAMES.values())):
             ports.stage(game, scratch / game)
         for port, game in GAMES.items():
-            modes = ["audio", "portable", "cwd", "profile", "custom", "busy", "invalid", "locked", "safe",
+            modes = ["audio", "default", "portable", "cwd", "profile", "custom", "busy", "invalid", "locked", "safe",
                      "listgames", "diagnostics"]
             if game == "blood":
                 modes.extend(["remembered", "explicit", "missing"])

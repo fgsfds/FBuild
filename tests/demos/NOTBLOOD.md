@@ -6,12 +6,12 @@ Use the [shared test setup](README.md#local-setup). Keep game data in `tests/dem
 
 | Check | Reference | Pass condition |
 | --- | --- | --- |
-| Vanilla demo playback | Stored Blood 1.21 traces | All 247 checks match across the full input stream, including transitions and batches. |
-| Enhanced gameplay | [FBuild enhanced results](enhanced/expected.json) | All 19 gameplay cases match, including fast switching, enemy behavior, player speed and projectile collision. |
+| Vanilla demo playback | Stored Blood 1.21 traces | Check all 247 cases. The #508 `attract-priority` case reports `selection` on current master because explicit playback wins. Preserve the original DOS result. |
+| Enhanced gameplay | [NotBlood EDMs](enhanced/edm/notblood/) and [FBuild results](enhanced/expected.json) | All 22 cases match, including weapon history, fast switching, enemy behavior, player speed and projectile collision. |
 | Additional mutators, saves and network | [NotBlood 06207b139](https://github.com/clipmove/NotBlood/tree/06207b1393dcc89b045f30a5546775c3f199b5e9) | Match the pinned build with the same data and settings. |
 | Other ports | Default local suite and existing save files | Preserve the default test selection, recorded outcomes and player files. |
 
-Build the private observers once for both ports. The default run exercises both ports and writes distinct `blood/...` and `notblood/...` entries in one report. NBlood's native `-record` probes do not apply to NotBlood.
+Build the private observers once for both ports. The default run exercises both ports and writes distinct `blood/...` and `notblood/...` entries in one report. Both ports record DOS DEM and enhanced EDM files. The two EDM formats are incompatible.
 
 ```powershell
 python tests/demos/build.py ports -j 4
@@ -22,9 +22,11 @@ python tests/demos/run.py --games blood --jobs 4
 
 The [FBuild harness](README.md) is the only validation path. It checks the command queue, player state and random seed against the saved DOS references in vanilla mode. The [Blood fixtures](fixtures/blood/) include the DOS-compatible TEST097 and TEST117. Keep the fixtures, maps and test INI out of `notblood.pk3`.
 
-The saved Vanilla Mode preference controls ordinary single-player gameplay. Both legacy on values now use DOS mouse look, weapon selection and collision behavior. Playback and recording always use the DOS rules in NotBlood. The playlists load the old `VanillaMode = 2` setting and the batches start with vanilla off and mutators enabled. Both must still match the same DOS results. The separate `notblood/recording/dos-writer` check records one input with the preference off. It verifies the DOS header, the forced recording mode and the restored setting before playing the fixture. Use `--keep` to inspect the resulting `PROBE.DEM`.
+The saved Vanilla Mode preference controls ordinary single-player gameplay. Both legacy on values use DOS mouse look, weapon selection and collision behavior. DOS DEMs force vanilla rules even with mutators enabled. Playlists exercise the legacy `VanillaMode = 2` setting. The DOS writer checks cover a single input, a shot and the 1,024-input boundary. The separate `dos-writer` probe verifies restoration immediately after closing `PROBE.DEM`.
 
-With vanilla disabled, [scripted commands](enhanced/cases.py) enter the normal single-player queue. No DEM is open. The harness checks that each requested setting took effect and observes the player and actors after every update. Five additional controls run ordinary vanilla gameplay with the same commands as DOS demos. The [enhanced review procedure](README.md#updating-enhanced-references) applies only to intentional gameplay changes.
+Enhanced cases use `-playback OUTPUT.EDM` in a profile with vanilla enabled and opposing mutator settings. Verify the active settings, each command and the post-update player, actors and random state through the last input. The NotBlood writer stores a 20-byte input and per-player profiles. Last Weapon uses the high key bit. On the restart input in `refill`, the enhanced writer closes and restores the prior mode. Five additional controls run ordinary vanilla gameplay against frozen DOS results.
+
+Use the [enhanced review procedure](README.md#updating-enhanced-references) for intentional changes. Capture verifies recording and replay against unrecorded play with the same [input recipe](enhanced/cases.py). Keep `notblood.pk3` free of fixtures.
 
 ### Differences from the original upstream build
 

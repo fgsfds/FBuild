@@ -167,7 +167,7 @@ def gameplay_digests(keys, values):
     return signatures(keys, lines)["full"]
 
 
-def check_part(entry, j, name, raw, events, shortcuts=False, filename="TEST.DMO"):
+def check_part(entry, j, name, raw, events, shortcuts=False, filename="TEST.DMO", *, recorded=None):
     g, kind, label, info = entry
     is_list = kind == "sequences"
     ref = catalog.baselines(g)[name]
@@ -206,7 +206,10 @@ def check_part(entry, j, name, raw, events, shortcuts=False, filename="TEST.DMO"
                 return "header", "wrong playlist order"
             demo = catalog.native_files(entry)[1][f"DEMO{j % 3 + 1}.DMO"]
         # Rewinding an open file does not re-read the original header.
-        failure = playback.check_dmo_options(g, demo, j if is_list else 0, events)
+        # A recorder round trip imports its own option bytes. Commands
+        # and every simulated tick still use the original DOS reference.
+        options = demo if recorded is None else recorded
+        failure = playback.check_dmo_options(g, options, j if is_list else 0, events)
         if failure:
             return failure
     ending = playback.end_event(g, name, attract)

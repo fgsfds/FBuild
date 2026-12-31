@@ -18,7 +18,7 @@ MIXED = ((1, 1), (3, 1), (2, 0), (-3, -3), (0, -2), (-7, -9),
 COMMAND = struct.Struct("<9i")
 HEADER = 1382
 WIDTH = 17
-MIXED_DEMOS = ("ONE.DEM", "OUTPUT.DEM", "TWO.DEM")
+MIXED_DEMOS = ("ONE.DEM", "OUTPUT.EDM", "TWO.DEM")
 
 
 def entries(game):
@@ -71,7 +71,7 @@ def polls(case):
         require(seq[pos:pos+steps] == [seq[pos]] * steps, "Inconsistent catch-up inputs")
         pos += steps
         for step, delta in zip((0, steps), pair, strict=True):
-            yield struct.pack("<10i", step, delta*scale, x*16384, y*16384, buttons, target, 92+h, item, 0, 0)
+            yield struct.pack("<10i", step, delta*scale, x*16384, y*16384, buttons, target, (92+h)*65536, item, 0, 0)
     require(pos == len(seq), "Missing controller polls")
 
 
@@ -138,15 +138,15 @@ def prepare(entry, folder):
             relative = "episodes/" + row["prefix"] + ".INI"
             (folder / "episodes").mkdir()
             shutil.copyfile(folder / "BLOOD.INI", folder / relative)
-            return ["-ini", relative, "-record"]
-        return ["-record"]
+            return ["-ini", relative, "-nodemo"]
+        return ["-nodemo"]
     if row["issue"] == 964:
         data = b"".join(COMMAND.pack(*cmd) for cmd in commands(row["count"]))
         (folder / "commands.bin").write_bytes(data)
-        return ["-record", "OUTPUT.DEM"]
+        return ["-record", "OUTPUT.EDM"]
     require(row["issue"] == 965, "Unknown recording check")
     (folder / "polls.bin").write_bytes(b"".join(polls(row["case"])))
-    return ["-nosound", "-1", "-record"]
+    return ["-nosound", "-level", "1", "-record", "DATA.VCR"]
 
 
 def check_names(row, folder, events):
@@ -189,7 +189,7 @@ def check(entry, folder, events):
     if row["issue"] == 508:
         return check_names(row, folder, events)
     if row["issue"] == 964:
-        path = folder / "OUTPUT.DEM"
+        path = folder / "OUTPUT.EDM"
         return check_blood(path.read_bytes() if path.is_file() else b"", row["count"], events)
     require(row["issue"] == 965, "Unknown recording check")
     path = folder / "DATA.VCR"
@@ -210,17 +210,17 @@ def check(entry, folder, events):
 def playback(entry, folder):
     """Reopen the actual output through the normal reader or attract loop."""
     if entry[0] == PS:
-        return ["-nosound", "-playback"]
+        return ["-nosound", "-playback", "DATA.VCR"]
     if entry[3].get("mixed"):
         import blood
 
         for i, name in enumerate(MIXED_DEMOS):
-            data = (folder / name).read_bytes() if name == "OUTPUT.DEM" else blood.recording(name)
+            data = (folder / name).read_bytes() if name == "OUTPUT.EDM" else blood.recording(name)
             (folder / f"BLOOD{i:03}.DEM").write_bytes(data)
         # A short header after the native DEM must not inherit its other fields.
         (folder / "BLOOD001A.DEM").write_bytes(b"EDM\x1a")
         return []
-    return ["-playback", "OUTPUT.DEM"]
+    return ["-playback", "OUTPUT.EDM"]
 
 
 def mixed_readback(folder, raw, lines, count):
@@ -230,7 +230,7 @@ def mixed_readback(folder, raw, lines, count):
 
     expected, ticks = [], []
     for i, name in enumerate(MIXED_DEMOS):
-        inputs = list(commands(count) if name == "OUTPUT.DEM" else legacy_inputs(blood.recording(name)))
+        inputs = list(commands(count) if name == "OUTPUT.EDM" else legacy_inputs(blood.recording(name)))
         start = event(lines, "start", i)
         stop = event(lines, "end", i)
         if start[2].upper() != f"BLOOD{i:03}.DEM" or int(start[4]) != len(inputs):

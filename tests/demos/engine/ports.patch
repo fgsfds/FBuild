@@ -1,39 +1,49 @@
 --- a/source/blood/src/aicult.cpp
 +++ b/source/blood/src/aicult.cpp
-@@ -279,3 +279,5 @@
+@@ -277,6 +277,8 @@
+     spritetype *pTarget = &sprite[pXSprite->target];
      int dx = pTarget->x-pSprite->x;
      int dy = pTarget->y-pSprite->y;
 +    extern unsigned auditLostTargets;
 +    if (VanillaMode() && !xspriRangeIsFine(pTarget->extra)) ++auditLostTargets;
      aiChooseDirection(pSprite, pXSprite, getangle(dx, dy));
+     if (aiTargetIsDead(pTarget))
+     {
 --- a/source/blood/common/aizomba.cpp
 +++ b/source/blood/common/aizomba.cpp
-@@ -135,3 +135,5 @@
+@@ -133,6 +133,8 @@
+     spritetype *pTarget = &sprite[pXSprite->target];
      int dx = pTarget->x-pSprite->x;
      int dy = pTarget->y-pSprite->y;
 +    extern unsigned auditLostTargets;
 +    if (VanillaMode() && !xspriRangeIsFine(pTarget->extra)) ++auditLostTargets;
      aiChooseDirection(pSprite, pXSprite, getangle(dx, dy));
-@@ -186,3 +188,5 @@
+     if (aiTargetIsDead(pTarget))
+     {
+@@ -183,6 +185,8 @@
+     }
      int dx = pTarget->x-pSprite->x;
      int dy = pTarget->y-pSprite->y;
 +    extern unsigned auditLostTargets;
 +    if (VanillaMode() && !xspriRangeIsFine(pTarget->extra)) ++auditLostTargets;
      aiChooseDirection(pSprite, pXSprite, getangle(dx, dy));
+     if (aiTargetIsDead(pTarget))
+     {
 --- a/source/blood/src/blood.cpp
 +++ b/source/blood/src/blood.cpp
-@@ -1409,6 +1409,10 @@
-                 gDemo.Create(NULL);
-             else
-                 gDemo.Create(OptArgv[0]);
-+            {
-+                extern void AuditRecording(CDemo &);
-+                AuditRecording(gDemo);
-+            }
-             break;
-         case 8:
-             gRobust = 1;
-@@ -1822,6 +1826,11 @@
+@@ -1745,6 +1745,11 @@
+     UpdateNetworkMenus();
+     if (g_appProfile.record && !gDemo.Create(g_appProfile.record))
+         ThrowError("Cannot record demo: %s", g_appProfile.record);
++    if (getenv("CC_RECORD"))
++    {
++        extern void AuditRecording(CDemo &);
++        AuditRecording(gDemo);
++    }
+     if (g_appProfile.playback)
+     {
+         if (!gDemo.SetupPlayback(g_appProfile.playback))
+@@ -1755,6 +1760,11 @@
      viewSetCrosshairColor(CrosshairColors.r, CrosshairColors.g, CrosshairColors.b);
      gQuitGame = 0;
      gRestartGame = 0;
@@ -47,7 +57,7 @@
          KB_ClearKeysDown();
 --- a/source/blood/src/demo.cpp
 +++ b/source/blood/src/demo.cpp
-@@ -45,6 +45,17 @@
+@@ -46,6 +46,17 @@
  #include "player.h"
  #include "screen.h"
  #include "view.h"
@@ -65,7 +75,7 @@
  
  int nBuild = 0;
  
-@@ -249,4 +259,9 @@
+@@ -230,6 +241,11 @@
      at0 = 0;
      at1 = 0;
      m_bLegacy = false;
@@ -75,7 +85,9 @@
 +        Audit::checkRules(pref, pref);
 +    }
  }
-@@ -385,6 +397,7 @@
+ 
+ bool CDemo::SetupPlayback(const char *pzFile)
+@@ -390,6 +406,7 @@
          gGameMenuMgr.Push(&menuMain, -1);
          at2 = 1;
      }
@@ -83,7 +95,7 @@
      gNetFifoClock = totalclock;
      gViewMode = 3;
  _DEMOPLAYBACK:
-@@ -411,6 +422,7 @@
+@@ -414,6 +431,7 @@
                  gSkill = gGameOptions.nDifficulty;
                  for (int i = 0; i < 8; i++)
                      playerInit(i, 0);
@@ -91,7 +103,7 @@
                  StartLevel(&gGameOptions);
                  for (int i = 0; i < 8; i++)
                  {
-@@ -435,6 +448,8 @@
+@@ -438,6 +456,8 @@
                  memcpy(&gFifoInput[gNetFifoHead[p]&255], &at1aa[v4&1023], sizeof(GINPUT));
                  gNetFifoHead[p]++;
                  v4++;
@@ -100,7 +112,9 @@
                  if (v4 >= atf.nInputCount)
                  {
                      ready2send = 0;
-@@ -460,4 +475,14 @@
+@@ -458,8 +478,18 @@
+                 }
+             }
              gNetFifoClock += kTicsPerFrame;
 +            // DOS captures sample the queue before processing. Native
 +            // gameplay must include the effects of the very last command.
@@ -115,7 +129,9 @@
 +                Audit::bloodInput(Audit::tick + 1, atf.nInputCount, queued);
 +            }
              ready2send = 0;
-@@ -467,6 +492,7 @@
+         }
+         if (engineFPSLimit())
+@@ -470,6 +500,7 @@
                  quitevent = 0;
              }
              MUSIC_Update();
@@ -123,7 +139,8 @@
              viewDrawScreen();
              if (gInputMode == INPUT_MODE_1 && CGameMenuMgr::m_bActive)
                  gGameMenuMgr.Draw();
-@@ -585,5 +599,8 @@
+@@ -590,6 +621,9 @@
+         bitWriter.write(pInput->q16mlook, 32);
      }
      fwrite(pBuffer, 1, nInputSize*nCount, hRFile);
 +    if (Audit::number("CC_RECORD") == 964)
@@ -142,11 +159,14 @@
  void clipmove_errorlogger(vec3_t* const pos, int32_t xvect, int32_t yvect)
  {
      if (clipmove_warned & 1)
-@@ -1805,3 +1806,4 @@
+@@ -1804,6 +1805,7 @@
+ 
              if (cnt == clipmoveboxtracenum)
                  clipReturn = (uint16_t) clipobjectval[hitwall];
 +            if (clipnum > 512 && cnt > 1) ++auditCrowdedSlides;
              hitwalls[cnt] = hitwall;
+ 
+             // Blood 1.21 stored 16-bit hit indices just after 512 clip lines.
 --- a/source/build/src/winbits.cpp
 +++ b/source/build/src/winbits.cpp
 @@ -286,7 +286,7 @@
@@ -160,7 +180,7 @@
  }
 --- a/source/exhumed/src/exhumed.cpp
 +++ b/source/exhumed/src/exhumed.cpp
-@@ -1485,6 +1485,9 @@
+@@ -1561,6 +1561,9 @@
      }
  }
  
@@ -170,43 +190,56 @@
  uint8_t ReadPlaybackInputs()
  {
      demo_input input;
-@@ -1500,6 +1503,7 @@
-         sPlayerInput[nLocalPlayer].nItem = input.nItem;
-         sPlayerInput[nLocalPlayer].h = B_LITTLE32(input.h);
-         sPlayerInput[nLocalPlayer].i = input.i;
+@@ -1584,6 +1587,7 @@
+             sPlayerInput[nLocalPlayer].nAngle = axes[0];
+             sPlayerInput[nLocalPlayer].horizon = axes[1];
+         }
 +        Audit::powerPacket();
- 
          besttarget = sPlayerInput[nLocalPlayer].nTarget;
          Ra[nLocalPlayer].nTarget = besttarget;
-@@ -1549,4 +1553,9 @@
+         return kTrue;
+@@ -1598,6 +1602,12 @@
      kclose(hVCRRead);
      hVCRRead = buildvfs_kfd_invalid;
      bInDemo = bPlayback = kFalse;
-+    Audit::checkRules(false, 0);
++    int const pref = Audit::number("CC_VANILLA_PREF");
++    Audit::checkRules(pref != 0, pref);
 +    if (levelnew > 99)
 +        Audit::finish("end-level", levelnew);
 +    else
-+        Audit::finish("vcr-eof");
- }
-@@ -1783,6 +1783,8 @@
-     moveframes--;
++        Audit::finish(enhancedDemo ? "edm-eof" : "vcr-eof");
  }
  
-+#include "../../../input_replay.h"
+ void SetHiRes()
+@@ -1831,6 +1841,8 @@
+     totalmoves++;
+     moveframes--;
+ }
 +
++#include "../../../input_replay.h"
+ 
  #if defined(_WIN32) && defined(DEBUGGINGAIDS)
  // See FILENAME_CASE_CHECK in cache1d.c
- static int32_t check_filename_casing(void)
-@@ -2416,6 +2421,8 @@
+@@ -2374,7 +2386,8 @@
+ MENU:
+     StopPlayback();
+     SavePosition = -1;
+-    nMenu = menu_Menu(0);
++    // Training is level zero. The public -level option starts at one.
++    nMenu = Audit::number("CC_TRAINING") ? 3 : menu_Menu(0);
+     switch (nMenu)
+     {
+     case -1:
+@@ -2434,6 +2447,8 @@
      if (bPlayback)
      {
          menu_GameLoad2(hVCRRead, true);
-+        Audit::start(bInDemo?"DEMO.VCR":"DATA.VCR",GameStats.nMap,0,1,bInDemo,0);
++        Audit::start(bInDemo ? "DEMO.VCR" : g_appProfile.playback, GameStats.nMap, 0, 1, bInDemo, 0);
 +        Audit::powerHeader();
          levelnew = GameStats.nMap;
          levelnum = GameStats.nMap;
          forcelevel = GameStats.nMap;
-@@ -2574,6 +2574,8 @@
+@@ -2553,6 +2568,8 @@
      tclocks2 = totalclock;
      CONTROL_BindsEnabled = 1;
  
@@ -215,48 +248,38 @@
      cdSuccess = true;
      // Game Loop
      while (1)
-@@ -2572,6 +2580,22 @@
+@@ -2590,6 +2607,12 @@
              if (moveframes > 4)
                  moveframes = 4;
  
-+            // Simulate horizontal controller deltas between and on game ticks.
-+            // Leave the game's input consumption and VCR writer unchanged.
-+            if (bRecord && Audit::number("CC_RECORD") == 965)
++            if (bRecord && !AuditReadPoll())
 +            {
-+                static FILE *polls = fopen("polls.bin", "rb");
-+                auto &sample = Audit::poll;
-+                if (!polls) exit(157);
-+                if (fread(sample, sizeof(sample), 1, polls) != 1)
-+                {
-+                    fclose(polls);
-+                    fclose(vcrfpwrite);
-+                    exit(0);
-+                }
-+                moveframes = sample[0];
-+                nPlayerDAng += sample[1];
++                if (fclose(vcrfpwrite)) exit(157);
++                Audit::finish("record");
++                exit(0);
 +            }
              if (moveframes != 0)
                  tclocks2 = totalclock;
  
-@@ -2599,4 +2623,17 @@
+@@ -2617,6 +2640,8 @@
+             else if (moveframes)
              {
                  GetLocalInput();
-+                if (bRecord && Audit::number("CC_RECORD") == 965)
-+                {
-+                    auto const &in = Audit::poll;
-+                    lPlayerXVel = in[2];
-+                    lPlayerYVel = in[3];
-+                    lLocalButtons = in[4];
-+                    lLocalCodes = 0;
-+                    besttarget = in[5];
-+                    nVertPan[nLocalPlayer] = fix16_from_int(in[6]);
-+                    sPlayerInput[nLocalPlayer].nItem = in[7];
-+                    sPlayerInput[nLocalPlayer].h = in[8];
-+                    sPlayerInput[nLocalPlayer].i = in[9];
-+                }
++                if (bRecord)
++                    AuditSetInput();
  
                  SetLocalInput();
-@@ -2645,6 +2682,7 @@
+             }
+@@ -2647,10 +2672,16 @@
+             while (moveframes && levelnew < 0)
+             {
+                 if (bRecord && !bInDemo) {
++                    if (enhancedDemo)
++                    {
++                        if (!Audit::fp) Audit::start(g_appProfile.record, levelnum, 0, 1, 0, 0);
++                        Audit::powerPacket();
++                    }
+                     WritePlaybackInputs();
                  }
  
                  GameMove();
@@ -264,7 +287,7 @@
                  // if (nNetTime > 0)
                  // {
                  //     nNetTime--;
-@@ -2676,6 +2714,7 @@
+@@ -2682,6 +2713,7 @@
  
              if (engineFPSLimit())
              {
@@ -296,7 +319,7 @@
  }
 --- a/source/rr/src/demo.cpp
 +++ b/source/rr/src/demo.cpp
-@@ -28,6 +28,8 @@
+@@ -30,6 +30,8 @@
  #include "input.h"
  #include "screens.h"
  
@@ -305,7 +328,7 @@
  bool g_noDemo = false;
  char g_firstDemoFile[BMAX_PATH];
  
-@@ -131,6 +133,11 @@
+@@ -147,6 +149,11 @@
          g_demo_legacy = 0;
      }
  
@@ -314,10 +337,10 @@
 +        Audit::openFiles();
 +        fprintf(Audit::events, "attempt %s\n", demofnptr);
 +    }
-     g_demo_recFilePtr = kopen4loadfrommod(demofnptr, g_loadFromGroupOnly);
-     if (g_demo_recFilePtr == -1)
-     {
-@@ -219,6 +226,7 @@
+     bool const explicitDemo = g_whichDemo == 1 && g_firstDemoFile[0];
+     g_demo_recFilePtr = explicitDemo ? g_appProfile.openDemo(demofnptr)
+                                     : kopen4loadfrommod(demofnptr, g_loadFromGroupOnly);
+@@ -244,6 +251,7 @@
              g_player[i].ps->auto_aim = 1;
          }
  
@@ -325,7 +348,7 @@
          g_demo_totalCnt = demoHeader.reccnt/ud.multimode;
  
          i = g_demo_totalCnt/REALGAMETICSPERSEC;
-@@ -236,6 +244,7 @@
+@@ -262,6 +270,7 @@
          G_NewGame(ud.volume_number, ud.level_number, ud.player_skill);
  
          demo_reccnt_init = ud.reccnt = demoHeader.reccnt;
@@ -333,7 +356,7 @@
  
          return 1;
      }
-@@ -452,6 +461,7 @@
+@@ -556,6 +565,7 @@
  }
  
  static int32_t g_whichDemo = 1;
@@ -341,7 +364,7 @@
  
  static int32_t Demo_UpdateState(int32_t frominit)
  {
-@@ -662,6 +672,9 @@
+@@ -765,6 +775,9 @@
  
      if (!g_netServer && ud.multimode < 2)
          foundemo = G_OpenDemoRead(g_whichDemo);
@@ -351,7 +374,7 @@
  
      if (foundemo == 0)
      {
-@@ -703,6 +716,10 @@
+@@ -806,6 +819,10 @@
  #if KRANDDEBUG
          krd_enable(2);
  #endif
@@ -362,7 +385,7 @@
          if (g_demo_profile < 0)
          {
              Demo_SetupProfile();
-@@ -747,6 +764,7 @@
+@@ -850,6 +867,7 @@
  
                  if (g_demo_legacy)
                  {
@@ -370,7 +393,7 @@
                      klseek(g_demo_recFilePtr, initsyncofs, SEEK_SET);
                      g_levelTextTime = 0;
  
-@@ -794,6 +812,8 @@
+@@ -897,6 +915,8 @@
                  }
  
                  Demo_RestoreModes(menu);
@@ -379,7 +402,7 @@
              }
  
              if (g_demo_stopProfile)
-@@ -846,8 +866,10 @@
+@@ -956,6 +976,8 @@
                          else if (demo_hasdiffs && Bmemcmp(tmpbuf, "dIfF", 4)==0)
                          {
                              int32_t k = sv_readdiff(g_demo_recFilePtr);
@@ -388,9 +411,7 @@
  
                              if (k)
                              {
-                                 OSD_Printf("sv_readdiff() returned %d.\n", k);
-                                 CORRUPT(6);
-@@ -883,6 +905,7 @@
+@@ -993,6 +1015,7 @@
                          if (0)
                          {
  corrupt:
@@ -398,7 +419,7 @@
                              OSD_Printf(OSD_ERROR "Demo %d is corrupt (code %d).\n", g_whichDemo-1, corruptcode);
  nextdemo:
                              Menu_Open(myconnectindex);
-@@ -905,6 +928,8 @@
+@@ -1015,6 +1038,8 @@
  
                      if (demo_hasseeds)
                          outofsync = ((uint8_t)(randomseed>>24) != g_demo_seedbuf[bigi]);
@@ -407,7 +428,7 @@
                  }
  
                  for (TRAVERSE_CONNECT(j))
-@@ -945,7 +970,18 @@
+@@ -1055,7 +1080,18 @@
                      ud.config.SoundToggle = k;
                  }
  
@@ -426,7 +447,7 @@
  
                  if (g_demo_goalCnt > 0)
                  {
-@@ -956,6 +992,8 @@
+@@ -1066,6 +1102,8 @@
  //                               g_demo_cnt, g_demo_goalCnt, g_demo_cnt>=g_demo_goalCnt?" ":"\n");
                      if (g_demo_cnt>=g_demo_goalCnt)
                      {
@@ -435,7 +456,7 @@
                          g_demo_goalCnt = 0;
                          ud.config.SoundToggle = g_demo_soundToggle;
                      }
-@@ -965,6 +1003,11 @@
+@@ -1075,6 +1113,11 @@
          else if (foundemo && g_demo_paused)
          {
              totalclock = lockclock;
@@ -447,7 +468,7 @@
          }
  
          if (Demo_IsProfiling())
-@@ -1015,6 +1058,7 @@
+@@ -1125,6 +1168,7 @@
                      totalclock = ototalclock+4;
  
                      // draw status
@@ -455,7 +476,7 @@
                      Demo_DisplayProfStatus();
  
                      if (handleevents_peekkeys())
-@@ -1026,6 +1070,7 @@
+@@ -1136,6 +1180,7 @@
                      if (g_demo_paused && g_demo_rewind)
                          j = 65536-j;
  
@@ -463,7 +484,7 @@
                      G_DrawRooms(screenpeek, j);
                      G_DisplayRest(j);
  
-@@ -1163,6 +1208,9 @@
+@@ -1275,6 +1320,9 @@
          }
      }
  
@@ -475,7 +496,7 @@
  
 --- a/source/rr/src/game.cpp
 +++ b/source/rr/src/game.cpp
-@@ -8089,6 +8089,12 @@
+@@ -8100,6 +8100,12 @@
      return 1;
  }
  
@@ -488,7 +509,7 @@
  void app_crashhandler(void)
  {
      G_CloseDemoWrite();
-@@ -8601,6 +8607,12 @@
+@@ -8687,6 +8693,12 @@
          else g_player[myconnectindex].ps->palookup = g_player[myconnectindex].pcolor;
      }
  
@@ -501,6 +522,70 @@
      ud.warp_on = 0;
      KB_KeyDown[sc_Pause] = 0;   // JBF: I hate the pause key
  
+--- a/source/rr/src/gamevars.cpp
++++ b/source/rr/src/gamevars.cpp
+@@ -172,9 +172,20 @@
+ 
+     dfwrite_LZ4(&g_gameVarCount,sizeof(g_gameVarCount),1,fil);
+ 
++    bool const fixture = getenv("CC_EDM_FIXTURE") != nullptr;
+     for (bssize_t i = 0; i < g_gameVarCount; i++)
+     {
+-        dfwrite_LZ4(&(aGameVars[i]), sizeof(gamevar_t), 1, fil);
++        // Save the values and labels, never the recording process's addresses.
++        gamevar_t var = aGameVars[i];
++        if (fixture)
++        {
++            var.szLabel = nullptr;
++            if (var.flags & GAMEVAR_USER_MASK)
++                var.pValues = nullptr;
++            if (var.flags & GAMEVAR_PTR_MASK)
++                var.global = var.defaultValue = 0;
++        }
++        dfwrite_LZ4(&var, sizeof(var), 1, fil);
+         dfwrite_LZ4(aGameVars[i].szLabel, sizeof(uint8_t) * MAXVARLABEL, 1, fil);
+ 
+         if (aGameVars[i].flags & GAMEVAR_PERPLAYER)
+@@ -188,7 +199,10 @@
+ 
+     for (bssize_t i = 0; i < (MAXVOLUMES * MAXLEVELS); i++)
+         if (g_mapInfo[i].savedstate != NULL)
++        {
++            if (fixture) exit(177);  // never include another level in a fixture
+             savedstate[i] = 1;
++        }
+ 
+     dfwrite_LZ4(savedstate, sizeof(savedstate), 1, fil);
+ 
+--- a/source/rr/src/savegame.cpp
++++ b/source/rr/src/savegame.cpp
+@@ -1568,6 +1568,12 @@
+     }
+ 
+ 
++    // Stable fixture label instead of a timestamp and local revision.
++    if (char const *label = getenv("CC_EDM_FIXTURE"))
++    {
++        Bmemset(h.savename, 0, sizeof(h.savename));
++        Bstrncpyz(h.savename, label, sizeof(h.savename));
++    }
+     // write header
+     fwrite(&h, sizeof(savehead_t), 1, fil);
+ 
+@@ -1911,6 +1917,13 @@
+ static void sv_quotesave()
+ {
+     Bmemset(savegame_quotedef, 0, sizeof(savegame_quotedef));
++    // Leave the playback installation's own CON text in place. This also
++    // keeps the quote table empty in the periodic snapshot differences.
++    if (getenv("CC_EDM_FIXTURE"))
++    {
++        Bmemset(savegame_quotes, 0, MAXQUOTES * MAXQUOTELEN);
++        return;
++    }
+     for (int i = 0; i < MAXQUOTES; i++)
+         if (apStrings[i])
+         {
 --- a/source/rr/src/sounds.cpp
 +++ b/source/rr/src/sounds.cpp
 @@ -604,6 +604,8 @@
@@ -514,15 +599,18 @@
  }
 --- a/source/notblood/src/aicult.cpp
 +++ b/source/notblood/src/aicult.cpp
-@@ -431,3 +431,5 @@
+@@ -430,6 +430,8 @@
+     spritetype *pTarget = &sprite[pXSprite->target];
      int dx = pTarget->x-pSprite->x;
      int dy = pTarget->y-pSprite->y;
 +    extern unsigned auditLostTargets;
 +    if (VanillaMode() && !xspriRangeIsFine(pTarget->extra)) ++auditLostTargets;
      aiChooseDirection(pSprite, pXSprite, getangle(dx, dy));
+     if (aiTargetIsDead(pTarget))
+     {
 --- a/source/notblood/src/blood.cpp
 +++ b/source/notblood/src/blood.cpp
-@@ -2216,6 +2216,11 @@
+@@ -2138,6 +2138,11 @@
      viewSetCrosshairColor(CrosshairColors.r, CrosshairColors.g, CrosshairColors.b);
      gQuitGame = 0;
      gRestartGame = 0;
@@ -536,7 +624,9 @@
          KB_ClearKeysDown();
 --- a/source/notblood/src/demo.cpp
 +++ b/source/notblood/src/demo.cpp
-@@ -45,4 +45,11 @@
+@@ -44,7 +44,14 @@
+ #include "network.h"
+ #include "player.h"
  #include "screen.h"
 +#include "random.h"
 +unsigned auditLostTargets;
@@ -548,7 +638,9 @@
 +#include "../../../input_replay.h"
  
  int nBuild = 0;
-@@ -280,3 +287,8 @@
+ 
+@@ -240,10 +247,26 @@
+     }
      bRecording = 0;
      bPlaying = 0;
 +    if (Audit::segment >= 0)
@@ -557,7 +649,7 @@
 +        Audit::checkRules(pref, pref);
 +    }
  }
-@@ -284,4 +295,15 @@
+ 
  bool CDemo::SetupPlayback(const char *pzFile)
  {
 +    if (Audit::segment < 0 && Audit::number("CC_DOS_RECORD"))
@@ -573,19 +665,108 @@
 +    }
      bRecording = 0;
      bPlaying = 0;
-@@ -421,2 +443,3 @@
+     if (pzFile)
+@@ -411,6 +434,7 @@
+             gGameMenuMgr.Push(&menuFirstLaunch, -1);
+         at2 = 1;
      }
 +    if (Audit::number("CC_RATE")>1) timerInit(CLOCKTICKSPERSECOND*Audit::number("CC_RATE"));
      gNetFifoClock = totalclock;
-@@ -446,2 +453,3 @@
+     gViewMode = 3;
+ _DEMOPLAYBACK:
+@@ -436,6 +460,7 @@
+                 playerSetSkill(gGameOptions.nDifficulty); // set skill to same value as current difficulty
+                 for (int i = 0; i < kMaxPlayers; i++)
                      playerInit(i, 0);
 +                Audit::start(pCurrentDemo ? pCurrentDemo->zName : "-", gGameOptions.nLevel, atf.nInputCount, gNetPlayers, gGameOptions.uGameFlags, gGameOptions.nEpisode);
                  StartLevel(&gGameOptions);
-@@ -473,2 +481,3 @@
+                 for (int i = 0; i < kMaxPlayers; i++) // force player settings for demos
+                 {
+@@ -463,6 +488,8 @@
+                 memcpy(&gFifoInput[gNetFifoHead[p]&255], &at1aa[v4&1023], sizeof(GINPUT));
+                 gNetFifoHead[p]++;
                  v4++;
-+                Audit::bloodInput(v4, atf.nInputCount, gFifoInput[(gNetFifoHead[p] - 1) & 255][p]);
++                if (!Audit::number("CC_ENHANCED"))
++                    Audit::bloodInput(v4, atf.nInputCount, gFifoInput[(gNetFifoHead[p] - 1) & 255][p]);
                  if (v4 >= atf.nInputCount)
-@@ -505,2 +514,3 @@
+                 {
+                     ready2send = 0;
+@@ -483,8 +510,18 @@
+                 }
+             }
+             gNetFifoClock += kTicsPerFrame;
++            // DOS captures sample the queue before processing. Native
++            // gameplay must include the effects of the very last command.
++            bool const enhanced = Audit::number("CC_ENHANCED") != 0;
++            GINPUT const queued = enhanced ? gFifoInput[(gNetFifoHead[0]-1) & 255][0] : GINPUT{};
++            int const previous = gFrame;
+             if (!gQuitGame)
+                 ProcessFrame();
++            if (enhanced)
++            {
++                if (gFrame != previous + 1 || gNetFifoTail != Audit::tick + 1) exit(174);
++                Audit::bloodInput(Audit::tick + 1, atf.nInputCount, queued);
++            }
+             ready2send = 0;
+         }
+         if (engineFPSLimit())
+@@ -495,6 +532,7 @@
+                 quitevent = 0;
+             }
              MUSIC_Update();
 +            ++Audit::draws;
              viewDrawScreen();
+             if (gInputMode == INPUT_MODE_1 && CGameMenuMgr::m_bActive)
+             {
+--- a/source/blood/src/controls.cpp
++++ b/source/blood/src/controls.cpp
+@@ -155,6 +155,14 @@
+ int gViewLookRecenter;
+ int gCrouchToggleState = 0;
+ 
++static int auditWeaponButton = -1;
++void AuditWeaponButton(bool last)
++{
++    auditWeaponButton = last ? gamefunc_Last_Weapon : gamefunc_Alt_Weapon;
++    ctrlGetInput();
++    auditWeaponButton = -1;
++}
++
+ void ctrlGetInput(void)
+ {
+     ControlInfo info;
+@@ -329,6 +337,8 @@
+             gInput.keyFlags.prevWeapon = 1;
+         }
+ 
++        if (auditWeaponButton >= 0)
++            CONTROL_ButtonState = uint64_t(1) << auditWeaponButton;
+         if (BUTTON(gamefunc_Alt_Weapon))
+         {
+             CONTROL_ClearButton(gamefunc_Alt_Weapon);
+--- a/source/notblood/src/controls.cpp
++++ b/source/notblood/src/controls.cpp
+@@ -163,6 +163,14 @@
+ 
+ void ctrlRadialWeaponMenu(const ControlInfo *pInput, const bool bReset);
+ 
++static int auditWeaponButton = -1;
++void AuditWeaponButton(bool last)
++{
++    auditWeaponButton = last ? gamefunc_Last_Weapon : gamefunc_Alt_Weapon;
++    ctrlGetInput();
++    auditWeaponButton = -1;
++}
++
+ void ctrlGetInput(void)
+ {
+     ControlInfo info;
+@@ -335,6 +343,8 @@
+         gInput.keyFlags.prevWeapon = 1;
+     }
+ 
++    if (auditWeaponButton >= 0)
++        CONTROL_ButtonState = uint64_t(1) << auditWeaponButton;
+     if (BUTTON(gamefunc_Alt_Weapon))
+     {
+         CONTROL_ClearButton(gamefunc_Alt_Weapon);
