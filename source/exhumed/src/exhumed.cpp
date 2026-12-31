@@ -21,6 +21,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 //-------------------------------------------------------------------------
 
+#include "intro_input.h"
 #include "app_profile.h"
 #include "pathutil.h"
 #include "compat.h"
@@ -2930,44 +2931,9 @@ void DoGameOverScene()
     SetOverscan(BASEPAL);
 }
 
-// Count presses, not held states. Keep the current skip latched through
-// fades and cleanup, then consume just one press at the stage boundary.
-static struct
-{
-    int pending;
-    bool keys[MAXKEYBOARDSCAN];
-    int32_t buttons;
-} introInput;
-
-static void IntroKey(int32_t key, int32_t down)
-{
-    if ((unsigned)key >= MAXKEYBOARDSCAN)
-        return;
-    if (down && !introInput.keys[key])
-        ++introInput.pending;
-    introInput.keys[key] = down != 0;
-}
-
-static void IntroMouse(int32_t button, int32_t down)
-{
-    if (down && button >= 1 && button <= 3)
-        ++introInput.pending;
-}
-
 bool IntroSkipRequested()
 {
-    int32_t buttons;
-    joyReadButtons(&buttons);
-    if (buttons & ~introInput.buttons)
-        ++introInput.pending;
-    introInput.buttons = buttons;
-    return quitevent || introInput.pending != 0;
-}
-
-static void FinishIntroStage()
-{
-    if (introInput.pending)
-        --introInput.pending;
+    return IntroInput::requested();
 }
 
 #ifdef USE_OPENGL
@@ -3132,29 +3098,25 @@ static void ShowTitleSkull()
 
 void DoTitle()
 {
-    auto const previousKey = keypresscallback;
-    auto const previousMouse = g_mouseCallback;
-    introInput = {};
-    keySetCallback(IntroKey);
-    mouseSetCallback(IntroMouse);
+    IntroInput intro;
 
     videoSetViewableArea(0, 0, xdim - 1, ydim - 1);
     ShowLogo(EXHUMED ? kTileBMGLogo : kTilePIELogo, false);
     if (IntroSkipRequested() && videoGetRenderMode() == REND_CLASSIC)
         BlackOut();
-    FinishIntroStage();
+    intro.finish();
 
     SetOverscan(BASEPAL);
     ShowLogo(seq_GetSeqPicnum(kSeqScreens, 0, 0), true);
     if (IntroSkipRequested())
         StopLocalSound();
-    FinishIntroStage();
+    intro.finish();
 
     if (!IntroSkipRequested())
         PlayMovie("book.mov");
     if (!IntroSkipRequested() && videoGetRenderMode() == REND_CLASSIC)
         FadeOut(0, IntroSkipRequested);
-    FinishIntroStage();
+    intro.finish();
 
     GrabPalette();
     playCDtrack(19, true);
@@ -3162,8 +3124,6 @@ void DoTitle()
         ShowTitleSkull();
 
     // Consume the skip so Escape or Enter cannot activate the main menu.
-    keySetCallback(previousKey);
-    mouseSetCallback(previousMouse);
     ClearAllKeys();
     KB_FlushKeyboardQueueScans();
     videoSetViewableArea(nViewLeft, nViewTop, nViewRight, nViewBottom);

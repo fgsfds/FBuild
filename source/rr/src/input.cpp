@@ -20,6 +20,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 //-------------------------------------------------------------------------
 
+#include "intro_input.h"
 #include "global.h"
 #include "game.h"
 #include "function.h"
@@ -32,6 +33,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 int32_t I_CheckAllInput(void)
 {
+    if (IntroInput::active())
+        return IntroInput::requested();
     return
         KB_KeyWaiting()
         || MOUSE_GetButtons()

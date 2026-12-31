@@ -20,6 +20,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 //-------------------------------------------------------------------------
 
+#include "intro_input.h"
 #include "duke3d.h"
 #include "compat.h"
 #include "screens.h"
@@ -1499,6 +1500,7 @@ void G_DisplayLogo(void)
 
     ready2send = 0;
 
+    IntroInput intro;
     I_ClearAllInput();
 
     videoSetViewableArea(0, 0, xdim-1, ydim-1);
@@ -1520,7 +1522,7 @@ void G_DisplayLogo(void)
     {
         if (!g_noLogo /* && (!g_netServer && ud.multimode < 2) */)
         {
-            if (!I_CheckAllInput() && g_noLogoAnim == 0)
+            if (g_noLogoAnim == 0)
             {
                 videoClearScreen(0);
 
@@ -1555,6 +1557,7 @@ void G_DisplayLogo(void)
             videoClearScreen(0L);
             videoNextPage();
 
+            intro.finish();
             I_ClearAllInput();
 
             videoClearScreen(0L);
@@ -1565,7 +1568,7 @@ void G_DisplayLogo(void)
             //g_player[myconnectindex].ps->palette = drealms;
             //G_FadePalette(0,0,0,252);
 
-            if (!I_CheckAllInput() && g_noLogoAnim == 0)
+            if (g_noLogoAnim == 0)
             {
                 videoClearScreen(0);
 
@@ -1597,6 +1600,7 @@ void G_DisplayLogo(void)
                 fadepaltile(0, 0, 0, 0, 252, 4, 7107);
             }
 
+            intro.finish();
             I_ClearAllInput();
         }
 
@@ -1613,15 +1617,16 @@ void G_DisplayLogo(void)
         g_noLogo = 1; // Play intro only once
         return;
     }
-    if (RRRA || (RR && g_noLogo))
+    if (RRRA || ((RR || REALITY) && g_noLogo))
         return;
     if (RR)
     {
-        if (!I_CheckAllInput() && g_noLogoAnim == 0)
+        if (g_noLogoAnim == 0)
         {
             Net_GetPackets();
             Anim_Play("rr_intro.anm");
             G_FadePalette(0, 0, 0, 252);
+            intro.finish();
             I_ClearAllInput();
         }
 
@@ -1630,11 +1635,12 @@ void G_DisplayLogo(void)
         FX_StopAllSounds();
         S_ClearSoundLocks();
 
-        if (!I_CheckAllInput() && g_noLogoAnim == 0)
+        if (g_noLogoAnim == 0)
         {
             Net_GetPackets();
             Anim_Play("redneck.anm");
             G_FadePalette(0, 0, 0, 252);
+            intro.finish();
             I_ClearAllInput();
         }
 
@@ -1643,11 +1649,12 @@ void G_DisplayLogo(void)
         FX_StopAllSounds();
         S_ClearSoundLocks();
 
-        if (!I_CheckAllInput() && g_noLogoAnim == 0)
+        if (g_noLogoAnim == 0)
         {
             Net_GetPackets();
             Anim_Play("xatlogo.anm");
             G_FadePalette(0, 0, 0, 252);
+            intro.finish();
             I_ClearAllInput();
         }
 
@@ -1697,6 +1704,7 @@ void G_DisplayLogo(void)
             }
         }
 
+        intro.finish();
         I_ClearAllInput();
 
         S_PlaySpecialMusicOrNothing(MUS_INTRO);
@@ -1716,11 +1724,12 @@ void G_DisplayLogo(void)
     {
         if (VOLUMEALL)
         {
-            if (!I_CheckAllInput() && g_noLogoAnim == 0)
+            if (g_noLogoAnim == 0)
             {
                 Net_GetPackets();
                 Anim_Play("logo.anm");
                 G_FadePalette(0, 0, 0, 252);
+                intro.finish();
                 I_ClearAllInput();
             }
 
@@ -1735,7 +1744,7 @@ void G_DisplayLogo(void)
         //g_player[myconnectindex].ps->palette = drealms;
         //G_FadePalette(0,0,0,252);
 
-        if (!I_CheckAllInput() && g_noLogoAnim == 0)
+        if (g_noLogoAnim == 0)
         {
             int32_t i;
             Net_GetPackets();
@@ -1788,6 +1797,7 @@ void G_DisplayLogo(void)
         videoClearScreen(0L);
         videoNextPage();
 
+        intro.finish();
         I_ClearAllInput();
 
         videoClearScreen(0L);
@@ -1875,6 +1885,7 @@ void G_DisplayLogo(void)
             G_HandleAsync();
         }
 
+        intro.finish();
         I_ClearAllInput();
     }
 
