@@ -207,6 +207,7 @@ public:
     void(*pCallback)(CGameMenuItemKeyList *);
     int at24;
     int nRows;
+    int column = 0;
     int nTopDelta;
     int nFocus;
     int nGameFuncs;

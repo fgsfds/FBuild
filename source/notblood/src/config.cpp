@@ -371,6 +371,68 @@ void CONFIG_SetDefaultPlayerName()
 }
 
 
+static void CONFIG_DefaultMouseButtons()
+{
+    CONTROL_MouseSensitivity = DEFAULTMOUSESENSITIVITY;
+
+    for (int i=0; i<MAXMOUSEBUTTONS; i++)
+    {
+        MouseFunctions[i][0] = CONFIG_FunctionNameToNum(mousedefaults[i]);
+        CONTROL_MapButton(MouseFunctions[i][0], i, 0, controldevice_mouse);
+        if (i>=4) continue;
+        MouseFunctions[i][1] = CONFIG_FunctionNameToNum(mouseclickeddefaults[i]);
+        CONTROL_MapButton(MouseFunctions[i][1], i, 1, controldevice_mouse);
+    }
+}
+
+void CONFIG_ResetMouse()
+{
+    CONTROL_MouseAxesSensitivity[0] = CONTROL_MouseAxesSensitivity[1] = DEFAULTMOUSESENSITIVITY;
+    for (int i = 0; i < MAXMOUSEBUTTONS; ++i)
+    {
+        if (CONTROL_KeyIsBound(MAXBOUNDKEYS + i)) CONTROL_FreeMouseBind(i);
+        MouseFunctions[i][1] = -1;
+        CONTROL_MapButton(-1, i, 1, controldevice_mouse);
+    }
+    CONFIG_DefaultMouseButtons();
+    gMouseAiming = gMouseAimingFlipped = 0;
+    gMouseAim = 1;
+}
+
+void CONFIG_ResetController()
+{
+    for (int i=0; i<MAXJOYBUTTONSANDHATS; i++)
+    {
+        JoystickFunctions[i][0] = CONFIG_FunctionNameToNum(joystickdefaults[i]);
+        JoystickFunctions[i][1] = CONFIG_FunctionNameToNum(joystickclickeddefaults[i]);
+        CONTROL_MapButton(JoystickFunctions[i][0], i, 0, controldevice_joystick);
+        CONTROL_MapButton(JoystickFunctions[i][1], i, 1, controldevice_joystick);
+    }
+
+    for (int i=0; i<MAXJOYAXES; i++)
+    {
+        JoystickAnalogueScale[i] = joystickanalogscaledefaults[i];
+        JoystickAnalogueDead[i] = joystickanalogdeaddefaults[i];
+        JoystickAnalogueSaturate[i] = joystickanalogsaturatedefaults[i];
+        CONTROL_SetAnalogAxisScale(i, JoystickAnalogueScale[i], controldevice_joystick);
+        JOYSTICK_SetDeadZone(i, JoystickAnalogueDead[i], JoystickAnalogueSaturate[i]);
+
+        JoystickDigitalFunctions[i][0] = CONFIG_FunctionNameToNum(joystickdigitaldefaults[i*2]);
+        JoystickDigitalFunctions[i][1] = CONFIG_FunctionNameToNum(joystickdigitaldefaults[i*2+1]);
+        CONTROL_MapDigitalAxis(i, JoystickDigitalFunctions[i][0], 0);
+        CONTROL_MapDigitalAxis(i, JoystickDigitalFunctions[i][1], 1);
+
+        JoystickAnalogueAxes[i] = CONFIG_AnalogNameToNum(joystickanalogdefaults[i]);
+        CONTROL_MapAnalogAxis(i, JoystickAnalogueAxes[i]);
+
+        JoystickAnalogueInvert[i] = 0;
+        CONTROL_SetAnalogAxisInvert(i, JoystickAnalogueInvert[i]);
+
+        JoystickAnalogueSnap[i] = joystickanalogsnapzone[i];
+        JOYSTICK_SetSnapZone(i, JoystickAnalogueSnap[i]);
+    }
+}
+
 void CONFIG_SetDefaults(void)
 {
     scripthandle = -1;
@@ -648,16 +710,7 @@ void CONFIG_SetDefaults(void)
     memset(JoystickFunctions, -1, sizeof(JoystickFunctions));
     memset(JoystickDigitalFunctions, -1, sizeof(JoystickDigitalFunctions));
 
-    CONTROL_MouseSensitivity = DEFAULTMOUSESENSITIVITY;
-
-    for (int i=0; i<MAXMOUSEBUTTONS; i++)
-    {
-        MouseFunctions[i][0] = CONFIG_FunctionNameToNum(mousedefaults[i]);
-        CONTROL_MapButton(MouseFunctions[i][0], i, 0, controldevice_mouse);
-        if (i>=4) continue;
-        MouseFunctions[i][1] = CONFIG_FunctionNameToNum(mouseclickeddefaults[i]);
-        CONTROL_MapButton(MouseFunctions[i][1], i, 1, controldevice_mouse);
-    }
+    CONFIG_DefaultMouseButtons();
 
 #if 0
     for (int i=0; i<MAXMOUSEAXES; i++)
@@ -669,36 +722,7 @@ void CONFIG_SetDefaults(void)
     }
 #endif
 
-    for (int i=0; i<MAXJOYBUTTONSANDHATS; i++)
-    {
-        JoystickFunctions[i][0] = CONFIG_FunctionNameToNum(joystickdefaults[i]);
-        JoystickFunctions[i][1] = CONFIG_FunctionNameToNum(joystickclickeddefaults[i]);
-        CONTROL_MapButton(JoystickFunctions[i][0], i, 0, controldevice_joystick);
-        CONTROL_MapButton(JoystickFunctions[i][1], i, 1, controldevice_joystick);
-    }
-
-    for (int i=0; i<MAXJOYAXES; i++)
-    {
-        JoystickAnalogueScale[i] = joystickanalogscaledefaults[i];
-        JoystickAnalogueDead[i] = joystickanalogdeaddefaults[i];
-        JoystickAnalogueSaturate[i] = joystickanalogsaturatedefaults[i];
-        CONTROL_SetAnalogAxisScale(i, JoystickAnalogueScale[i], controldevice_joystick);
-        JOYSTICK_SetDeadZone(i, JoystickAnalogueDead[i], JoystickAnalogueSaturate[i]);
-
-        JoystickDigitalFunctions[i][0] = CONFIG_FunctionNameToNum(joystickdigitaldefaults[i*2]);
-        JoystickDigitalFunctions[i][1] = CONFIG_FunctionNameToNum(joystickdigitaldefaults[i*2+1]);
-        CONTROL_MapDigitalAxis(i, JoystickDigitalFunctions[i][0], 0);
-        CONTROL_MapDigitalAxis(i, JoystickDigitalFunctions[i][1], 1);
-
-        JoystickAnalogueAxes[i] = CONFIG_AnalogNameToNum(joystickanalogdefaults[i]);
-        CONTROL_MapAnalogAxis(i, JoystickAnalogueAxes[i]);
-
-        JoystickAnalogueInvert[i] = 0;
-        CONTROL_SetAnalogAxisInvert(i, JoystickAnalogueInvert[i]);
-
-        JoystickAnalogueSnap[i] = joystickanalogsnapzone[i];
-        JOYSTICK_SetSnapZone(i, JoystickAnalogueSnap[i]);
-    }
+    CONFIG_ResetController();
 }
 
 
@@ -1046,18 +1070,7 @@ void CONFIG_WriteSettings(void)
 
     if (fp)
     {
-        Bfprintf(fp,"// this file is automatically generated by %s\n", AppProperName);
-        Bfprintf(fp,"unbindall\n");
-
-        for (int i=0; i<MAXBOUNDKEYS+MAXMOUSEBUTTONS; i++)
-        {
-            if (CONTROL_KeyIsBound(i))
-            {
-                Bfprintf(fp, "bind \"%s\"%s \"%s\"\n", CONTROL_KeyBinds[i].key,
-                                                       CONTROL_KeyBinds[i].repeat ? "" : " norepeat",
-                                                       CONTROL_KeyBinds[i].cmdstr);
-            }
-        }
+        CONTROL_WriteBindings(fp, AppProperName);
 
         OSD_WriteAliases(fp);
 

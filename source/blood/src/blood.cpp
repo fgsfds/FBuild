@@ -992,6 +992,8 @@ void LocalKeys(void)
                 gGameMenuMgr.Push(&menuOptions,-1);
             return;
         case sc_F6:
+            if (KeyboardKeys[gamefunc_Quick_Save][0] != sc_F6 && KeyboardKeys[gamefunc_Quick_Save][1] != sc_F6)
+                break;
             keyFlushScans();
             CONTROL_ClearButton(gamefunc_Quick_Save);
             if (gGameOptions.nGameType == kGameTypeSinglePlayer)
@@ -1003,6 +1005,8 @@ void LocalKeys(void)
                 gGameMenuMgr.Push(&menuOptionsDisplayMode, -1);
             return;
         case sc_F9:
+            if (KeyboardKeys[gamefunc_Quick_Load][0] != sc_F9 && KeyboardKeys[gamefunc_Quick_Load][1] != sc_F9)
+                break;
             keyFlushScans();
             CONTROL_ClearButton(gamefunc_Quick_Load);
             if (gGameOptions.nGameType == kGameTypeSinglePlayer)

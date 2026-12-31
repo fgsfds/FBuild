@@ -229,6 +229,7 @@ extern bool CONTROL_BindsEnabled;
 void CONTROL_ClearAllBinds(void);
 void CONTROL_BindKey(int i, char const * cmd, int repeat, char const * keyname);
 void CONTROL_BindMouse(int i, char const * cmd, int repeat, char const * keyname);
+void CONTROL_WriteBindings(FILE *fp, const char *appName);
 void CONTROL_FreeKeyBind(int i);
 void CONTROL_FreeMouseBind(int i);
 
@@ -236,6 +237,13 @@ static inline int CONTROL_KeyIsBound(int const key)
 {
     auto &bind = CONTROL_KeyBinds[key];
     return bind.cmdstr && bind.key;
+}
+
+// Interactive rebinding never silently replaces another action or a console command.
+static inline bool CONTROL_KeyUnavailable(int key, int consoleKey)
+{
+    return key <= 0 || key >= MAXBOUNDKEYS || key == sc_Escape || key == sc_Pause ||
+           key == sc_F12 || key == consoleKey || !*KB_ScanCodeToString(key) || CONTROL_KeyIsBound(key);
 }
 
 void CONTROL_ProcessBinds(void);

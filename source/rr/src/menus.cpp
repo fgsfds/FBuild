@@ -31,6 +31,9 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "xxhash.h"
 #include "input.h"
 #include "menus.h"
+#include "menu_binding.h"
+#include "menu_nav.h"
+#include "menu_keys.h"
 #include <vector>
 #include "display_options.h"
 #include "cheats.h"
@@ -898,8 +901,10 @@ static MenuEntry_t *MEL_KEYBOARDSETUPFUNCS[NUMGAMEFUNCTIONS];
 
 static MenuLink_t MEO_KEYBOARDSETUP_KEYS = { MENU_KEYBOARDKEYS, MA_Advance, };
 static MenuEntry_t ME_KEYBOARDSETUP_KEYS = MAKE_MENUENTRY( "Configure Keys", &MF_Redfont, &MEF_CenterMenu, &MEO_KEYBOARDSETUP_KEYS, Link );
-static MenuEntry_t ME_KEYBOARDSETUP_RESET = MAKE_MENUENTRY( "Reset To Defaults", &MF_Redfont, &MEF_CenterMenu, &MEO_NULL, Link );
-static MenuEntry_t ME_KEYBOARDSETUP_RESETCLASSIC = MAKE_MENUENTRY( "Reset To Classic", &MF_Redfont, &MEF_CenterMenu, &MEO_NULL, Link );
+static MenuLink_t MEO_KEYDEFAULT = { MENU_KEYDEFAULTVERIFY, MA_None };
+static MenuLink_t MEO_KEYCLASSIC = { MENU_KEYCLASSICVERIFY, MA_None };
+static MenuEntry_t ME_KEYBOARDSETUP_RESET = MAKE_MENUENTRY( "Reset To Defaults", &MF_Redfont, &MEF_CenterMenu, &MEO_KEYDEFAULT, Link );
+static MenuEntry_t ME_KEYBOARDSETUP_RESETCLASSIC = MAKE_MENUENTRY( "Classic Defaults", &MF_Redfont, &MEF_CenterMenu, &MEO_KEYCLASSIC, Link );
 
 static MenuEntry_t *MEL_KEYBOARDSETUP[] = {
     &ME_KEYBOARDSETUP_KEYS,
@@ -968,12 +973,14 @@ static MenuEntry_t ME_MOUSESETUP_MOUSEAIMING = MAKE_MENUENTRY( "Vertical aiming:
 static MenuOption_t MEO_MOUSESETUP_INVERT = MAKE_MENUOPTION( &MF_Redfont, &MEOS_YesNo, &ud.mouseflip );
 static MenuEntry_t ME_MOUSESETUP_INVERT = MAKE_MENUENTRY( "Invert aiming:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_MOUSESETUP_INVERT, Option );
 
-static MenuRangeFloat_t MEO_MOUSESETUP_XSENSITIVITY = MAKE_MENURANGE( &CONTROL_MouseAxesSensitivity[0], &MF_Redfont, 0.f, 10.f, 10.f, 101, DisplayTypeInteger|EnforceIntervals );
+static MenuRangeFloat_t MEO_MOUSESETUP_XSENSITIVITY = MAKE_MENURANGE( &CONTROL_MouseAxesSensitivity[0], &MF_Redfont, 0.f, 100.f, 100.f, 101, DisplayTypeInteger|EnforceIntervals );
 static MenuEntry_t ME_MOUSESETUP_HORIZONTALSENSITIVITY = MAKE_MENUENTRY( "Horiz sens.:", &MF_Redfont, &MEF_BigOptionsRtSections, &MEO_MOUSESETUP_XSENSITIVITY, RangeFloat );
 
-static MenuRangeFloat_t MEO_MOUSESETUP_YSENSITIVITY = MAKE_MENURANGE( &CONTROL_MouseAxesSensitivity[1], &MF_Redfont, 0.f, 10.f, 10.f, 101, DisplayTypeInteger|EnforceIntervals );
+static MenuRangeFloat_t MEO_MOUSESETUP_YSENSITIVITY = MAKE_MENURANGE( &CONTROL_MouseAxesSensitivity[1], &MF_Redfont, 0.f, 100.f, 100.f, 101, DisplayTypeInteger|EnforceIntervals );
 static MenuEntry_t ME_MOUSESETUP_VERTICALSENSITIVITY = MAKE_MENUENTRY( "Vert sens.:", &MF_Redfont, &MEF_BigOptionsRtSections, &MEO_MOUSESETUP_YSENSITIVITY, RangeFloat );
 
+static MenuLink_t MEO_MOUSE_DEFAULTS = { MENU_MOUSEDEFAULTVERIFY, MA_None };
+static MenuEntry_t ME_MOUSE_RESET = MAKE_MENUENTRY("Reset To Defaults", &MF_Redfont, &MEF_BigOptionsRtSections, &MEO_MOUSE_DEFAULTS, Link);
 static MenuEntry_t *MEL_MOUSESETUP[] = {
     &ME_MOUSESETUP_BTNS,
     &ME_MOUSESETUP_SENSITIVITY,
@@ -988,6 +995,7 @@ static MenuEntry_t *MEL_MOUSESETUP[] = {
     &ME_MOUSESETUP_MOUSEAIMINGTYPE,
     &ME_MOUSESETUP_MOUSEAIMING,
 #endif
+    &ME_MOUSE_RESET,
 };
 
 static MenuOption_t MEO_JOYSTICK_ENABLE = MAKE_MENUOPTION( &MF_Redfont, &MEOS_NoYes, &ud.setup.usejoystick );
@@ -1523,7 +1531,7 @@ static MenuMenu_t M_CONTROLS = MAKE_MENUMENU( "Control Setup", &MMF_BigOptions, 
 static MenuMenu_t M_CHEATS = MAKE_MENUMENU( "Cheats", &MMF_SmallOptions, MEL_CHEATS );
 static MenuMenu_t M_MOUSESETUP = MAKE_MENUMENU( "Mouse Setup", &MMF_BigOptions, MEL_MOUSESETUP );
 static MenuMenu_t M_JOYSTICKSETUP = MAKE_MENUMENU( "Controller Setup", &MMF_BigOptions, MEL_JOYSTICKSETUP );
-static MenuMenu_t M_JOYSTICKADV  = MAKE_MENUMENU( "Controller Setup", &MMF_BigOptions, MEL_JOYSTICKADV );
+static MenuMenu_t M_JOYSTICKADV  = MAKE_MENUMENU( "Advanced", &MMF_BigOptions, MEL_JOYSTICKADV );
 static MenuMenu_t M_JOYSTICKBTNS = MAKE_MENUMENU( "Controller Buttons", &MMF_MouseJoySetupBtns, MEL_JOYSTICKBTNS );
 static MenuMenu_t M_JOYSTICKAXES = MAKE_MENUMENU( "Axes and Triggers", &MMF_BigSliders, MEL_JOYSTICKAXES );
 static MenuMenu_t M_KEYBOARDKEYS = MAKE_MENUMENU( "Key Configuration", &MMF_KeyboardSetupFuncs, MEL_KEYBOARDSETUPFUNCS );
@@ -1612,6 +1620,8 @@ static MenuVerify_t M_SAVEDELVERIFY = { CURSOR_CENTER_3LINE, MENU_SAVE, MA_None,
 static MenuVerify_t M_RESETPLAYER = { CURSOR_CENTER_3LINE, MENU_CLOSE, MA_None, };
 
 static MenuVerify_t M_COLCORRRESETVERIFY = { CURSOR_CENTER_2LINE, MENU_COLCORR, MA_None, };
+static MenuVerify_t M_KEYRESETVERIFY = { CURSOR_CENTER_2LINE, MENU_KEYBOARDSETUP, MA_None };
+static MenuVerify_t M_MOUSEDEFAULTVERIFY = { CURSOR_CENTER_2LINE, MENU_MOUSESETUP, MA_None };
 static MenuVerify_t M_JOYSTANDARDVERIFY = { CURSOR_CENTER_2LINE, MENU_JOYSTICKSETUP, MA_None, };
 static MenuMessage_t M_NETWAITMASTER = { CURSOR_BOTTOMRIGHT, MENU_NULL, MA_None, };
 static MenuMessage_t M_NETWAITVOTES = { CURSOR_BOTTOMRIGHT, MENU_NULL, MA_None, };
@@ -1725,7 +1735,10 @@ static Menu_t Menus[] = {
     { &M_SAVEVERIFY, MENU_SAVEVERIFY, MENU_SAVE, MA_None, Verify },
     { &M_SAVEDELVERIFY, MENU_SAVEDELVERIFY, MENU_SAVE, MA_None, Verify },
     { &M_COLCORRRESETVERIFY, MENU_COLCORRRESETVERIFY, MENU_COLCORR, MA_None, Verify },
+    { &M_MOUSEDEFAULTVERIFY, MENU_MOUSEDEFAULTVERIFY, MENU_MOUSESETUP, MA_None, Verify },
     { &M_JOYSTANDARDVERIFY, MENU_JOYDEFAULTVERIFY, MENU_JOYSTICKSETUP, MA_None, Verify },
+    { &M_KEYRESETVERIFY, MENU_KEYDEFAULTVERIFY, MENU_KEYBOARDSETUP, MA_None, Verify },
+    { &M_KEYRESETVERIFY, MENU_KEYCLASSICVERIFY, MENU_KEYBOARDSETUP, MA_None, Verify },
     { &M_ADULTPASSWORD, MENU_ADULTPASSWORD, MENU_GAMESETUP, MA_None, TextForm },
     { &M_RESETPLAYER, MENU_RESETPLAYER, MENU_CLOSE, MA_None, Verify },
     { &M_BUYDUKE, MENU_BUYDUKE, MENU_EPISODE, MA_Return, Message },
@@ -1871,8 +1884,11 @@ static void Menu_PopulateJoystick(void)
 This function prepares data after ART and CON have been processed.
 It also initializes some data in loops rather than statically at compile time.
 */
+static void Menu_DrawVerifyPrompt(int32_t, int32_t, const char *, int);
+
 void Menu_Init(void)
 {
+    menuDrawPrompt = [](const char *message) { Menu_DrawVerifyPrompt(0, 0, message, 1); };
     int32_t i, j, k;
 
     // prepare menu fonts
@@ -2932,6 +2948,16 @@ static void Menu_PreDraw(MenuID_t cm, MenuEntry_t *entry, const vec2_t origin)
         videoFadeToBlack(1);
         Menu_DrawVerifyPrompt(origin.x, origin.y, "Reset color correction to defaults?");
         break;
+    case MENU_KEYDEFAULTVERIFY:
+    case MENU_KEYCLASSICVERIFY:
+        videoFadeToBlack(1);
+        Menu_DrawVerifyPrompt(origin.x, origin.y, g_currentMenu == MENU_KEYCLASSICVERIFY
+            ? "Restore classic keys?" : "Restore default keys?");
+        break;
+    case MENU_MOUSEDEFAULTVERIFY:
+        videoFadeToBlack(1);
+        Menu_DrawVerifyPrompt(origin.x, origin.y, "Reset mouse settings and binds?");
+        break;
     case MENU_JOYDEFAULTVERIFY:
         videoFadeToBlack(1);
         Menu_DrawVerifyPrompt(origin.x, origin.y, "Reset controller settings to default?");
@@ -3803,7 +3829,7 @@ static void Menu_SaveReadHeaders()
     }
 }
 
-static void Menu_PreInput(MenuEntry_t *entry)
+static void Menu_PreInput()
 {
     switch (g_currentMenu)
     {
@@ -3811,13 +3837,9 @@ static void Menu_PreInput(MenuEntry_t *entry)
     case MENU_KEYBOARDKEYS:
         if (KB_KeyPressed(sc_Delete))
         {
-            auto *column = (MenuCustom2Col_t*)entry->entry;
-            char key[2];
-            key[0] = ud.config.KeyboardKeys[M_KEYBOARDKEYS.currentEntry][0];
-            key[1] = ud.config.KeyboardKeys[M_KEYBOARDKEYS.currentEntry][1];
-            *column->column[M_KEYBOARDKEYS.currentColumn] = 0xff;
-            CONFIG_MapKey(M_KEYBOARDKEYS.currentEntry, ud.config.KeyboardKeys[M_KEYBOARDKEYS.currentEntry][0], key[0], ud.config.KeyboardKeys[M_KEYBOARDKEYS.currentEntry][1], key[1]);
-            S_PlaySound(RR ? 335 : KICK_HIT);
+            if (MenuEditKey(ud.config.KeyboardKeys, M_KEYBOARDKEYS.currentEntry, M_KEYBOARDKEYS.currentColumn,
+                            0, gamefunc_Show_Console, CONFIG_FunctionNumToName, CONFIG_MapKey))
+                S_PlaySound(RR ? 335 : KICK_HIT);
             KB_ClearKeyDown(sc_Delete);
         }
         break;
@@ -3862,25 +3884,16 @@ static void Menu_PreOptionListDraw(MenuEntry_t *entry, const vec2_t origin)
     }
 }
 
-static int32_t Menu_PreCustom2ColScreen(MenuEntry_t *entry)
+static int32_t Menu_PreCustom2ColScreen()
 {
     if (g_currentMenu == MENU_KEYBOARDKEYS)
     {
-        auto *column = (MenuCustom2Col_t*)entry->entry;
-
-        int32_t sc = KB_GetLastScanCode();
+        int32_t const sc = KB_GetLastScanCode();
         if (sc != sc_None)
         {
-            char key[2];
-            key[0] = ud.config.KeyboardKeys[M_KEYBOARDKEYS.currentEntry][0];
-            key[1] = ud.config.KeyboardKeys[M_KEYBOARDKEYS.currentEntry][1];
-
-            S_PlaySound(RR ? 341 : (REALITY ? 0x33 : PISTOL_BODYHIT));
-
-            *column->column[M_KEYBOARDKEYS.currentColumn] = KB_GetLastScanCode();
-
-            CONFIG_MapKey(M_KEYBOARDKEYS.currentEntry, ud.config.KeyboardKeys[M_KEYBOARDKEYS.currentEntry][0], key[0], ud.config.KeyboardKeys[M_KEYBOARDKEYS.currentEntry][1], key[1]);
-
+            if (MenuEditKey(ud.config.KeyboardKeys, M_KEYBOARDKEYS.currentEntry, M_KEYBOARDKEYS.currentColumn,
+                            sc, gamefunc_Show_Console, CONFIG_FunctionNumToName, CONFIG_MapKey))
+                S_PlaySound(RR ? 341 : (REALITY ? 0x33 : PISTOL_BODYHIT));
             KB_ClearKeyDown(sc);
 
             return -1;
@@ -4277,10 +4290,6 @@ static void Menu_EntryLinkActivate(MenuEntry_t *entry)
         r_ambientlight = r_ambientlightrecip = 1.f;
         videoSetPalette(ud.brightness>>2,g_player[myconnectindex].ps->palette,0);
     }
-    else if (entry == &ME_KEYBOARDSETUP_RESET)
-        CONFIG_SetDefaultKeys(keydefaults);
-    else if (entry == &ME_KEYBOARDSETUP_RESETCLASSIC)
-        CONFIG_SetDefaultKeys(oldkeydefaults);
     else if (entry == &ME_NETHOST_LAUNCH)
     {
         // master does whatever it wants
@@ -4409,20 +4418,20 @@ static int32_t Menu_EntryOptionModify(MenuEntry_t *entry, int32_t newOption)
     switch (g_currentMenu)
     {
     case MENU_MOUSEBTNS:
-        CONTROL_MapButton(newOption, MenuMouseDataIndex[M_MOUSEBTNS.currentEntry][0], MenuMouseDataIndex[M_MOUSEBTNS.currentEntry][1], controldevice_mouse);
-        CONTROL_FreeMouseBind(MenuMouseDataIndex[M_MOUSEBTNS.currentEntry][0]);
-        break;
+        return MenuAssignButton(ud.config.MouseFunctions, MenuMouseDataIndex[M_MOUSEBTNS.currentEntry][0],
+                                MenuMouseDataIndex[M_MOUSEBTNS.currentEntry][1], newOption, true) ? 0 : -1;
     case MENU_JOYSTICKBTNS:
         if (M_JOYSTICKBTNS.currentEntry < joystick.numButtons + 4*joystick.numHats)
-            CONTROL_MapButton(newOption, M_JOYSTICKBTNS.currentEntry, 0, controldevice_joystick);
-        else if (joystick.isGameController)
-            CONTROL_MapDigitalAxis(M_JOYSTICKBTNS.currentEntry - joystick.numButtons - 4*joystick.numHats + 4, newOption, 1);
+            return MenuAssignButton(ud.config.JoystickFunctions, M_JOYSTICKBTNS.currentEntry, 0, newOption, false) ? 0 : -1;
+        if (joystick.isGameController)
+            return MenuAssignAxis(ud.config.JoystickDigitalFunctions,
+                                  M_JOYSTICKBTNS.currentEntry - joystick.numButtons - 4*joystick.numHats + 4, 1, newOption) ? 0 : -1;
         break;
     case MENU_JOYSTICKAXIS:
     {
         for (int i = 0; i < ARRAY_SSIZE(MEL_INTERNAL_JOYSTICKAXIS_DIGITAL); i++)
             if (entry == MEL_INTERNAL_JOYSTICKAXIS_DIGITAL[i])
-                CONTROL_MapDigitalAxis(M_JOYSTICKAXES.currentEntry, newOption, i&1);
+                return MenuAssignAxis(ud.config.JoystickDigitalFunctions, M_JOYSTICKAXES.currentEntry, i&1, newOption) ? 0 : -1;
     }
         break;
     }
@@ -4741,6 +4750,16 @@ static void Menu_Verify(int32_t input)
         }
         break;
 
+    case MENU_KEYDEFAULTVERIFY:
+    case MENU_KEYCLASSICVERIFY:
+        if (input)
+            CONFIG_SetDefaultKeys(g_currentMenu == MENU_KEYCLASSICVERIFY ? oldkeydefaults : keydefaults);
+        break;
+
+    case MENU_MOUSEDEFAULTVERIFY:
+        if (input)
+            CONFIG_ResetMouse();
+        break;
     case MENU_JOYDEFAULTVERIFY:
         if (input)
             CONFIG_SetGameControllerDefaults();
@@ -6736,7 +6755,10 @@ static void Menu_Recurse(MenuID_t cm, const vec2_t origin)
     case MENU_SAVEVERIFY:
     case MENU_SAVEDELVERIFY:
     case MENU_COLCORRRESETVERIFY:
+    case MENU_MOUSEDEFAULTVERIFY:
     case MENU_JOYDEFAULTVERIFY:
+    case MENU_KEYDEFAULTVERIFY:
+    case MENU_KEYCLASSICVERIFY:
     case MENU_ADULTPASSWORD:
     case MENU_CHEATENTRY:
     case MENU_CHEAT_WARP:
@@ -7056,34 +7078,24 @@ static MenuEntry_t *Menu_RunInput_Menu_Movement(MenuMenu_t *menu, MenuMovement_t
     switch (direction)
     {
         case MM_End:
-            menu->currentEntry = menu->numEntries;
-            fallthrough__;
         case MM_Up:
-                do
-                {
-                    --menu->currentEntry;
-                    if (menu->currentEntry < 0)
-                        return Menu_RunInput_Menu_Movement(menu, MM_End);
-                }
-                while (!menu->entrylist[menu->currentEntry] ||
-                       (menu->entrylist[menu->currentEntry]->flags & MEF_Hidden) ||
-                       menu->entrylist[menu->currentEntry]->type == Spacer);
-            break;
-
         case MM_Home:
-            menu->currentEntry = -1;
-            fallthrough__;
         case MM_Down:
-                do
-                {
-                    ++menu->currentEntry;
-                    if (menu->currentEntry >= menu->numEntries)
-                        return Menu_RunInput_Menu_Movement(menu, MM_Home);
-                }
-                while (!menu->entrylist[menu->currentEntry] ||
-                       (menu->entrylist[menu->currentEntry]->flags & MEF_Hidden) ||
-                       menu->entrylist[menu->currentEntry]->type == Spacer);
+        {
+            int const step = direction == MM_End || direction == MM_Up ? -1 : 1;
+            int next = direction == MM_End ? menu->numEntries : direction == MM_Home ? -1 : menu->currentEntry;
+            for (int i = 0; i < menu->numEntries; ++i)
+            {
+                next = (next + step + menu->numEntries) % menu->numEntries;
+                auto const *entry = menu->entrylist[next];
+                if (!entry || entry->type == Spacer || (entry->flags & MEF_Hidden)) continue;
+                // Protected slots still need focus for previews and deletion.
+                if ((entry->flags & MEF_Disabled) && menu != &M_SAVE && menu != &M_LOAD) continue;
+                menu->currentEntry = next;
+                break;
+            }
             break;
+        }
 
         case MM_Swap:
             menu->currentColumn = !menu->currentColumn;
@@ -7731,7 +7743,7 @@ static void Menu_RunInput(Menu_t *cm)
                 }
             }
 
-            Menu_PreInput(NULL);
+            Menu_PreInput();
             break;
         }
 
@@ -7757,11 +7769,15 @@ static void Menu_RunInput(Menu_t *cm)
                 Menu_AnimateChange(message->linkID, message->animation);
             }
 
-            Menu_PreInput(NULL);
+            Menu_PreInput();
             break;
 
         case Verify:
-            if (I_ReturnTrigger() || KB_KeyPressed(sc_N) || Menu_RunInput_MouseReturn())
+        {
+            bool const click = Menu_RunInput_MouseAdvance() &&
+                abs((m_mousepos.x >> 16) - 160) < 65 && abs((m_mousepos.y >> 16) - 110) < 20;
+            if (I_ReturnTrigger() || KB_KeyPressed(sc_N) || Menu_RunInput_MouseReturn() ||
+                (click && m_mousepos.x >= (160 << 16)))
             {
                 I_ReturnTriggerClear();
                 KB_ClearKeyDown(sc_N);
@@ -7774,7 +7790,7 @@ static void Menu_RunInput(Menu_t *cm)
                 S_PlaySound(REALITY ? 0x33 : EXITMENUSOUND);
             }
 
-            if (I_AdvanceTrigger() || KB_KeyPressed(sc_Y) || Menu_RunInput_MouseAdvance())
+            else if (I_AdvanceTrigger() || KB_KeyPressed(sc_Y) || click)
             {
                 auto *verify = (MenuVerify_t*)cm->object;
 
@@ -7790,8 +7806,9 @@ static void Menu_RunInput(Menu_t *cm)
                 S_PlaySound(RR ? 341 : (REALITY ? 0x33 : PISTOL_BODYHIT));
             }
 
-            Menu_PreInput(NULL);
+            Menu_PreInput();
             break;
+        }
 
         case CdPlayer:
         {
@@ -7954,7 +7971,7 @@ static void Menu_RunInput(Menu_t *cm)
             }
 
             if (currentry != NULL)
-                Menu_PreInput(currentry);
+                Menu_PreInput();
 
             break;
         }
@@ -7970,6 +7987,26 @@ static void Menu_RunInput(Menu_t *cm)
 
             if (state == 0)
             {
+                int const pad = menuPadPressed();
+                auto const mouse = MOUSE_GetButtons();
+                if ((g_currentMenu == MENU_KEYBOARDKEYS || g_currentMenu == MENU_SAVE || g_currentMenu == MENU_LOAD)
+                    && ((pad & (1 << CONTROLLER_BUTTON_X)) || (mouse & M_MIDDLEBUTTON)))
+                {
+                    MOUSE_ClearButton(M_MIDDLEBUTTON);
+                    KB_KeyDown[sc_Delete] = 1;
+                }
+                if (pad & (1 << CONTROLLER_BUTTON_LEFTSHOULDER)) KB_KeyDown[sc_PgUp] = 1;
+                if (pad & (1 << CONTROLLER_BUTTON_RIGHTSHOULDER)) KB_KeyDown[sc_PgDn] = 1;
+                if (KB_KeyPressed(sc_Tab))
+                {
+                    KB_ClearKeyDown(sc_Tab);
+                    KB_KeyDown[KB_KeyPressed(sc_LeftShift) || KB_KeyPressed(sc_RightShift) ? sc_UpArrow : sc_DownArrow] = 1;
+                }
+                if (mouse & (M_WHEELUP | M_WHEELDOWN))
+                {
+                    KB_KeyDown[(mouse & M_WHEELUP) ? sc_UpArrow : sc_DownArrow] = 1;
+                    MOUSE_ClearButton(M_WHEELUP | M_WHEELDOWN);
+                }
                 if (currentry != NULL)
                 switch (currentry->type)
                 {
@@ -8152,6 +8189,22 @@ static void Menu_RunInput(Menu_t *cm)
 
                     Menu_AnimateChange(cm->parentID, cm->parentAnimation);
                 }
+                else if (KB_KeyPressed(sc_PgUp) || KB_KeyPressed(sc_PgDn))
+                {
+                    int const step = KB_KeyPressed(sc_PgUp) ? -1 : 1;
+                    KB_ClearKeyDown(sc_PgUp);
+                    KB_ClearKeyDown(sc_PgDn);
+                    for (int i = 0; i < 8; ++i)
+                    {
+                        int const previous = menu->currentEntry;
+                        currentry = Menu_RunInput_Menu_Movement(menu, step < 0 ? MM_Up : MM_Down);
+                        if ((menu->currentEntry - previous) * step <= 0)
+                        {
+                            currentry = Menu_RunInput_Menu_Movement(menu, step < 0 ? MM_Home : MM_End);
+                            break;
+                        }
+                    }
+                }
                 else if (KB_KeyPressed(sc_Home))
                 {
                     KB_ClearKeyDown(sc_Home);
@@ -8186,7 +8239,7 @@ static void Menu_RunInput(Menu_t *cm)
                 }
 
                 if (currentry != NULL)
-                    Menu_PreInput(currentry);
+                    Menu_PreInput();
             }
             else if (state == 1)
             {
@@ -8278,7 +8331,7 @@ static void Menu_RunInput(Menu_t *cm)
 
                         ((MenuCustom2Col_t*)currentry->entry)->screenOpen = 0;
                     }
-                    else if (Menu_PreCustom2ColScreen(currentry))
+                    else if (Menu_PreCustom2ColScreen())
                         ((MenuCustom2Col_t*)currentry->entry)->screenOpen = 0;
                 }
             }

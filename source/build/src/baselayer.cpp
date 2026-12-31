@@ -8,6 +8,7 @@
 #include "polymost.h"
 #include "renderlayer.h"
 #include "scancodes.h"
+#include "menu_confirm.h"
 
 #define MINICORO_IMPL
 #define MCO_LOG initprintf
@@ -944,14 +945,26 @@ int engineFPSLimit(bool const throttle)
 // fresh press so the action that opened this prompt cannot accept it.
 bool videoConfirmMode()
 {
+    return menuConfirmChange(nullptr);
+}
+
+MenuPromptRenderer menuDrawPrompt = nullptr;
+
+bool menuConfirmChange(const char *question)
+{
     auto buttons = []() -> unsigned {
         int32_t joy = 0;
         joyReadButtons(&joy);
         unsigned const mouse = mouseReadButtons();
-        return ((keystatus[sc_Enter] || keystatus[sc_kpad_Enter]) ? 1u : 0u)
+        return ((keystatus[sc_Enter] || keystatus[sc_kpad_Enter] || keystatus[sc_Space]) ? 1u : 0u)
              | (keystatus[sc_Escape] ? 2u : 0u)
+             | (keystatus[sc_Y] ? 64u : 0u) | (keystatus[sc_N] ? 128u : 0u)
              | ((mouse & 3u) << 2) | ((joy & 3u) << 4);
     };
+#ifdef RENDERTYPESDL
+    int const cursor = SDL_ShowCursor(SDL_QUERY);
+    SDL_ShowCursor(SDL_ENABLE);
+#endif
     unsigned previous = buttons();
     uint32_t const start = timerGetTicks();
     bool keep = false;
@@ -959,29 +972,52 @@ bool videoConfirmMode()
     {
         handleevents();
         uint32_t const elapsed = timerGetTicks() - start;
-        if (elapsed >= 15000 || quitevent) break;
+        if ((!question && elapsed >= 15000) || quitevent) break;
         unsigned const now = buttons();
         unsigned const pressed = now & ~previous;
         previous = now;
-        if (pressed & 0x2a) break;
-        if (appactive && (pressed & 0x15))
+        // Each consecutive pair of bits is an accept/cancel input.
+        constexpr unsigned accept = 1u | 4u | 16u | 64u;
+        if (pressed & (accept << 1)) break;
+        if (pressed & 4u)
+        {
+            vec2_t pos;
+            if (!mouseReadAbs(&pos, &g_mouseAbs)) continue;
+            int const x = pos.x >> 16, y = pos.y >> 16;
+            if (abs(x - 160) > 60 || y < 96 || y > 154) continue;
+            if (x >= 160) break;
+        }
+        if (appactive && (pressed & accept))
         {
             keep = true;
             break;
         }
         char message[64];
-        Bsnprintf(message, sizeof(message), "Keep %dx%d? Reverting in %u s", xres, yres, 15u - elapsed / 1000);
+        if (!question)
+            Bsnprintf(message, sizeof(message), "Keep %dx%d? Reverting in %u s", xres, yres, 15u - elapsed / 1000);
         videoClearScreen(blackcol);
-        auto line = [](int y, const char *text) {
-            printext256(max(0, (xdim - int(Bstrlen(text)) * 8) / 2), y, whitecol, blackcol, text, 0);
-        };
-        line(ydim / 2 - 10, message);
-        line(ydim / 2 + 6, "Enter / A: Keep    Esc / B: Revert");
+        if (menuDrawPrompt)
+            menuDrawPrompt(question ? question : message);
+        else
+        {
+            auto line = [](int y, const char *text) {
+                printext256(max(0, (xdim - int(Bstrlen(text)) * 8) / 2), y, whitecol, blackcol, text, 0);
+            };
+            line(ydim / 2 - 10, question ? question : message);
+            line(ydim / 2 + 6, question ? "Enter / A: Confirm   Esc / B: Cancel" : "Enter / A: Keep    Esc / B: Revert");
+        }
         videoShowFrame(0);
         idle_waitevent_timeout(16);
     }
     keyFlushScans();
     keyFlushChars();
     keystatus[sc_Enter] = keystatus[sc_kpad_Enter] = keystatus[sc_Escape] = 0;
+    keystatus[sc_Y] = keystatus[sc_N] = keystatus[sc_Space] = 0;
+#ifdef RENDERTYPESDL
+    SDL_ShowCursor(cursor);
+#endif
+    g_mouseBits &= ~3u;
+    g_mouseClickState = MOUSE_IDLE;
+    joystick.bits &= ~3u;
     return keep;
 }

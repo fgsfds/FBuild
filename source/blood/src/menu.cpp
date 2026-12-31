@@ -33,6 +33,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "globals.h"
 #include "loadsave.h"
 #include "menu.h"
+#include "menu_binding.h"
+#include "../common/keyreset.h"
 #include "display_options.h"
 #include "messages.h"
 #include "network.h"
@@ -72,8 +74,6 @@ void SetTurnSpeed(CGameMenuItemSlider *);
 void SetTurnAcceleration(CGameMenuItemZCycle *);
 void SetCenterView(CGameMenuItemZBool *);
 void SetJoystickRumble(CGameMenuItemZBool *pItem);
-void ResetKeys(CGameMenuItemChain *);
-void ResetKeysClassic(CGameMenuItemChain *);
 void SetMessages(CGameMenuItemZBool *);
 void LoadGame(CGameMenuItemZEditBitmap *, CGameMenuEvent *);
 void SetupNetLevels(CGameMenuItemZCycle *);
@@ -234,7 +234,22 @@ CGameMenuItemChain itemMain6("CREDITS", 1, 0, 145, 320, 1, &menuCredits, -1, NUL
 CGameMenuItemChain itemMain7("QUIT", 1, 0, 165, 320, 1, &menuQuit, -1, NULL, 0);
 
 CGameMenuItemTitle itemMainSaveTitle(gGameTitle, 1, 160, 20, 2038);
-CGameMenuItemChain itemMainSave1("NEW GAME", 1, 0, 45, 320, 1, &menuEpisode, -1, NULL, 0);
+#include "menu_confirm.h"
+
+class NewGamePrompt : public CGameMenuItemChain
+{
+public:
+    using CGameMenuItemChain::CGameMenuItemChain;
+    bool Event(CGameMenuEvent &event) override
+    {
+        if (at24 == &menuEpisode && (event.at0 == kMenuEventEnter || event.at0 == kMenuEventSpace)
+            && !menuConfirmChange("Abandon the current game?"))
+            return false;
+        return CGameMenuItemChain::Event(event);
+    }
+};
+
+NewGamePrompt itemMainSave1("NEW GAME", 1, 0, 45, 320, 1, &menuEpisode, -1, NULL, 0);
 //CGameMenuItemChain itemMainSave2("PLAY ONLINE", 1, 0, 60, 320, 1, &menuPlayOnline, -1, NULL, 0);
 CGameMenuItemChain itemMainSave2("OPTIONS", 1, 0, 60, 320, 1, &menuOptions, -1, NULL, 0);
 CGameMenuItemChain itemMainSave3("SAVE GAME", 1, 0, 75, 320, 1, &menuSaveGame, -1, SaveGameProcess, 0);
@@ -287,9 +302,9 @@ CGameMenuItemTitle itemControlsTitle("CONTROLS", 1, 160, 20, 2038);
 CGameMenuItemSliderFloat sliderMouseSpeed("Mouse Sensitivity:", 1, 10, 70, 300, CONTROL_MouseSensitivity, .1f, 100.f, 50.f, SetMouseSensitivity, -1,-1);
 CGameMenuItemZBool boolMouseFlipped("Invert Mouse Aim:", 1, 10, 90, 300, gMouseAimingFlipped, SetMouseAimFlipped, NULL, NULL);
 CGameMenuItemSlider sliderTurnSpeed("Key Turn Speed:", 1, 10, 110, 300, gTurnSpeed, 64, 128, 4, SetTurnSpeed, -1, -1);
-CGameMenuItemChain itemChainKeyList("Configure Keys...", 1, 0, 130, 320, 1, &menuKeys, -1, NULL, 0);
-CGameMenuItemChain itemChainKeyReset("Reset Keys (default)...", 1, 0, 150, 320, 1, &menuKeys, -1, ResetKeys, 0);
-CGameMenuItemChain itemChainKeyResetClassic("Reset Keys (classic)...", 1, 0, 170, 320, 1, &menuKeys, -1, ResetKeysClassic, 0);
+CGameMenuItemChain itemChainKeyList("Configure Keys", 1, 0, 130, 320, 1, &menuKeys, -1, NULL, 0);
+CGameMenuItemChain itemChainKeyReset("Reset to Defaults", 1, 0, 150, 320, 1, nullptr, -1, ResetKeys, 0);
+CGameMenuItemChain itemChainKeyResetClassic("Classic Defaults", 1, 0, 170, 320, 1, nullptr, -1, ResetKeysClassic, 0);
 
 CGameMenuItemTitle itemMessagesTitle("MESSAGES", 1, 160, 20, 2038);
 CGameMenuItemZBool boolMessages("MESSAGES:", 3, 66, 70, 180, 0, SetMessages, NULL, NULL);
@@ -302,7 +317,7 @@ CGameMenuItemZBool boolMsgOther("OTHER PICKUP:", 3, 66, 130, 180, 0, 0, NULL, NU
 CGameMenuItemZBool boolMsgRespawn("RESPAWN:", 3, 66, 140, 180, 0, 0, NULL, NULL);
 
 CGameMenuItemTitle itemKeysTitle("KEY SETUP", 1, 160, 20, 2038);
-CGameMenuItemKeyList itemKeyList("", 3, 56, 40, 200, 16, NUMGAMEFUNCTIONS, 0);
+CGameMenuItemKeyList itemKeyList("", 3, 15, 40, 290, 16, NUMGAMEFUNCTIONS, 0);
 
 CGameMenuItemTitle itemSaveTitle("Save Game", 1, 160, 20, 2038);
 CGameMenuItemZEditBitmap itemSaveList(nullptr, 3, 0, 40, 320, strRestoreGameStrings[0], 16, 1, SaveGame, 0);
@@ -690,16 +705,16 @@ const char *pzTurnAccelerationStrings[] = {
 CGameMenuItemTitle itemOptionsControlTitle("CONTROL SETUP", 1, 160, 20, 2038);
 CGameMenuItemChain itemOptionsControlKeyboard("KEYBOARD SETUP", 1, 0, 60, 320, 1, &menuOptionsControlKeyboard, -1, NULL, 0);
 CGameMenuItemChain itemOptionsControlMouse("MOUSE SETUP", 1, 0, 80, 320, 1, &menuOptionsControlMouse, -1, SetupMouseMenu, 0);
-CGameMenuItemChain itemOptionsControlJoystickButtons("JOYSTICK BUTTONS SETUP", 1, 0, 120, 320, 1, &menuOptionsControlJoystickButtonAssignment[0], -1, SetupJoystickButtonsMenu, 0);
-CGameMenuItemChain itemOptionsControlJoystickAxes("JOYSTICK AXES SETUP", 1, 0, 140, 320, 1, &menuOptionsControlJoystickListAxes, -1, SetupJoystickAxesMenu, 0);
-CGameMenuItemChain itemOptionsControlJoystickMisc("JOYSTICK MISC SETUP", 1, 0, 160, 320, 1, &menuOptionsControlJoystickMisc, -1, NULL, 0);
+CGameMenuItemChain itemOptionsControlJoystickButtons("EDIT BUTTONS", 1, 0, 120, 320, 1, &menuOptionsControlJoystickButtonAssignment[0], -1, SetupJoystickButtonsMenu, 0);
+CGameMenuItemChain itemOptionsControlJoystickAxes("EDIT AXES", 1, 0, 140, 320, 1, &menuOptionsControlJoystickListAxes, -1, SetupJoystickAxesMenu, 0);
+CGameMenuItemChain itemOptionsControlJoystickMisc("ADVANCED", 1, 0, 160, 320, 1, &menuOptionsControlJoystickMisc, -1, NULL, 0);
 
 CGameMenuItemTitle itemOptionsControlKeyboardTitle("KEYBOARD SETUP", 1, 160, 20, 2038);
 CGameMenuItemSlider itemOptionsControlKeyboardSliderTurnSpeed("Key Turn Speed:", 1, 18, 50, 280, &gTurnSpeed, 64, 128, 4, SetTurnSpeed, -1, -1);
 CGameMenuItemZCycle itemOptionsControlKeyboardCycleTurnAcceleration("Key Turn Acceleration:", 1, 18, 70, 280, 0, SetTurnAcceleration, pzTurnAccelerationStrings, ARRAY_SIZE(pzTurnAccelerationStrings), 0);
-CGameMenuItemChain itemOptionsControlKeyboardList("Configure Keys...", 1, 0, 110, 320, 1, &menuKeys, -1, NULL, 0);
-CGameMenuItemChain itemOptionsControlKeyboardReset("Reset Keys (default)...", 1, 0, 135, 320, 1, &menuKeys, -1, ResetKeys, 0);
-CGameMenuItemChain itemOptionsControlKeyboardResetClassic("Reset Keys (classic)...", 1, 0, 155, 320, 1, &menuKeys, -1, ResetKeysClassic, 0);
+CGameMenuItemChain itemOptionsControlKeyboardList("Configure Keys", 1, 0, 110, 320, 1, &menuKeys, -1, NULL, 0);
+CGameMenuItemChain itemOptionsControlKeyboardReset("Reset to Defaults", 1, 0, 135, 320, 1, nullptr, -1, ResetKeys, 0);
+CGameMenuItemChain itemOptionsControlKeyboardResetClassic("Classic Defaults", 1, 0, 155, 320, 1, nullptr, -1, ResetKeysClassic, 0);
 
 void SetMouseAimMode(CGameMenuItemZBool *pItem);
 void SetMouseVerticalAim(CGameMenuItemZBool *pItem);
@@ -713,7 +728,7 @@ void SetJoyButton(CGameMenuItemZCycle *pItem);
 void SetupMouseButtonMenu(CGameMenuItemChain *pItem);
 
 CGameMenuItemTitle itemOptionsControlMouseTitle("MOUSE SETUP", 1, 160, 20, 2038);
-CGameMenuItemChain itemOptionsControlMouseButton("BUTTON ASSIGNMENT", 3, 66, 60, 180, 0, &menuOptionsControlMouseButtonAssignment, 0, SetupMouseButtonMenu, 0);
+CGameMenuItemChain itemOptionsControlMouseButton("EDIT BUTTONS", 3, 66, 60, 180, 0, &menuOptionsControlMouseButtonAssignment, 0, SetupMouseButtonMenu, 0);
 CGameMenuItemSliderFloat itemOptionsControlMouseSensitivity("SENSITIVITY:", 3, 66, 70, 180, &CONTROL_MouseSensitivity, 1.f, 100.f, 1.f, SetMouseSensitivity, -1, -1, kMenuSliderValue);
 CGameMenuItemZBool itemOptionsControlMouseAimFlipped("INVERT AIMING:", 3, 66, 80, 180, false, SetMouseAimFlipped, NULL, NULL);
 CGameMenuItemZBool itemOptionsControlMouseAimMode("AIMING TYPE:", 3, 66, 90, 180, false, SetMouseAimMode, "HOLD", "TOGGLE");
@@ -796,13 +811,13 @@ const char *zJoystickAnalogue[] =
     "Look Up/Down",
 };
 
-CGameMenuItemTitle itemJoyButtonsTitle("JOYSTICK SETUP", 1, 160, 20, 2038);
+CGameMenuItemTitle itemJoyButtonsTitle("PAD BUTTONS", 1, 160, 20, 2038);
 CGameMenuItemZCycle *pItemOptionsControlJoyButton[MAXJOYSTICKBUTTONPAGES][JOYSTICKITEMSPERPAGE];
 CGameMenuItemChain *pItemOptionsControlJoyButtonNextPage[MAXJOYSTICKBUTTONPAGES];
 
 char MenuJoyAxisNames[MAXJOYAXES][64] = {""};
 
-CGameMenuItemTitle itemJoyAxesTitle("JOYSTICK AXES", 1, 160, 20, 2038);
+CGameMenuItemTitle itemJoyAxesTitle("CONTROLLER AXES", 1, 160, 20, 2038);
 CGameMenuItemChain *pItemOptionsControlJoystickAxis[MAXJOYAXES]; // dynamic list for each axis
 
 CGameMenuItemTitle *pItemOptionsControlJoystickAxisName[MAXJOYAXES];
@@ -814,7 +829,7 @@ CGameMenuItemZCycle *pItemOptionsControlJoystickAxisDigitalNeg[MAXJOYAXES];
 CGameMenuItemSlider *pItemOptionsControlJoystickAxisDeadzone[MAXJOYAXES];
 CGameMenuItemSlider *pItemOptionsControlJoystickAxisSaturate[MAXJOYAXES];
 
-CGameMenuItemTitle itemOptionsControlJoystickMiscTitle("JOYSTICK MISC", 1, 160, 20, 2038);
+CGameMenuItemTitle itemOptionsControlJoystickMiscTitle("ADVANCED", 1, 160, 20, 2038);
 CGameMenuItemZBool itemOptionsControlJoystickMiscCenterView("CENTER VIEW ON DROP:", 1, 18, 60, 280, gCenterViewOnDrop, SetCenterView, NULL, NULL);
 CGameMenuItemZBool itemOptionsControlJoystickMiscRumble("RUMBLE CONTROLLER:", 1, 18, 80, 280, 0, SetJoystickRumble, NULL, NULL);
 
@@ -1359,9 +1374,23 @@ void SetupControlsMenu(void)
     menuOptionsControl.Add(&itemOptionsControlTitle, false);
     menuOptionsControl.Add(&itemOptionsControlKeyboard, true);
     menuOptionsControl.Add(&itemOptionsControlMouse, false);
-    menuOptionsControl.Add(&itemOptionsControlJoystickButtons, false);
-    menuOptionsControl.Add(&itemOptionsControlJoystickAxes, false);
-    menuOptionsControl.Add(&itemOptionsControlJoystickMisc, false);
+    static CGameMenu controller;
+    static CGameMenuItemTitle controllerTitle("CONTROLLER", 1, 160, 20, 2038);
+    static CGameMenuItemChain controllerLink("CONTROLLER SETUP", 1, 0, 100, 320, 1, &controller, -1, SetupPollJoystick, 0);
+    itemOptionsControlJoystickButtons.m_nY = 70;
+    itemOptionsControlJoystickAxes.m_nY = 90;
+    itemOptionsControlJoystickMisc.m_nY = 110;
+    controller.Add(&controllerTitle, false);
+    controller.Add(&itemOptionsControlJoystickButtons, true);
+    controller.Add(&itemOptionsControlJoystickAxes, false);
+    controller.Add(&itemOptionsControlJoystickMisc, false);
+    static CGameMenuItemChain resetPad("RESET TO DEFAULTS", 1, 0, 140, 320, 1, nullptr, -1, [](CGameMenuItemChain *) {
+        static ControlResetPrompt prompt("RESET PAD", "Reset controller bindings and axes?", CONFIG_ResetController);
+        prompt.Show();
+    }, 0);
+    controller.Add(&resetPad, false);
+    controller.Add(&itemBloodQAV, false);
+    menuOptionsControl.Add(&controllerLink, false);
     menuOptionsControl.Add(&itemBloodQAV, false);
 
     menuOptionsControlKeyboard.Add(&itemOptionsControlKeyboardTitle, false);
@@ -1383,11 +1412,20 @@ void SetupControlsMenu(void)
     menuOptionsControlMouse.Add(&itemOptionsControlMouseVerticalAim, false);
     menuOptionsControlMouse.Add(&itemOptionsControlMouseXSensitivity, false);
     menuOptionsControlMouse.Add(&itemOptionsControlMouseYSensitivity, false);
+    static CGameMenuItemChain resetMouse("RESET TO DEFAULTS", 3, 66, 145, 180, 0, nullptr, -1, [](CGameMenuItemChain *) {
+        static ControlResetPrompt prompt("RESET MOUSE", "Reset mouse settings and binds?", [] {
+            CONFIG_ResetMouse();
+            SetupMouseMenu(nullptr);
+        });
+        prompt.Show();
+    }, 0);
+    menuOptionsControlMouse.Add(&resetMouse, false);
     menuOptionsControlMouse.Add(&itemBloodQAV, false);
 
     itemOptionsControlMouseVerticalAim.pPreDrawCallback = PreDrawControlMouse;
 
-    menuOptionsControlMouseButtonAssignment.Add(&itemOptionsControlMouseTitle, false);
+    static CGameMenuItemTitle mouseButtonsTitle("MOUSE BUTTONS", 1, 160, 20, 2038);
+    menuOptionsControlMouseButtonAssignment.Add(&mouseButtonsTitle, false);
     for (int i = 0, y = 60; i < MENUMOUSEFUNCTIONS; i++)
     {
         pItemOptionsControlMouseButton[i] = new CGameMenuItemZCycle(MenuMouseNames[i], 3, 66, y, 180, 0, SetMouseButton, pzGamefuncsStrings, NUMGAMEFUNCTIONS+1, 0, true);
@@ -1408,6 +1446,15 @@ void SetupJoystickMenu(void)
         return;
     }
 
+    // Widgets are allocated once. A reconnect must not append a second set.
+    static bool initialized;
+    if (initialized)
+    {
+        itemOptionsControlJoystickButtons.bEnable = joystick.numButtons > 0 && MenuJoyButtonNames[0][0];
+        itemOptionsControlJoystickAxes.bEnable = joystick.numAxes > 0 && MenuJoyAxisNames[0][0];
+        return;
+    }
+    initialized = true;
     menuOptionsControlJoystickMisc.Add(&itemOptionsControlJoystickMiscTitle, false);
     menuOptionsControlJoystickMisc.Add(&itemOptionsControlJoystickMiscCenterView, true);
     menuOptionsControlJoystickMisc.Add(&itemOptionsControlJoystickMiscRumble, false);
@@ -1417,7 +1464,7 @@ void SetupJoystickMenu(void)
     itemOptionsControlJoystickMiscRumble.at20 = gSetup.joystickrumble;
 
     int i = 0, y = 0;
-    for (int nButton = 0; nButton < joystick.numButtons; nButton++) // store every joystick button/hat name for button list at launch
+    for (int nButton = 0; nButton < min(joystick.numButtons, MAXJOYBUTTONS); nButton++) // store every joystick button/hat name for button list at launch
     {
         const char *pzButtonName = joyGetName(1, nButton);
         if (pzButtonName == NULL) // if we've ran out of button names, store joystick hat names
@@ -1438,7 +1485,7 @@ void SetupJoystickMenu(void)
     const int nMaxJoyButtons = i;
 
     i = 0;
-    for (int nAxis = 0; nAxis < joystick.numAxes; nAxis++) // store every joystick axes for axes list at launch
+    for (int nAxis = 0; nAxis < min(joystick.numAxes, MAXJOYAXES); nAxis++) // store every joystick axes for axes list at launch
     {
         const char *pzAxisName = joyGetName(0, nAxis);
         if (pzAxisName == NULL) // if we've ran out of axes names, stop
@@ -1540,6 +1587,13 @@ void SetupJoystickMenu(void)
 
 void SetupMenus(void)
 {
+    menuDrawPrompt = [](const char *message) {
+        CGameMenuItemTitle title("CONFIRM", 1, 160, 20, 2038);
+        CGameMenuItemText question(message, 0, 160, 100, 1), choice("[Y/N]", 0, 160, 110, 1);
+        title.Draw();
+        question.Draw();
+        choice.Draw();
+    };
     // prepare gamefuncs and keys
     pzGamefuncsStrings[0] = MenuGameFuncNone;
     nGamefuncsValues[0] = -1;
@@ -1626,16 +1680,6 @@ void SetCrosshair(CGameMenuItemZBool *pItem)
 void SetCenterHoriz(CGameMenuItemZBool *pItem)
 {
     gCenterHoriz = pItem->at20;
-}
-
-void ResetKeys(CGameMenuItemChain *)
-{
-    CONFIG_SetDefaultKeys(keydefaults);
-}
-
-void ResetKeysClassic(CGameMenuItemChain *)
-{
-    CONFIG_SetDefaultKeys(oldkeydefaults);
 }
 
 ////
@@ -2036,6 +2080,7 @@ void PreDrawDisplayColor(CGameMenuItem *pItem)
 
 void ResetVideoColor(CGameMenuItemChain *pItem)
 {
+    if (!menuConfirmChange("Reset color correction?")) return;
     UNREFERENCED_PARAMETER(pItem);
     g_videoGamma = DEFAULT_GAMMA;
     g_videoContrast = DEFAULT_CONTRAST;
@@ -2283,7 +2328,12 @@ void SetupOptionsSound(CGameMenuItemChain *pItem)
 void SetupPollJoystick(CGameMenuItemChain *pItem)
 {
     UNREFERENCED_PARAMETER(pItem);
-    if (CONTROL_JoyPresent && CONTROL_JoystickEnabled && !itemOptionsControlJoystickButtons.bEnable) // if joysticks menu was never initialized, and a controller is now detected, setup the menu
+    if (!CONTROL_JoyPresent || !CONTROL_JoystickEnabled)
+    {
+        itemOptionsControlJoystickButtons.bEnable = itemOptionsControlJoystickAxes.bEnable = 0;
+        return;
+    }
+    if (!itemOptionsControlJoystickButtons.bEnable) // if joysticks menu was never initialized, and a controller is now detected, setup the menu
     {
         itemOptionsControlJoystickButtons.bEnable = 1;
         itemOptionsControlJoystickAxes.bEnable = 1;
@@ -2475,8 +2525,8 @@ void SetJoystickDigitalPos(CGameMenuItemZCycle* pItem)
                 if (JoystickDigitalFunctions[nAxis][0] == nGamefuncsValues[j])
                 {
                     int nFunc = nGamefuncsValues[pItem->m_nFocus];
-                    JoystickDigitalFunctions[nAxis][0] = nFunc;
-                    CONTROL_MapDigitalAxis(nAxis, JoystickDigitalFunctions[nAxis][0], 0);
+                    MenuAssignAxis(JoystickDigitalFunctions, nAxis, 0, nFunc);
+                    SetupJoystickAxesMenu(nullptr);
                     return;
                 }
             }
@@ -2495,8 +2545,8 @@ void SetJoystickDigitalNeg(CGameMenuItemZCycle* pItem)
                 if (JoystickDigitalFunctions[nAxis][1] == nGamefuncsValues[j])
                 {
                     int nFunc = nGamefuncsValues[pItem->m_nFocus];
-                    JoystickDigitalFunctions[nAxis][1] = nFunc;
-                    CONTROL_MapDigitalAxis(nAxis, JoystickDigitalFunctions[nAxis][1], 1);
+                    MenuAssignAxis(JoystickDigitalFunctions, nAxis, 1, nFunc);
+                    SetupJoystickAxesMenu(nullptr);
                     return;
                 }
             }
@@ -2543,9 +2593,8 @@ void SetMouseButton(CGameMenuItemZCycle *pItem)
         if (pItem == pItemOptionsControlMouseButton[i])
         {
             int nFunc = nGamefuncsValues[pItem->m_nFocus];
-            MouseFunctions[MenuMouseDataIndex[i][0]][MenuMouseDataIndex[i][1]] = nFunc;
-            CONTROL_MapButton(nFunc, MenuMouseDataIndex[i][0], MenuMouseDataIndex[i][1], controldevice_mouse);
-            CONTROL_FreeMouseBind(MenuMouseDataIndex[i][0]);
+            MenuAssignButton(MouseFunctions, MenuMouseDataIndex[i][0], MenuMouseDataIndex[i][1], nFunc, true);
+            SetupMouseButtonMenu(nullptr);
             break;
         }
     }
@@ -2562,8 +2611,8 @@ void SetJoyButton(CGameMenuItemZCycle *pItem)
                 const char bDoubleTap = nButton & 1;
                 const int nJoyButton = ((nPage * JOYSTICKITEMSPERPAGE)>>1) + (nButton>>1); // we halve the button index because button lists are listed in pairs of single tap/double tap inputs
                 int nFunc = nGamefuncsValues[pItem->m_nFocus];
-                JoystickFunctions[nJoyButton][bDoubleTap] = nFunc;
-                CONTROL_MapButton(nFunc, nJoyButton, bDoubleTap, controldevice_joystick);
+                MenuAssignButton(JoystickFunctions, nJoyButton, bDoubleTap, nFunc, false);
+                SetupJoystickButtonsMenu(nullptr);
                 return;
             }
         }

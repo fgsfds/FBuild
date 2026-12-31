@@ -29,7 +29,9 @@ pcexhumed -cfg "My settings.cfg" -playback run.vcr
 
 Legacy aliases are removed. Use `-nologo` to skip intros and `-nodemo` to skip automatic demos. Use `-grp`, `-path`, `-def` and `-defmodule` for extra archives, search paths, definitions and definition modules. Rednukem also accepts `-con` and `-conmodule`. Episode and level numbers start at 1.
 
-### Screenshots
+### Controls and screenshots
+
+**Q** recalls the last weapon. **V** selects an alternate weapon where supported, including Blood’s explosives. **X** uses alternate fire where available. Rednukem’s Quick Kick moves to **Z**. Select either key column with Left or Right. Press Enter to bind a key or Delete to clear only that column. Moving a key from another action requires confirmation. Custom commands stay protected. Keyboard Setup asks before restoring modern or classic defaults and stays open afterward. Mouse and controller menus ask before moving an assigned action or replacing a custom mouse command. Press Escape to cancel. In PCExhumed, use the arrows to choose an action and Enter to apply it.
 
 **F12** saves a timestamped PNG. The console also accepts `screenshot tga`. The game reports success or failure, and captures taken in the same second get separate filenames.
 

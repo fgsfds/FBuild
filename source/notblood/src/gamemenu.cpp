@@ -27,6 +27,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "blood.h"
 #include "config.h"
 #include "gamemenu.h"
+#include "menu_nav.h"
+#include "menu_keys.h"
 #include "globals.h"
 #include "gui.h"
 #include "inifile.h"
@@ -227,7 +229,12 @@ void CGameMenuMgr::Process(void)
     event.at0 = 0;
     event.at2 = 0;
     char key = 0;
-    if (!pActiveMenu->MouseEvent(event) && (key = keyGetScan()) != 0 )
+    if (MOUSE_GetButtons() & M_MIDDLEBUTTON)
+    {
+        MOUSE_ClearButton(M_MIDDLEBUTTON);
+        event.at0 = kMenuEventDelete;
+    }
+    else if (!pActiveMenu->MouseEvent(event) && (key = keyGetScan()) != 0 )
     {
         keyFlushScans();
         keyFlushChars();
@@ -275,9 +282,11 @@ void CGameMenuMgr::Process(void)
         case sc_BackSpace:
             event.at0 = kMenuEventBackSpace;
             break;
+        case sc_Home:
         case sc_PgUp:
             event.at0 = kMenuEventTop;
             break;
+        case sc_End:
         case sc_PgDn:
             event.at0 = kMenuEventBottom;
             break;
@@ -286,12 +295,10 @@ void CGameMenuMgr::Process(void)
             break;
         }
     }
-    else if (CONTROL_JoystickEnabled && !key)
+    else if (event.at0 == kMenuEventNone && CONTROL_JoystickEnabled)
     {
-        static int32_t joyold = 0;
-        int32_t joy = JOYSTICK_GetControllerButtons();
-        JOYSTICK_ClearAllButtons();
-        if (joy != joyold)
+        int const joy = menuPadPressed();
+        if (joy)
         {
             switch (joy)
             {
@@ -313,6 +320,9 @@ void CGameMenuMgr::Process(void)
             case 1 << CONTROLLER_BUTTON_RIGHTSHOULDER:
                 event.at0 = kMenuEventBottom;
                 break;
+            case 1 << CONTROLLER_BUTTON_X:
+                event.at0 = kMenuEventDelete;
+                break;
             case 1 << CONTROLLER_BUTTON_A:
                 event.at0 = kMenuEventEnter;
                 break;
@@ -323,7 +333,6 @@ void CGameMenuMgr::Process(void)
                 break;
             }
         }
-        joyold = joy;
     }
     if ((event.at0 == kMenuEventEscape) && (gSetup.firstlaunch && (pActiveMenu == &menuFirstLaunch))) // do not allow launch menu to close
         event.at0 = 0;
@@ -429,6 +438,12 @@ bool CGameMenu::Event(CGameMenuEvent &event)
     }
     if (m_nFocus < 0)
         return true;
+    if (!CanSelectItem(m_nFocus))
+    {
+        FocusNextItem();
+        if (!CanSelectItem(m_nFocus)) return event.at0 == kMenuEventEscape;
+        if (event.at0 == kMenuEventEnter || event.at0 == kMenuEventSpace) return false;
+    }
     return pItemList[m_nFocus]->Event(event);
 }
 
@@ -892,6 +907,7 @@ bool CGameMenuItemChain::Event(CGameMenuEvent &event)
 {
     switch (event.at0)
     {
+    case kMenuEventSpace:
     case kMenuEventEnter:
         if (at2c)
             at2c(this);
@@ -1097,7 +1113,7 @@ void CGameMenuItemKeyList::CheckKeyConflict(void)
 extern uint8_t KeyboardKeys[NUMGAMEFUNCTIONS][2];
 void CGameMenuItemKeyList::Draw(void)
 {
-    char buffer[40], buffer2[40];
+    char buffer[40];
     int width, height;
     int shade;
     gMenuTextMgr.GetFontInfo(m_nFont, NULL, NULL, &height);
@@ -1107,11 +1123,6 @@ void CGameMenuItemKeyList::Draw(void)
     bool bClick = false;
     for (int i = 0; i < nRows; i++, y += height, k++)
     {
-        char key1, key2;
-        key1 = KeyboardKeys[k][0];
-        key2 = KeyboardKeys[k][1];
-        const char *sKey1 = key1 == sc_Tilde ? "Tilde" : KB_ScanCodeToString(key1);
-        const char *sKey2 = key2 == sc_Tilde ? "Tilde" : KB_ScanCodeToString(key2);
         sprintf(buffer, "%s", CONFIG_FunctionNumToName(k));
         for (int j = 0; j < 40; j++)
         {
@@ -1120,35 +1131,18 @@ void CGameMenuItemKeyList::Draw(void)
             if (buffer[j] == '_')
                 buffer[j] = ' ';
         }
-        if (key2 == 0 || key2 == 0xff)
+        shade = k == nFocus && pMenu->IsFocusItem(this) ? 32-((int)totalclock&63) : 24;
+        viewDrawText(3, buffer, m_nX, y, shade, 0, 0, false);
+        for (int j = 0; j < 2; ++j)
         {
-            if (key1 == 0 || key1 == 0xff)
-                sprintf(buffer2, "????");
-            else
-                sprintf(buffer2, "%s", sKey1);
-        }
-        else
-            sprintf(buffer2, "%s or %s", sKey1, sKey2);
-
-        if (k == nFocus)
-        {
-            shade = 32;
-            if (pMenu->IsFocusItem(this))
-                shade = 32-((int)totalclock&63);
-            viewDrawText(3, buffer, m_nX, y, shade, 0, 0, false);
-            const char *sVal;
-            if (bScan && ((int)totalclock & 32))
-                sVal = "____";
-            else
-                sVal = buffer2;
-            gMenuTextMgr.GetFontInfo(m_nFont, sVal, &width, 0);
-            viewDrawText(m_nFont, sVal, m_nX+m_nWidth-1-width, y, shade, 0, 0, false);
-        }
-        else
-        {
-            viewDrawText(3, buffer, m_nX, y, 24, 0, 0, false);
-            gMenuTextMgr.GetFontInfo(m_nFont, buffer2, &width, 0);
-            viewDrawText(m_nFont, buffer2, m_nX+m_nWidth-1-width, y, 24, 0, 0, false);
+            int const key = KeyboardKeys[k][j];
+            bool const selected = k == nFocus && j == column;
+            const char *label = !key || key == 255 ? "-" : key == sc_Tilde ? "Tilde" : KB_ScanCodeToString(key);
+            if (selected && bScan) label = "____";
+            char text[40];
+            Bsnprintf(text, sizeof(text), selected ? "[%s]" : "%s", label);
+            gMenuTextMgr.GetFontInfo(m_nFont, text, &width, 0);
+            viewDrawText(m_nFont, text, m_nX + m_nWidth - (2-j)*70 + (70-width)/2, y, selected ? shade : 24, 0, 0, false);
         }
         int mx = m_nX<<16;
         int my = y<<16;
@@ -1164,6 +1158,7 @@ void CGameMenuItemKeyList::Draw(void)
             if (!gGameMenuMgr.m_mousecaught && g_mouseClickState == MOUSE_RELEASED && !gGameMenuMgr.MouseOutsideBounds(&gGameMenuMgr.m_mousedownpos, mx, my, mw, mh))
             {
                 nNewFocus = k;
+                column = (gGameMenuMgr.m_mousepos.x >> 16) >= m_nX + m_nWidth - 70;
                 bClick = true;
             }
         }
@@ -1200,40 +1195,25 @@ void CGameMenuItemKeyList::Draw(void)
 
 bool CGameMenuItemKeyList::Event(CGameMenuEvent &event)
 {
-    const char nBannedKeys[] = {sc_Escape, sc_F1, sc_F2, sc_F3, sc_F4, sc_F5, sc_F6, sc_F8, sc_F9, sc_F10, sc_F12}; // these keys have existing hardcoded operations, do not allow any input to use these
+    const char nBannedKeys[] = {sc_Escape, sc_F1, sc_F2, sc_F3, sc_F4, sc_F5, sc_F8, sc_F10, sc_F12}; // these keys have existing hardcoded operations, do not allow any input to use these
     if (bScan)
     {
+        if (event.at0 == kMenuEventEscape)
+        {
+            bScan = false;
+            KB_ClearLastScanCode();
+            return false;
+        }
         if (KB_LastScan && KB_LastScan != sc_Pause)
         {
             if (KB_KeyWaiting())
                 KB_GetCh();
-            char key1, key2;
-            extern uint8_t KeyboardKeys[NUMGAMEFUNCTIONS][2];
-            key1 = KeyboardKeys[nFocus][0];
-            key2 = KeyboardKeys[nFocus][1];
-            if (key1 > 0 && key2 != KB_LastScan)
-                key2 = key1;
-            key1 = KB_LastScan;
-            if (key1 == key2)
-                key2 = 0;
-            for (int i = 0; i < (int)ARRAY_SIZE(nBannedKeys); i++)
-            {
-                if (key1 != nBannedKeys[i] && key2 != nBannedKeys[i])
-                    continue;
-                KB_FlushKeyboardQueue();
-                KB_FlushKeyboardQueueScans();
-                KB_ClearKeysDown();
-                keyFlushScans();
-                keyFlushChars();
-                bScan = 0;
-                return false;
-            }
-            uint8_t oldKey[2];
-            oldKey[0] = KeyboardKeys[nFocus][0];
-            oldKey[1] = KeyboardKeys[nFocus][1];
-            KeyboardKeys[nFocus][0] = key1;
-            KeyboardKeys[nFocus][1] = key2;
-            CONFIG_MapKey(nFocus, key1, oldKey[0], key2, oldKey[1]);
+            int const key = KB_LastScan;
+            bool allowed = key != sc_Escape;
+            for (auto reserved : nBannedKeys)
+                if (key == reserved) allowed = false;
+            if (allowed && !MenuEditKey(KeyboardKeys, nFocus, column, key, gamefunc_Show_Console, CONFIG_FunctionNumToName, CONFIG_MapKey))
+                OSD_Printf("Key unchanged.\n");
             CheckKeyConflict();
             KB_FlushKeyboardQueue();
             KB_FlushKeyboardQueueScans();
@@ -1246,10 +1226,15 @@ bool CGameMenuItemKeyList::Event(CGameMenuEvent &event)
     }
     switch (event.at0)
     {
+    case kMenuEventLeft:
+    case kMenuEventRight:
+        column ^= 1;
+        return false;
     case kMenuEventUp:
-        if (event.at2 == sc_Tab || nFocus == 0)
+        if (nFocus == 0)
         {
-            pMenu->FocusPrevItem();
+            nFocus = nGameFuncs - 1;
+            nTopDelta = min(nFocus, nRows - 1);
             return false;
         }
         nFocus--;
@@ -1257,9 +1242,9 @@ bool CGameMenuItemKeyList::Event(CGameMenuEvent &event)
             nTopDelta--;
         return false;
     case kMenuEventDown:
-        if (event.at2 == sc_Tab || nFocus == nGameFuncs-1)
+        if (nFocus == nGameFuncs - 1)
         {
-            pMenu->FocusNextItem();
+            nFocus = nTopDelta = 0;
             return false;
         }
         nFocus++;
@@ -1267,44 +1252,15 @@ bool CGameMenuItemKeyList::Event(CGameMenuEvent &event)
             nTopDelta++;
         return false;
     case kMenuEventTop:
-        if (event.at2 == sc_Tab || nFocus == 0)
-        {
-            pMenu->FocusPrevItem();
-            return false;
-        }
-        if (nTopDelta == 0)
-        {
-            nFocus -= 16;
-            if (nFocus < 0)
-                nFocus = 0;
-            return false;
-        }
-        for (int i = nTopDelta; i > 0 && nFocus > 0; i--)
-        {
-            nFocus--;
-            if (nTopDelta > 0)
-                nTopDelta--;
-        }
-        return false;
     case kMenuEventBottom:
-        if (event.at2 == sc_Tab || nFocus == nGameFuncs-1)
-        {
-            pMenu->FocusNextItem();
-            return false;
-        }
-        if (nTopDelta+1 >= nRows)
-        {
-            nFocus += 16;
-            if (nFocus >= nGameFuncs)
-                nFocus = nGameFuncs-1;
-            return false;
-        }
-        while (nTopDelta+1 < nRows)
-        {
-            nFocus++;
-            nTopDelta++;
-        }
+    {
+        int const step = event.at0 == kMenuEventTop ? -nRows : nRows;
+        nFocus = event.at2 == sc_Home ? 0 : event.at2 == sc_End ? nGameFuncs - 1 :
+            clamp(nFocus + step, 0, nGameFuncs - 1);
+        nTopDelta = nFocus - clamp(nFocus - nTopDelta, 0, max(0, nGameFuncs - nRows));
         return false;
+    }
+    case kMenuEventSpace:
     case kMenuEventEnter:
         if (pCallback)
             pCallback(this);
@@ -1312,12 +1268,7 @@ bool CGameMenuItemKeyList::Event(CGameMenuEvent &event)
         return false;
     case kMenuEventBackSpace:
     case kMenuEventDelete:
-        uint8_t oldKey[2];
-        oldKey[0] = KeyboardKeys[nFocus][0];
-        oldKey[1] = KeyboardKeys[nFocus][1];
-        KeyboardKeys[nFocus][0] = 0;
-        KeyboardKeys[nFocus][1] = 0;
-        CONFIG_MapKey(nFocus, 0, oldKey[0], 0, oldKey[1]);
+        MenuEditKey(KeyboardKeys, nFocus, column, 0, gamefunc_Show_Console, CONFIG_FunctionNumToName, CONFIG_MapKey);
         CheckKeyConflict();
         return false;
     case kMenuEventScrollUp:
@@ -2747,11 +2698,13 @@ void CGameMenuItemYesNoQuit::Draw(void)
     }
     gMenuTextMgr.DrawText(m_pzText, m_nFont, x, m_nY, shade, 0, true);
 
-    if (bEnable && !gGameMenuMgr.m_mousecaught && g_mouseClickState == MOUSE_RELEASED)
+    int const mx = gGameMenuMgr.m_mousepos.x >> 16;
+    int const my = gGameMenuMgr.m_mousepos.y >> 16;
+    if (bEnable && !gGameMenuMgr.m_mousecaught && g_mouseClickState == MOUSE_RELEASED
+        && abs(mx - 160) <= 22 && abs(my - m_nY - 4) <= 7)
     {
         pMenu->SetFocusItem(this);
-
-        CGameMenuEvent event = { kMenuEventEnter, 0 };
+        CGameMenuEvent event = { mx < 160 ? kMenuEventEnter : kMenuEventEscape, 0 };
 
         gGameMenuMgr.m_mousecaught = 1;
 
@@ -2783,6 +2736,7 @@ bool CGameMenuItemYesNoQuit::Event(CGameMenuEvent &event)
         else if (event.at2 == sc_N)
             gGameMenuMgr.Pop();
         return false;
+    case kMenuEventSpace:
     case kMenuEventEnter:
         KB_FlushKeyboardQueue();
         KB_FlushKeyboardQueueScans();

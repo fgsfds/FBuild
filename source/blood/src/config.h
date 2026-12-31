@@ -103,6 +103,8 @@ extern int gVanilla;
 extern char g_lastIni[BMAX_PATH];
 int  CONFIG_ReadSetup(void);
 void CONFIG_WriteSetup(uint32_t flags);
+void CONFIG_ResetMouse();
+void CONFIG_ResetController();
 void CONFIG_SetDefaults(void);
 void CONFIG_SetupMouse(void);
 void CONFIG_SetupJoystick(void);

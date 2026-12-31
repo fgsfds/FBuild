@@ -135,6 +135,8 @@ void ctrlInit(void)
     CONTROL_DefineFlag(gamefunc_Previous_Weapon, false);
     CONTROL_DefineFlag(gamefunc_Last_Weapon, false);
     CONTROL_DefineFlag(gamefunc_Alt_Weapon, false);
+    CONTROL_DefineFlag(gamefunc_Quick_Save, false);
+    CONTROL_DefineFlag(gamefunc_Quick_Load, false);
     CONTROL_DefineFlag(gamefunc_Radial_Weapon_Menu, false);
     CONTROL_DefineFlag(gamefunc_Holster_Weapon, false);
     CONTROL_DefineFlag(gamefunc_Show_Opponents_Weapon, false);
