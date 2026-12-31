@@ -31,6 +31,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "player.h"
 #include "sequence.h"
 #include "menu.h"
+#include "menu_binding.h"
 #include "names.h"
 #include "engine.h"
 #include "keyboard.h"
@@ -2239,7 +2240,7 @@ static void menu_Buttons(bool mouse)
     };
     int const count = mouse ? MAXMOUSEBUTTONS : MAXJOYBUTTONS;
     auto *buttons = mouse ? MouseFunctions : JoystickFunctions;
-    int row = 0;
+    int row = 0, pending = -2;
     while (!quitevent)
     {
         menu_Heading(mouse ? "MOUSE BUTTONS" : "CONTROLLER BUTTONS");
@@ -2249,11 +2250,11 @@ static void menu_Buttons(bool mouse)
             int const y = 84 + (i - first) * 13;
             char label[32], action[kMaxGameFuncLen];
             Bsprintf(label, "BUTTON %d", i + 1);
-            int const id = buttons[i][0];
+            int const id = i == row && pending != -2 ? pending : buttons[i][0];
             Bstrcpy(action, (unsigned)id < kMaxGameFunctions ? gamefunctions[id] : "NONE");
             for (char *p = action; *p; ++p)
                 *p = *p == '_' ? ' ' : Btoupper(*p);
-            if (mouse && CONTROL_KeyIsBound(MAXBOUNDKEYS + i))
+            if ((i != row || pending == -2) && mouse && CONTROL_KeyIsBound(MAXBOUNDKEYS + i))
                 Bstrcpy(action, "CUSTOM BIND");
             int const shade = i == row ? -12 : 8;
             if (i == row)
@@ -2261,17 +2262,28 @@ static void menu_Buttons(bool mouse)
             menu_Text(96, y, mouse ? names[i] : label, shade, 90, 49152);
             menu_Text(214, y, action, shade, 125, 49152);
         }
-        auto const input = menu_Input(row, count, "ARROWS CHANGE   DEL CLEAR   ESC BACK");
+        int const previous = row;
+        auto const input = menu_Input(row, count, "ARROWS CHANGE  ENTER APPLY  DEL CLEAR  ESC CANCEL");
+        if (row != previous) pending = -2;
         if (input == Back)
-            return;
-        if (input == Idle || (mouse && CONTROL_KeyIsBound(MAXBOUNDKEYS + row)))
+        {
+            if (pending == -2) return;
+            pending = -2;
             continue;
-        int &id = buttons[row][0];
+        }
+        if (input == Idle) continue;
+        if (input == Select || input == Clear)
+        {
+            if (input == Clear || pending != -2)
+                MenuAssignButton(buttons, row, 0, input == Clear ? -1 : pending, mouse);
+            pending = -2;
+            continue;
+        }
+        if (pending == -2) pending = buttons[row][0];
         int const dir = input == Left ? -1 : 1;
         do
-            id = input == Clear ? -1 : (id + dir + kMaxGameFunctions + 2) % (kMaxGameFunctions + 1) - 1;
-        while (id == gamefunc_Show_Console);
-        CONTROL_MapButton(id, row, 0, mouse ? controldevice_mouse : controldevice_joystick);
+            pending = (pending + dir + kMaxGameFunctions + 2) % (kMaxGameFunctions + 1) - 1;
+        while (pending == gamefunc_Show_Console);
     }
 }
 

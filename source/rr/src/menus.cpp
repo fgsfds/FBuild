@@ -31,6 +31,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "xxhash.h"
 #include "input.h"
 #include "menus.h"
+#include "menu_binding.h"
 #include "cheats.h"
 
 // common positions
@@ -4397,20 +4398,20 @@ static int32_t Menu_EntryOptionModify(MenuEntry_t *entry, int32_t newOption)
     switch (g_currentMenu)
     {
     case MENU_MOUSEBTNS:
-        CONTROL_MapButton(newOption, MenuMouseDataIndex[M_MOUSEBTNS.currentEntry][0], MenuMouseDataIndex[M_MOUSEBTNS.currentEntry][1], controldevice_mouse);
-        CONTROL_FreeMouseBind(MenuMouseDataIndex[M_MOUSEBTNS.currentEntry][0]);
-        break;
+        return MenuAssignButton(ud.config.MouseFunctions, MenuMouseDataIndex[M_MOUSEBTNS.currentEntry][0],
+                                MenuMouseDataIndex[M_MOUSEBTNS.currentEntry][1], newOption, true) ? 0 : -1;
     case MENU_JOYSTICKBTNS:
         if (M_JOYSTICKBTNS.currentEntry < joystick.numButtons + 4*joystick.numHats)
-            CONTROL_MapButton(newOption, M_JOYSTICKBTNS.currentEntry, 0, controldevice_joystick);
-        else if (joystick.isGameController)
-            CONTROL_MapDigitalAxis(M_JOYSTICKBTNS.currentEntry - joystick.numButtons - 4*joystick.numHats + 4, newOption, 1);
+            return MenuAssignButton(ud.config.JoystickFunctions, M_JOYSTICKBTNS.currentEntry, 0, newOption, false) ? 0 : -1;
+        if (joystick.isGameController)
+            return MenuAssignAxis(ud.config.JoystickDigitalFunctions,
+                                  M_JOYSTICKBTNS.currentEntry - joystick.numButtons - 4*joystick.numHats + 4, 1, newOption) ? 0 : -1;
         break;
     case MENU_JOYSTICKAXIS:
     {
         for (int i = 0; i < ARRAY_SSIZE(MEL_INTERNAL_JOYSTICKAXIS_DIGITAL); i++)
             if (entry == MEL_INTERNAL_JOYSTICKAXIS_DIGITAL[i])
-                CONTROL_MapDigitalAxis(M_JOYSTICKAXES.currentEntry, newOption, i&1);
+                return MenuAssignAxis(ud.config.JoystickDigitalFunctions, M_JOYSTICKAXES.currentEntry, i&1, newOption) ? 0 : -1;
     }
         break;
     }

@@ -33,6 +33,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "globals.h"
 #include "loadsave.h"
 #include "menu.h"
+#include "menu_binding.h"
 #include "messages.h"
 #include "network.h"
 #include "osdcmds.h"
@@ -2537,8 +2538,8 @@ void SetJoystickDigitalPos(CGameMenuItemZCycle* pItem)
                 if (JoystickDigitalFunctions[nAxis][0] == nGamefuncsValues[j])
                 {
                     int nFunc = nGamefuncsValues[pItem->m_nFocus];
-                    JoystickDigitalFunctions[nAxis][0] = nFunc;
-                    CONTROL_MapDigitalAxis(nAxis, JoystickDigitalFunctions[nAxis][0], 0);
+                    MenuAssignAxis(JoystickDigitalFunctions, nAxis, 0, nFunc);
+                    SetupJoystickAxesMenu(nullptr);
                     return;
                 }
             }
@@ -2557,8 +2558,8 @@ void SetJoystickDigitalNeg(CGameMenuItemZCycle* pItem)
                 if (JoystickDigitalFunctions[nAxis][1] == nGamefuncsValues[j])
                 {
                     int nFunc = nGamefuncsValues[pItem->m_nFocus];
-                    JoystickDigitalFunctions[nAxis][1] = nFunc;
-                    CONTROL_MapDigitalAxis(nAxis, JoystickDigitalFunctions[nAxis][1], 1);
+                    MenuAssignAxis(JoystickDigitalFunctions, nAxis, 1, nFunc);
+                    SetupJoystickAxesMenu(nullptr);
                     return;
                 }
             }
@@ -2605,9 +2606,8 @@ void SetMouseButton(CGameMenuItemZCycle *pItem)
         if (pItem == pItemOptionsControlMouseButton[i])
         {
             int nFunc = nGamefuncsValues[pItem->m_nFocus];
-            MouseFunctions[MenuMouseDataIndex[i][0]][MenuMouseDataIndex[i][1]] = nFunc;
-            CONTROL_MapButton(nFunc, MenuMouseDataIndex[i][0], MenuMouseDataIndex[i][1], controldevice_mouse);
-            CONTROL_FreeMouseBind(MenuMouseDataIndex[i][0]);
+            MenuAssignButton(MouseFunctions, MenuMouseDataIndex[i][0], MenuMouseDataIndex[i][1], nFunc, true);
+            SetupMouseButtonMenu(nullptr);
             break;
         }
     }
@@ -2624,8 +2624,8 @@ void SetJoyButton(CGameMenuItemZCycle *pItem)
                 const char bDoubleTap = nButton & 1;
                 const int nJoyButton = ((nPage * JOYSTICKITEMSPERPAGE)>>1) + (nButton>>1); // we halve the button index because button lists are listed in pairs of single tap/double tap inputs
                 int nFunc = nGamefuncsValues[pItem->m_nFocus];
-                JoystickFunctions[nJoyButton][bDoubleTap] = nFunc;
-                CONTROL_MapButton(nFunc, nJoyButton, bDoubleTap, controldevice_joystick);
+                MenuAssignButton(JoystickFunctions, nJoyButton, bDoubleTap, nFunc, false);
+                SetupJoystickButtonsMenu(nullptr);
                 return;
             }
         }

@@ -8,6 +8,7 @@
 #include "polymost.h"
 #include "renderlayer.h"
 #include "scancodes.h"
+#include "menu_confirm.h"
 
 #define MINICORO_IMPL
 #define MCO_LOG initprintf
@@ -944,6 +945,11 @@ int engineFPSLimit(bool const throttle)
 // fresh press so the action that opened this prompt cannot accept it.
 bool videoConfirmMode()
 {
+    return menuConfirmChange(nullptr);
+}
+
+bool menuConfirmChange(const char *question)
+{
     auto buttons = []() -> unsigned {
         int32_t joy = 0;
         joyReadButtons(&joy);
@@ -975,8 +981,8 @@ bool videoConfirmMode()
         auto line = [](int y, const char *text) {
             printext256(max(0, (xdim - int(Bstrlen(text)) * 8) / 2), y, whitecol, blackcol, text, 0);
         };
-        line(ydim / 2 - 10, message);
-        line(ydim / 2 + 6, "Enter / A: Keep    Esc / B: Revert");
+        line(ydim / 2 - 10, question ? question : message);
+        line(ydim / 2 + 6, question ? "Enter / A: Confirm   Esc / B: Cancel" : "Enter / A: Keep    Esc / B: Revert");
         videoShowFrame(0);
         idle_waitevent_timeout(16);
     }
