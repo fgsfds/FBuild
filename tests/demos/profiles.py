@@ -21,7 +21,7 @@ def check(binary_dir, data, work, port, mode):
         blocked = work / "blocked"
         blocked.write_bytes(b"keep")
         result = subprocess.run(
-            [str(binary_dir / (port + ".exe")), "-nosetup", "-noinstancechecking", "-usecwd", "-logdir", "blocked"],
+            [str(binary_dir / (port + ".exe")), "-nosetup", "-noinstancechecking", "-profile", ".", "-logdir", "blocked"],
             cwd=work, env=live.environment(), capture_output=True, timeout=12, creationflags=subprocess.CREATE_NO_WINDOW,
         )
         if result.returncode != 5 or blocked.read_bytes() != b"keep":
@@ -35,9 +35,9 @@ def check(binary_dir, data, work, port, mode):
         path = binary_dir / (port + ext)
         if ext == ".exe" or path.exists():
             shutil.copyfile(path, (app_dir if ext == ".exe" else work) / path.name)
-    args = [str(app_dir / (port + ".exe")), "-nosetup", "-noautoload", "-quick", "-noinstancechecking"]
-    if mode != "portable":
-        args.append("-usecwd")
+    args = [str(app_dir / (port + ".exe")), "-nosetup", "-noautoload", "-nologo", "-noinstancechecking"]
+    if mode not in ("portable", "profile"):
+        args += ["-profile", "."]
     if port == "rednukem":
         args += ["-gamegrp", "DUKE3D.GRP"]
     if port == "pcexhumed":
@@ -68,6 +68,29 @@ def check(binary_dir, data, work, port, mode):
     for path in legacy:
         path.write_bytes(b"quit\n")
     logfile = logs / (port + ".log")
+    if mode in ("safe", "locked"):
+        protected = [config, *scripts]
+        if mode == "safe":
+            config.write_bytes(b"[Screen Setup]\nScreenWidth = -1\n")
+        before = [p.read_bytes() for p in protected]
+        if mode == "locked":
+            with Path(str(settings) + ".lock").open("wb"):
+                live.launch(work, args, live.environment(), timeout=12)
+        else:
+            # The quit command is in an autoexec that safe mode must skip.
+            try:
+                live.launch(work, args + ["-safe", "-nodemo"], live.environment(), timeout=4)
+            except subprocess.TimeoutExpired:
+                pass
+            else:
+                raise AssertionError("Safe mode exited through the startup script")
+        log = logfile.read_text(errors="replace").lower()
+        expected = "safe startup" if mode == "safe" else "settings are busy"
+        if expected not in log or before != [p.read_bytes() for p in protected]:
+            raise AssertionError(f"Missing {expected} or profile changed")
+        if mode == "safe" and ("settings_loaded" in log or "shared_loaded" in log or "autoexec.cfg" in log):
+            raise AssertionError("Executed a script in safe mode")
+        return
     if mode == "busy":
         logs.mkdir()
         with logfile.open("wb") as stream:
@@ -112,7 +135,7 @@ def main():
         for game in sorted(set(GAMES.values())):
             ports.stage(game, scratch / game)
         for port, game in GAMES.items():
-            for mode in ("portable", "usecwd", "profile", "custom", "busy", "invalid"):
+            for mode in ("portable", "cwd", "profile", "custom", "busy", "invalid", "locked", "safe"):
                 name = f"{port} {mode}"
                 try:
                     check(args.bin, scratch / game, scratch / name, port, mode)
