@@ -1779,9 +1779,11 @@ int32_t videoSetMode(int32_t x, int32_t y, int32_t c, int32_t fs)
 }
 #endif
 
-//
-// resetvideomode() -- resets the video system
-//
+bool videoIsBorderless(void)
+{
+    return sdl_window && (SDL_GetWindowFlags(sdl_window) & SDL_WINDOW_BORDERLESS);
+}
+
 void videoResetMode(void)
 {
     videomodereset = 1;

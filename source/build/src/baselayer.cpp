@@ -7,6 +7,7 @@
 #include "osd.h"
 #include "polymost.h"
 #include "renderlayer.h"
+#include "scancodes.h"
 
 #define MINICORO_IMPL
 #define MCO_LOG initprintf
@@ -937,4 +938,50 @@ int engineFPSLimit(bool const throttle)
     }
 
     return false;
+}
+
+// Use wall time even if menu entry freezes the simulation clock. Require a
+// fresh press so the action that opened this prompt cannot accept it.
+bool videoConfirmMode()
+{
+    auto buttons = []() -> unsigned {
+        int32_t joy = 0;
+        joyReadButtons(&joy);
+        unsigned const mouse = mouseReadButtons();
+        return ((keystatus[sc_Enter] || keystatus[sc_kpad_Enter]) ? 1u : 0u)
+             | (keystatus[sc_Escape] ? 2u : 0u)
+             | ((mouse & 3u) << 2) | ((joy & 3u) << 4);
+    };
+    unsigned previous = buttons();
+    uint32_t const start = timerGetTicks();
+    bool keep = false;
+    while (!quitevent)
+    {
+        handleevents();
+        uint32_t const elapsed = timerGetTicks() - start;
+        if (elapsed >= 15000 || quitevent) break;
+        unsigned const now = buttons();
+        unsigned const pressed = now & ~previous;
+        previous = now;
+        if (pressed & 0x2a) break;
+        if (appactive && (pressed & 0x15))
+        {
+            keep = true;
+            break;
+        }
+        char message[64];
+        Bsnprintf(message, sizeof(message), "Keep %dx%d? Reverting in %u s", xres, yres, 15u - elapsed / 1000);
+        videoClearScreen(blackcol);
+        auto line = [](int y, const char *text) {
+            printext256(max(0, (xdim - int(Bstrlen(text)) * 8) / 2), y, whitecol, blackcol, text, 0);
+        };
+        line(ydim / 2 - 10, message);
+        line(ydim / 2 + 6, "Enter / A: Keep    Esc / B: Revert");
+        videoShowFrame(0);
+        idle_waitevent_timeout(16);
+    }
+    keyFlushScans();
+    keyFlushChars();
+    keystatus[sc_Enter] = keystatus[sc_kpad_Enter] = keystatus[sc_Escape] = 0;
+    return keep;
 }

@@ -32,6 +32,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "input.h"
 #include "menus.h"
 #include <vector>
+#include "display_options.h"
 #include "cheats.h"
 
 // common positions
@@ -591,7 +592,8 @@ MAKE_MENU_TOP_ENTRYLINK( "Controller Setup", MEF_BigOptionsRtSections, OPTIONS_J
 MAKE_MENU_TOP_ENTRYLINK("Cheats", MEF_OptionsMenu, OPTIONS_CHEATS, MENU_CHEATS);
 #endif
 
-static int32_t newresolution, newrendermode, newfullscreen, newvsync, newborderless;
+static int32_t newresolution, newrendermode, newvsync;
+static DisplayOptions displayChoices;
 
 enum resflags_t {
     RES_FS  = 0x1,
@@ -629,14 +631,6 @@ static MenuOption_t MEO_VIDEOSETUP_RENDERER = MAKE_MENUOPTION( &MF_Redfont, &MEO
 static MenuEntry_t ME_VIDEOSETUP_RENDERER = MAKE_MENUENTRY( "Renderer:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_VIDEOSETUP_RENDERER, Option );
 #endif
 
-static MenuOption_t MEO_VIDEOSETUP_FULLSCREEN = MAKE_MENUOPTION( &MF_Redfont, &MEOS_YesNo, &newfullscreen );
-static MenuEntry_t ME_VIDEOSETUP_FULLSCREEN = MAKE_MENUENTRY( "Windowed:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_VIDEOSETUP_FULLSCREEN, Option );
-
-static char const *MEOSN_VIDEOSETUP_BORDERLESS [] = { "No", "Yes", "Auto", };
-static int32_t MEOSV_VIDEOSETUP_BORDERLESS [] = { 0, 1, 2, };
-static MenuOptionSet_t MEOS_VIDEOSETUP_BORDERLESS = MAKE_MENUOPTIONSET(MEOSN_VIDEOSETUP_BORDERLESS, MEOSV_VIDEOSETUP_BORDERLESS, 0x2);
-static MenuOption_t MEO_VIDEOSETUP_BORDERLESS = MAKE_MENUOPTION(&MF_Redfont, &MEOS_VIDEOSETUP_BORDERLESS, &newborderless);
-static MenuEntry_t ME_VIDEOSETUP_BORDERLESS = MAKE_MENUENTRY("Borderless:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_VIDEOSETUP_BORDERLESS, Option);
 
 static char const *MEOSN_VIDEOSETUP_VSYNC[] = { "Adaptive", "Off", "On",
 #if defined _WIN32 && SDL_MAJOR_VERSION == 2
@@ -656,11 +650,32 @@ static MenuEntry_t ME_VIDEOSETUP_VSYNC = MAKE_MENUENTRY("VSync:", &MF_Redfont, &
 
 
 
-static char const *MEOSN_VIDEOSETUP_FRAMELIMIT [] = { "Auto", "None", "30 fps", "60 fps", "75 fps", "100 fps", "120 fps", "144 fps", "165 fps", "240 fps" };
-static int32_t MEOSV_VIDEOSETUP_FRAMELIMIT [] = { -1, 0, 30, 60, 75, 100, 120, 144, 165, 240 };
-static MenuOptionSet_t MEOS_VIDEOSETUP_FRAMELIMIT = MAKE_MENUOPTIONSET(MEOSN_VIDEOSETUP_FRAMELIMIT, MEOSV_VIDEOSETUP_FRAMELIMIT, 0x0);
-static MenuOption_t MEO_VIDEOSETUP_FRAMELIMIT= MAKE_MENUOPTION(&MF_Redfont, &MEOS_VIDEOSETUP_FRAMELIMIT, &r_maxfps);
-static MenuEntry_t ME_VIDEOSETUP_FRAMELIMIT = MAKE_MENUENTRY("Framerate limit:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_VIDEOSETUP_FRAMELIMIT, Option);
+static MenuOptionSet_t MEOS_VIDEOSETUP_FRAMELIMIT = MAKE_MENUOPTIONSETDYN(displayChoices.frame.labels, NULL, 1, 0x0);
+static MenuOption_t MEO_VIDEOSETUP_FRAMELIMIT = MAKE_MENUOPTION(&MF_Redfont, &MEOS_VIDEOSETUP_FRAMELIMIT, &displayChoices.frame.index);
+static MenuEntry_t ME_VIDEOSETUP_FRAMELIMIT = MAKE_MENUENTRY("Frame limit:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_VIDEOSETUP_FRAMELIMIT, Option);
+static MenuOptionSet_t MEOS_VIDEOSETUP_MONITOR = MAKE_MENUOPTIONSETDYN(displayChoices.monitor.labels, NULL, 1, 0x0);
+static MenuOption_t MEO_VIDEOSETUP_MONITOR = MAKE_MENUOPTION(&MF_Redfont, &MEOS_VIDEOSETUP_MONITOR, &displayChoices.monitor.index);
+static MenuEntry_t ME_VIDEOSETUP_MONITOR = MAKE_MENUENTRY("Monitor:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_VIDEOSETUP_MONITOR, Option);
+static MenuOptionSet_t MEOS_VIDEOSETUP_REFRESH = MAKE_MENUOPTIONSETDYN(displayChoices.refresh.labels, NULL, 1, 0x0);
+static MenuOption_t MEO_VIDEOSETUP_REFRESH = MAKE_MENUOPTION(&MF_Redfont, &MEOS_VIDEOSETUP_REFRESH, &displayChoices.refresh.index);
+static MenuEntry_t ME_VIDEOSETUP_REFRESH = MAKE_MENUENTRY("Max refresh:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_VIDEOSETUP_REFRESH, Option);
+static MenuOptionSet_t MEOS_VIDEOSETUP_WINDOW = MAKE_MENUOPTIONSETDYN(displayChoices.window.labels, NULL, 1, 0x0);
+static MenuOption_t MEO_VIDEOSETUP_WINDOW = MAKE_MENUOPTION(&MF_Redfont, &MEOS_VIDEOSETUP_WINDOW, &displayChoices.window.index);
+static MenuEntry_t ME_VIDEOSETUP_WINDOW = MAKE_MENUENTRY("Mode:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_VIDEOSETUP_WINDOW, Option);
+
+static MenuOptionSet_t MEOS_VIDEOSETUP_SCALE = MAKE_MENUOPTIONSETDYN(displayChoices.scale.labels, NULL, 1, 0x0);
+static MenuOption_t MEO_VIDEOSETUP_SCALE = MAKE_MENUOPTION(&MF_Redfont, &MEOS_VIDEOSETUP_SCALE, &displayChoices.scale.index);
+static MenuEntry_t ME_VIDEOSETUP_SCALE = MAKE_MENUENTRY("Classic scale:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_VIDEOSETUP_SCALE, Option);
+
+static void ResetDisplayChoices()
+{
+    displayChoices.reset(ud.detail);
+    MEOS_VIDEOSETUP_SCALE.numOptions = displayChoices.scale.count;
+    MEOS_VIDEOSETUP_FRAMELIMIT.numOptions = displayChoices.frame.count;
+    MEOS_VIDEOSETUP_MONITOR.numOptions = displayChoices.monitor.count;
+    MEOS_VIDEOSETUP_REFRESH.numOptions = displayChoices.refresh.count;
+    MEOS_VIDEOSETUP_WINDOW.numOptions = displayChoices.window.count;
+}
 
 // static MenuRangeInt32_t MEO_VIDEOSETUP_FRAMELIMITOFFSET = MAKE_MENURANGE( &r_maxfpsoffset, &MF_Redfont, -10, 10, 0, 21, 1 );
 // static MenuEntry_t ME_VIDEOSETUP_FRAMELIMITOFFSET = MAKE_MENUENTRY( "FPS offset:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_VIDEOSETUP_FRAMELIMITOFFSET, RangeInt32 );
@@ -670,13 +685,6 @@ static MenuEntry_t ME_VIDEOSETUP_APPLY = MAKE_MENUENTRY( "Apply Changes", &MF_Re
 
 static MenuLink_t MEO_DISPLAYSETUP_COLORCORR = { MENU_COLCORR, MA_Advance, };
 static MenuEntry_t ME_DISPLAYSETUP_COLORCORR = MAKE_MENUENTRY( "Color Correction", &MF_Redfont, &MEF_BigOptionsRt, &MEO_DISPLAYSETUP_COLORCORR, Link );
-
-
-static char const *MEOSN_DISPLAYSETUP_UPSCALING[] = { "None", "2x", "4x" };
-static int32_t MEOSV_DISPLAYSETUP_UPSCALING[] = { 1, 2, 4  };
-static MenuOptionSet_t MEOS_DISPLAYSETUP_UPSCALING = MAKE_MENUOPTIONSET( MEOSN_DISPLAYSETUP_UPSCALING, MEOSV_DISPLAYSETUP_UPSCALING, 0x0 );
-static MenuOption_t MEO_DISPLAYSETUP_UPSCALING = MAKE_MENUOPTION( &MF_Redfont, &MEOS_DISPLAYSETUP_UPSCALING, &ud.detail );
-static MenuEntry_t ME_DISPLAYSETUP_UPSCALING = MAKE_MENUENTRY( "Upscaling:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_DISPLAYSETUP_UPSCALING, Option );
 
 
 static MenuOption_t MEO_DISPLAYSETUP_ASPECTRATIO = MAKE_MENUOPTION(&MF_Redfont, &MEOS_OffOn, &r_usenewaspect);
@@ -813,10 +821,12 @@ static MenuEntry_t *MEL_VIDEOSETUP[] = {
 #ifdef USE_OPENGL
     &ME_VIDEOSETUP_RENDERER,
 #endif
-    &ME_VIDEOSETUP_FULLSCREEN,
+    &ME_VIDEOSETUP_SCALE,
+    &ME_VIDEOSETUP_WINDOW,
     &ME_VIDEOSETUP_VSYNC,
     &ME_VIDEOSETUP_FRAMELIMIT,
-    &ME_Space6_Redfont,
+    &ME_VIDEOSETUP_MONITOR,
+    &ME_VIDEOSETUP_REFRESH,
     &ME_VIDEOSETUP_APPLY,
 };
 static MenuEntry_t *MEL_DISPLAYSETUP[] = {
@@ -825,7 +835,6 @@ static MenuEntry_t *MEL_DISPLAYSETUP[] = {
     &ME_DISPLAYSETUP_VIDEOSETUP,
     &ME_DISPLAYSETUP_ASPECTRATIO,
     &ME_DISPLAYSETUP_FOV,
-    &ME_DISPLAYSETUP_UPSCALING,
 };
 
 #ifdef USE_OPENGL
@@ -2411,16 +2420,17 @@ static void Menu_Pre(MenuID_t cm)
 
         const int32_t nr = newresolution;
 
-        // don't allow setting fullscreen mode if it's not supported by the resolution
-        MenuEntry_DisableOnCondition(&ME_VIDEOSETUP_FULLSCREEN, !(resolution[nr].flags & RES_FS));
+        MEOS_VIDEOSETUP_WINDOW.numOptions = (resolution[nr].flags & RES_FS) ? 3 : 2;
+        if (displayChoices.window.index >= MEOS_VIDEOSETUP_WINDOW.numOptions)
+            displayChoices.window.index = DisplayOptions::Windowed;
 
         MenuEntry_DisableOnCondition(&ME_VIDEOSETUP_APPLY,
              (xres == resolution[nr].xdim && yres == resolution[nr].ydim &&
-              videoGetRenderMode() == newrendermode && fullscreen == newfullscreen
-              && vsync == newvsync && r_borderless == newborderless
+              videoGetRenderMode() == newrendermode
+              && vsync == newvsync && !DisplayTarget{}.differs(displayChoices) && r_maxfps == displayChoices.frame.get()
              )
              || (newrendermode != REND_CLASSIC && resolution[nr].bppmax <= 8));
-        MenuEntry_DisableOnCondition(&ME_VIDEOSETUP_BORDERLESS, newfullscreen);
+        MenuEntry_HideOnCondition(&ME_VIDEOSETUP_SCALE, newrendermode != REND_CLASSIC);
         // MenuEntry_DisableOnCondition(&ME_VIDEOSETUP_FRAMELIMITOFFSET, r_maxfps <= 0);
 #ifdef USE_OPENGL
         MenuEntry_HideOnCondition(&ME_VIDEOSETUP_RENDERER, REALITY);
@@ -4175,39 +4185,42 @@ static void Menu_EntryLinkActivate(MenuEntry_t *entry)
         resolution_t p = { xres, yres, fullscreen, bpp, 0 };
         int32_t prend = videoGetRenderMode();
         int32_t pvsync = vsync;
-        int pborderless = r_borderless;
+        DisplayTarget const old;
 
         resolution_t n = { resolution[newresolution].xdim, resolution[newresolution].ydim,
-                           (resolution[newresolution].flags & RES_FS) ? newfullscreen : 0,
+                           (resolution[newresolution].flags & RES_FS) ? displayChoices.isFullscreen() : 0,
                            (newrendermode == REND_CLASSIC) ? 8 : resolution[newresolution].bppmax, 0 };
 
-        if (r_borderless != newborderless)
-            videoResetMode();
+        old.apply(displayChoices, n.xdim, n.ydim);
 
-        r_borderless = newborderless;
-
-        if (videoSetGameMode(n.flags, n.xdim, n.ydim, n.bppmax, upscalefactor) < 0)
-        {
-            r_borderless = pborderless;
-
-            if (videoSetGameMode(p.flags, p.xdim, p.ydim, p.bppmax, upscalefactor) < 0)
-            {
-                videoSetRenderMode(prend);
-                G_GameExit("Failed restoring old video mode.");
-            }
-            else
-            {
-                onvideomodechange(p.bppmax > 8);
-                vsync = videoSetVsync(pvsync);
-            }
-        }
-        else
+        bool accepted = videoSetGameMode(n.flags, n.xdim, n.ydim, n.bppmax, displayChoices.scale.get()) >= 0;
+        if (accepted)
         {
             videoSetRenderMode(newrendermode);
             vsync = videoSetVsync(newvsync);
-            onvideomodechange(n.bppmax > 8);
+            onvideomodechange(bpp > 8);
+            if (p.xdim != xres || p.ydim != yres || p.flags != fullscreen || p.bppmax != bpp ||
+                prend != videoGetRenderMode() || pvsync != vsync || old.differs(displayChoices))
+                accepted = videoConfirmMode();
         }
-
+        if (!accepted)
+        {
+            old.restore();
+            if (videoSetGameMode(p.flags, p.xdim, p.ydim, p.bppmax, old.scale) < 0)
+                G_GameExit("Failed restoring old video mode.");
+            videoSetRenderMode(prend);
+            vsync = videoSetVsync(pvsync);
+            onvideomodechange(bpp > 8);
+        }
+        else
+        {
+            ud.detail = displayChoices.scale.get();
+            displayChoices.applyFrameLimit();
+        }
+        ResetDisplayChoices();
+        newresolution = -1;
+        newrendermode = videoGetRenderMode();
+        newvsync = vsync;
         g_restorePalette = -1;
         G_UpdateScreenArea();
         ud.setup.fullscreen = fullscreen;
@@ -4430,13 +4443,6 @@ static void Menu_EntryOptionDidModify(MenuEntry_t *entry)
         entry == &ME_PLAYER_COLOR ||
         entry == &ME_PLAYER_TEAM)
         G_UpdatePlayerFromMenu();
-    else if (entry == &ME_DISPLAYSETUP_UPSCALING)
-    {
-        if (in3dmode())
-        {
-            videoSetGameMode(fullscreen, xres, yres, bpp, ud.detail);
-        }
-    }
 #ifdef USE_OPENGL
     else if (entry == &ME_DISPLAYSETUP_ANISOTROPY || entry == &ME_DISPLAYSETUP_TEXFILTER)
         gltexapplyprops();
@@ -5281,9 +5287,8 @@ static void Menu_AboutToStartDisplaying(Menu_t * m)
     case MENU_VIDEOSETUP:
         newresolution = -1;
         newrendermode = videoGetRenderMode();
-        newfullscreen = fullscreen;
         newvsync = vsync;
-        newborderless = r_borderless;
+        ResetDisplayChoices();
         break;
 
     case MENU_SOUND:

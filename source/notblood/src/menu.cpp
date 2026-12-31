@@ -33,6 +33,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "globals.h"
 #include "loadsave.h"
 #include "menu.h"
+#include "display_options.h"
 #include "messages.h"
 #include "network.h"
 #include "osdcmds.h"
@@ -838,7 +839,7 @@ CGameMenuItemZBool itemOptionsDisplayBoolShowMapTitle("MAP TITLE:", 3, 66, 140, 
 CGameMenuItemZBool itemOptionsDisplayBoolMessages("MESSAGES:", 3, 66, 150, 180, gMessageState, SetMessages, NULL, NULL);
 CGameMenuItemZBool itemOptionsDisplayBoolWidescreen("WIDESCREEN:", 3, 66, 160, 180, r_usenewaspect, SetWidescreen, NULL, NULL);
 CGameMenuItemZCycle itemOptionsDisplayWeaponSelect("SHOW WEAPON SELECT:", 3, 66, 170, 180, 0, SetWeaponSelectMode, pzWeaponSelectStrings, ARRAY_SSIZE(pzWeaponSelectStrings), 0);
-CGameMenuItemSlider itemOptionsDisplayFOV("FOV:", 3, 66, 180, 180, &gFov, 75, 140, 1, SetFOV, -1, -1, kMenuSliderValue);
+CGameMenuItemSlider itemOptionsDisplayFOV("FIELD OF VIEW:", 3, 66, 180, 180, &gFov, 75, 140, 1, SetFOV, -1, -1, kMenuSliderValue);
 
 CGameMenuItemTitle itemOptionsPowerupTitle("POWERUP DISPLAY", 1, 160, 20, 2038);
 CGameMenuItemZBool itemOptionsDisplayPowerupDuration("SHOW POWERUP DURATION:", 1, 18, 50, 280, 0, SetPowerupDuration, NULL, NULL);
@@ -890,10 +891,14 @@ CGameMenuItemZCycle itemOptionsDisplayModeRenderer("RENDERER:", 3, 66, 70, 180, 
 #ifdef USE_OPENGL
 CGameMenuItemChain itemOptionsDisplayModePolymost("POLYMOST SETUP", 3, 66, 80, 180, 0, &menuOptionsDisplayPolymost, -1, SetupVideoPolymostMenu, 0);
 #endif
-CGameMenuItemZBool itemOptionsDisplayModeFullscreen("FULLSCREEN:", 3, 66, 90, 180, 0, NULL, NULL, NULL);
 CGameMenuItemZCycle itemOptionsDisplayModeVSync("VSYNC:", 3, 66, 100, 180, 0, NULL, pzVSyncStrings, ARRAY_SSIZE(pzVSyncStrings), 0);
-CGameMenuItemSlider itemOptionsDisplayModeFrameLimit("FRAMERATE LIMIT:", 3, 66, 110, 180, 0, 30, 500, 1, NULL, -1, -1, kMenuSliderValue);
-CGameMenuItemChain itemOptionsDisplayModeApply("APPLY CHANGES", 3, 66, 125, 180, 0, NULL, 0, SetVideoMode, 0);
+static DisplayOptions displayChoices;
+CGameMenuItemZCycle itemOptionsDisplayModeFrameLimit("FRAME LIMIT:", 3, 66, 110, 180, 0, NULL, NULL, 0, 0);
+CGameMenuItemZCycle itemOptionsDisplayModeMonitor("MONITOR:", 3, 66, 120, 180, 0, NULL, NULL, 0, 0);
+CGameMenuItemZCycle itemOptionsDisplayModeRefresh("MAX REFRESH:", 3, 66, 130, 180, 0, NULL, NULL, 0, 0);
+CGameMenuItemZCycle itemOptionsDisplayModeWindow("MODE:", 3, 66, 90, 180, 0, NULL, NULL, 0, 0);
+CGameMenuItemZCycle itemOptionsDisplayModeScale("CLASSIC SCALE:", 3, 66, 80, 180, 0, NULL, NULL, 0, 0);
+CGameMenuItemChain itemOptionsDisplayModeApply("APPLY CHANGES", 3, 66, 170, 180, 0, NULL, 0, SetVideoMode, 0);
 
 void PreDrawDisplayColor(CGameMenuItem *);
 
@@ -2012,19 +2017,40 @@ void SetupOptionsMenu(void)
     ///////
 
     menuOptionsDisplay.Add(&itemOptionsDisplayTitle, false);
-    menuOptionsDisplay.Add(&itemOptionsDisplayColor, true);
+    static CGameMenu hud;
+    static CGameMenuItemTitle hudTitle("HUD SETUP", 1, 160, 20, 2038);
+    static CGameMenuItemChain hudLink("HUD SETUP", 3, 66, 60, 180, 0, &hud, -1, nullptr, 0);
+    hud.Add(&hudTitle, false);
+    itemOptionsDisplayView.m_nY = 60;
+    hud.Add(&itemOptionsDisplayView, true);
+    itemOptionsDisplayCrosshair.m_nY = 72;
+    hud.Add(&itemOptionsDisplayCrosshair, false);
+    itemOptionsDisplayLevelStats.m_nY = 84;
+    hud.Add(&itemOptionsDisplayLevelStats, false);
+    itemOptionsDisplayLevelStatsOnAutomap.m_nY = 96;
+    hud.Add(&itemOptionsDisplayLevelStatsOnAutomap, false);
+    itemOptionsDisplayPowerup.m_nY = 108;
+    hud.Add(&itemOptionsDisplayPowerup, false);
+    itemOptionsDisplayWeaponSelect.m_nY = 120;
+    hud.Add(&itemOptionsDisplayWeaponSelect, false);
+    itemOptionsDisplayBoolShowMapTitle.m_nY = 132;
+    hud.Add(&itemOptionsDisplayBoolShowMapTitle, false);
+    itemOptionsDisplayBoolMessages.m_nY = 144;
+    hud.Add(&itemOptionsDisplayBoolMessages, false);
+    hud.Add(&itemBloodQAV, false);
+
+    itemOptionsDisplayColor.m_nY = 72;
+    itemOptionsDisplayMode.m_nY = 84;
+    itemOptionsDisplaySliderDetail.m_nY = 96;
+    itemOptionsDisplayBoolVoxels.m_nY = 108;
+    itemOptionsDisplayBoolWidescreen.m_nY = 120;
+    itemOptionsDisplayFOV.m_nY = 132;
+    menuOptionsDisplay.Add(&hudLink, true);
+    menuOptionsDisplay.Add(&itemOptionsDisplayColor, false);
     menuOptionsDisplay.Add(&itemOptionsDisplayMode, false);
-    menuOptionsDisplay.Add(&itemOptionsDisplayView, false);
     menuOptionsDisplay.Add(&itemOptionsDisplaySliderDetail, false);
     menuOptionsDisplay.Add(&itemOptionsDisplayBoolVoxels, false);
-    menuOptionsDisplay.Add(&itemOptionsDisplayCrosshair, false);
-    menuOptionsDisplay.Add(&itemOptionsDisplayLevelStats, false);
-    menuOptionsDisplay.Add(&itemOptionsDisplayLevelStatsOnAutomap, false);
-    menuOptionsDisplay.Add(&itemOptionsDisplayPowerup, false);
-    menuOptionsDisplay.Add(&itemOptionsDisplayBoolShowMapTitle, false);
-    menuOptionsDisplay.Add(&itemOptionsDisplayBoolMessages, false);
     menuOptionsDisplay.Add(&itemOptionsDisplayBoolWidescreen, false);
-    menuOptionsDisplay.Add(&itemOptionsDisplayWeaponSelect, false);
     menuOptionsDisplay.Add(&itemOptionsDisplayFOV, false);
     menuOptionsDisplay.Add(&itemBloodQAV, false);
     itemOptionsDisplayBoolVoxels.at20 = usevoxels;
@@ -2073,11 +2099,17 @@ void SetupOptionsMenu(void)
     menuOptionsDisplayMode.Add(&itemOptionsDisplayModeRenderer, false);
     menuOptionsDisplayMode.Add(&itemOptionsDisplayModePolymost, false);
 #endif
-    menuOptionsDisplayMode.Add(&itemOptionsDisplayModeFullscreen, false);
+    menuOptionsDisplayMode.Add(&itemOptionsDisplayModeScale, false);
+    menuOptionsDisplayMode.Add(&itemOptionsDisplayModeWindow, false);
 #ifdef USE_OPENGL
     menuOptionsDisplayMode.Add(&itemOptionsDisplayModeVSync, false);
 #endif
     menuOptionsDisplayMode.Add(&itemOptionsDisplayModeFrameLimit, false);
+    menuOptionsDisplayMode.Add(&itemOptionsDisplayModeMonitor, false);
+    menuOptionsDisplayMode.Add(&itemOptionsDisplayModeRefresh, false);
+    itemOptionsDisplayModeApply.pPreDrawCallback = PreDrawVideoModeMenu;
+    itemOptionsDisplayModeWindow.pPreDrawCallback = PreDrawVideoModeMenu;
+    itemOptionsDisplayModeScale.pPreDrawCallback = PreDrawVideoModeMenu;
     menuOptionsDisplayMode.Add(&itemOptionsDisplayModeApply, false);
     menuOptionsDisplayMode.Add(&itemBloodQAV, false);
 
@@ -2085,7 +2117,6 @@ void SetupOptionsMenu(void)
     itemOptionsDisplayModeRenderer.pPreDrawCallback = PreDrawVideoModeMenu;
     itemOptionsDisplayModePolymost.bEnable = videoGetRenderMode() == REND_POLYMOST;
 #endif
-    itemOptionsDisplayModeFullscreen.pPreDrawCallback = PreDrawVideoModeMenu;
 
     menuOptionsDisplayColor.Add(&itemOptionsDisplayColorTitle, false);
     menuOptionsDisplayColor.Add(&itemOptionsDisplayColorPaletteCustom, true);
@@ -3491,34 +3522,49 @@ void SetVideoMode(CGameMenuItemChain *pItem)
 
     int32_t nResolution = itemOptionsDisplayModeResolution.m_nFocus;
     resolution_t n = { gResolution[nResolution].xdim, gResolution[nResolution].ydim,
-                       (gResolution[nResolution].flags & RES_FS) ? itemOptionsDisplayModeFullscreen.at20 : 0,
+                       (gResolution[nResolution].flags & RES_FS) ? itemOptionsDisplayModeWindow.m_nFocus == DisplayOptions::Fullscreen : 0,
                        (nRendererValues[itemOptionsDisplayModeRenderer.m_nFocus] == REND_CLASSIC) ? 8 : gResolution[nResolution].bppmax, 0 };
-    int32_t UNUSED(nrend) = nRendererValues[itemOptionsDisplayModeRenderer.m_nFocus];
+    int32_t nrend = nRendererValues[itemOptionsDisplayModeRenderer.m_nFocus];
     int32_t nvsync = nVSyncValues[itemOptionsDisplayModeVSync.m_nFocus];
-    r_maxfps = itemOptionsDisplayModeFrameLimit.nValue;
-    g_frameDelay = calcFrameDelay(r_maxfps);
 
-    if (videoSetGameMode(n.flags, n.xdim, n.ydim, n.bppmax, upscalefactor) < 0)
+    auto &choices = displayChoices;
+    choices.frame.index = itemOptionsDisplayModeFrameLimit.m_nFocus;
+    choices.monitor.index = itemOptionsDisplayModeMonitor.m_nFocus;
+    choices.refresh.index = itemOptionsDisplayModeRefresh.m_nFocus;
+    choices.window.index = itemOptionsDisplayModeWindow.m_nFocus;
+    choices.scale.index = itemOptionsDisplayModeScale.m_nFocus;
+    DisplayTarget const old;
+    old.apply(choices, n.xdim, n.ydim);
+    bool accepted = videoSetGameMode(n.flags, n.xdim, n.ydim, n.bppmax, choices.scale.get()) >= 0;
+    if (accepted)
     {
-        if (videoSetGameMode(p.flags, p.xdim, p.ydim, p.bppmax, upscalefactor) < 0)
-        {
-            videoSetRenderMode(prend);
-            ThrowError("Failed restoring old video mode.");
-        }
-        else
-        {
-            onvideomodechange(p.bppmax > 8);
-            vsync = videoSetVsync(pvsync);
-        }
+        videoSetRenderMode(nrend);
+        vsync = videoSetVsync(nvsync);
+        onvideomodechange(bpp > 8);
+        if (p.xdim != xres || p.ydim != yres || p.flags != fullscreen || p.bppmax != bpp ||
+            prend != videoGetRenderMode() || pvsync != vsync || old.differs(choices))
+            accepted = videoConfirmMode();
     }
-    else onvideomodechange(n.bppmax > 8);
-
+    if (!accepted)
+    {
+        old.restore();
+        if (videoSetGameMode(p.flags, p.xdim, p.ydim, p.bppmax, old.scale) < 0)
+            ThrowError("Failed restoring old video mode.");
+        videoSetRenderMode(prend);
+        vsync = videoSetVsync(pvsync);
+        onvideomodechange(bpp > 8);
+    }
+    else
+    {
+        gUpscaleFactor = choices.scale.get();
+        choices.applyFrameLimit();
+    }
     viewResizeView(gViewSize);
-    vsync = videoSetVsync(nvsync);
     gSetup.fullscreen = fullscreen;
     gSetup.xdim = xres;
     gSetup.ydim = yres;
     gSetup.bpp = bpp;
+    SetupVideoModeMenu(nullptr);
 
 #ifdef USE_OPENGL
     itemOptionsDisplayModePolymost.bEnable = videoGetRenderMode() == REND_POLYMOST;
@@ -3570,7 +3616,6 @@ void SetupVideoModeMenu(CGameMenuItemChain *pItem)
             break;
         }
     }
-    itemOptionsDisplayModeFullscreen.at20 = gSetup.fullscreen;
 #ifdef USE_OPENGL
     for (int i = 0; i < 2; i++)
     {
@@ -3589,15 +3634,46 @@ void SetupVideoModeMenu(CGameMenuItemChain *pItem)
             break;
         }
     }
-    itemOptionsDisplayModeFrameLimit.nValue = ClipLow(r_maxfps, 30);
+    auto &choices = displayChoices;
+    choices.reset(gUpscaleFactor);
+    itemOptionsDisplayModeFrameLimit.SetTextArray(choices.frame.labels, choices.frame.count, choices.frame.index);
+    itemOptionsDisplayModeMonitor.SetTextArray(choices.monitor.labels, choices.monitor.count, choices.monitor.index);
+    itemOptionsDisplayModeRefresh.SetTextArray(choices.refresh.labels, choices.refresh.count, choices.refresh.index);
+    itemOptionsDisplayModeWindow.SetTextArray(choices.window.labels, choices.window.count, choices.window.index);
+    itemOptionsDisplayModeScale.SetTextArray(choices.scale.labels, choices.scale.count, choices.scale.index);
 }
 
 void PreDrawVideoModeMenu(CGameMenuItem *pItem)
 {
-    if (pItem == &itemOptionsDisplayModeFullscreen)
-        pItem->bEnable = !!(gResolution[itemOptionsDisplayModeResolution.m_nFocus].flags & RES_FS);
+    if (pItem == &itemOptionsDisplayModeScale)
+    {
+        pItem->bNoDraw = nRendererValues[itemOptionsDisplayModeRenderer.m_nFocus] != REND_CLASSIC;
+        pItem->bEnable = !pItem->bNoDraw;
+    }
+    if (pItem == &itemOptionsDisplayModeWindow)
+    {
+        auto &window = itemOptionsDisplayModeWindow;
+        window.m_nItems = (gResolution[itemOptionsDisplayModeResolution.m_nFocus].flags & RES_FS) ? 3 : 2;
+        if (window.m_nFocus >= window.m_nItems)
+            window.m_nFocus = DisplayOptions::Windowed;
+    }
+    if (pItem == &itemOptionsDisplayModeApply)
+    {
+        auto const &mode = gResolution[itemOptionsDisplayModeResolution.m_nFocus];
+        bool const fs = (mode.flags & RES_FS) && itemOptionsDisplayModeWindow.m_nFocus == DisplayOptions::Fullscreen;
+        int const renderer = nRendererValues[itemOptionsDisplayModeRenderer.m_nFocus];
+        pItem->bEnable = (renderer == REND_CLASSIC || mode.bppmax > 8) &&
+            (mode.xdim != xres || mode.ydim != yres || fs != fullscreen || renderer != videoGetRenderMode() ||
+             nVSyncValues[itemOptionsDisplayModeVSync.m_nFocus] != vsync ||
+             itemOptionsDisplayModeFrameLimit.m_nFocus != displayChoices.frame.index ||
+             itemOptionsDisplayModeMonitor.m_nFocus != displayChoices.monitor.index ||
+             itemOptionsDisplayModeRefresh.m_nFocus != displayChoices.refresh.index ||
+             itemOptionsDisplayModeWindow.m_nFocus != displayChoices.window.index ||
+             itemOptionsDisplayModeScale.m_nFocus != displayChoices.scale.index);
+        return;
+    }
 #ifdef USE_OPENGL
-    else if (pItem == &itemOptionsDisplayModeRenderer)
+    if (pItem == &itemOptionsDisplayModeRenderer)
         pItem->bEnable = gResolution[itemOptionsDisplayModeResolution.m_nFocus].bppmax > 8;
 #endif
 }

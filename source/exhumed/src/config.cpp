@@ -597,6 +597,8 @@ int CONFIG_ReadSetup()
         }
     }
 
+    SCRIPT_GetNumber(scripthandle, "Screen Setup", "ClassicScale", &upscalefactor);
+    upscalefactor = clamp(upscalefactor, 1, 16);
     SCRIPT_GetNumber(scripthandle, "Screen Setup", "MaxRefreshFreq", (int32_t *)&maxrefreshfreq);
     SCRIPT_GetNumber(scripthandle, "Screen Setup", "ScreenBPP", &gSetup.bpp);
     SCRIPT_GetNumber(scripthandle, "Screen Setup", "ScreenHeight", &gSetup.ydim);
@@ -916,6 +918,7 @@ void CONFIG_WriteSetup(uint32_t flags)
         return;
     }
 
+    SCRIPT_PutNumber(scripthandle, "Screen Setup", "ClassicScale", upscalefactor, FALSE, FALSE);
     SCRIPT_PutNumber(scripthandle, "Screen Setup", "MaxRefreshFreq", maxrefreshfreq, FALSE, FALSE);
 
     if (g_windowPosValid)

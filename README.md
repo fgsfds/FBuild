@@ -35,6 +35,10 @@ Legacy aliases are removed. Use `-nologo` to skip intros and `-nodemo` to skip a
 
 ### Profiles and saves
 
+The Video Mode menus share a Mode selector (Windowed, Borderless, Fullscreen), monitor selection, maximum refresh rate, VSync and frame limits. Auto follows the display refresh rate for the frame limit and removes the maximum refresh cap. Classic scaling lowers the internal software rendering resolution.
+
+After applying a display mode in the video menu, press Enter to keep it or Escape to revert. The previous mode returns automatically after 15 seconds without confirmation.
+
 Explicit game or campaign options take priority over launcher selections and do not replace your remembered choice. Otherwise the launcher can override the last loaded selection. If that installation disappears, the port tries its default game, then another discovered game. A missing explicit game stops startup.
 
 Use `-listgames` to print the discovered games or campaigns and exit before the launcher. An asterisk marks the current selection. Use `-diagnostics` for profile paths, unresolved candidates, the configured renderer and available audio outputs. These reports may contain personal folder names.
