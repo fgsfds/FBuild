@@ -255,13 +255,13 @@ static void ReadSaveGameHeaders_Internal(void)
     for (int x = 0; x < g_nummenusaves; ++x)
         g_menusaves[x].clear();
     
-    // Keep quicksave first, then numbered manual slots, then autosaves.
+    // Keep quicksave first, then autosaves, then numbered manual slots.
     int row = 0;
     for (int group = 0; group < 3; ++group)
         for (int i = 0; i < g_numinternalsaves; ++i)
         {
             auto const &save = g_internalsaves[i];
-            int const category = G_IsQuickSave(save.brief) ? 0 : save.isAutoSave ? 2 : 1;
+            int const category = G_IsQuickSave(save.brief) ? 0 : save.isAutoSave ? 1 : 2;
             if (category != group)
                 continue;
             g_menusaves[row++] = save;
@@ -348,7 +348,7 @@ int32_t G_LoadSaveHeaderNew(char const *fn, savehead_t *saveh)
     tileInvalidate(TILE_LOADSHOT, 0, 255);
 
     kclose(fil);
-    return 0;
+    return screenshotofs ? 0 : 2;
 
 corrupt:
     kclose(fil);

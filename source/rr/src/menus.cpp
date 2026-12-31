@@ -25,10 +25,13 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "duke3d.h"
 #include "osdcmds.h"
 #include "savegame.h"
+#include "savedir.h"
+#include "save_metadata.h"
 #include "demo.h"
 #include "xxhash.h"
 #include "input.h"
 #include "menus.h"
+#include <vector>
 #include "cheats.h"
 
 // common positions
@@ -91,6 +94,32 @@ static void creditsminitext(int32_t x, int32_t y, const char *t, int32_t p)
 
 #pragma pack(push,1)
 static savehead_t savehead;
+static SaveMetadata saveInfo;
+static bool hasPreview;
+
+static void ReadMenuSave(menusave_t const &slot)
+{
+    savehead = {};
+    saveInfo = {};
+    hasPreview = false;
+    char path[BMAX_PATH];
+    if (!slot.brief.isValid() || G_SavePath(path, slot.brief.path) < 0)
+    {
+        saveInfo.problem = "Invalid save path";
+        return;
+    }
+    saveInfo.readTime(path);
+    int const result = G_LoadSaveHeaderNew(slot.brief.path, &savehead);
+    savehead.boardfn[sizeof(savehead.boardfn) - 1] = 0;
+    if (slot.isUnreadable || result == 1)
+        saveInfo.problem = "Unreadable save data";
+    else if (slot.isOldVer)
+        saveInfo.problem = "Different version or mod";
+    else if (result < 0 || unsigned(savehead.volnum) >= MAXVOLUMES || unsigned(savehead.levnum) >= MAXLEVELS)
+        saveInfo.problem = "Invalid save or level";
+    else
+        hasPreview = result == 0;
+}
 #pragma pack(pop)
 
 static void Menu_DrawBackground(const vec2_t origin)
@@ -1190,6 +1219,9 @@ static MenuEntry_t **MEL_LOAD;
 static char const s_NewSaveGame[] = "(New Save Game)";
 static MenuString_t MEO_SAVE_TEMPLATE = MAKE_MENUSTRING( NULL, &MF_Minifont, MAXSAVEGAMENAME, 0 );
 static MenuString_t MEO_SAVE_NEW = MAKE_MENUSTRING( NULL, &MF_Minifont, MAXSAVEGAMENAME, 0 );
+// Keep the load menu and autosave retention list intact. Save row zero
+// creates a new file, subsequent rows refer exclusively to manual saves.
+static std::vector<menusave_t> manualSaves;
 static MenuString_t *MEO_SAVE;
 static MenuEntry_t ME_SAVE_TEMPLATE = MAKE_MENUENTRY( NULL, &MF_Minifont, &MEF_LoadSave, &MEO_SAVE_TEMPLATE, String );
 static MenuEntry_t ME_SAVE_NEW = MAKE_MENUENTRY( s_NewSaveGame, &MF_Minifont, &MEF_LoadSave, &MEO_SAVE_NEW, String );
@@ -2612,7 +2644,33 @@ static const char *Menu_GetSkillName(int skill)
 {
     // Rides Again stores skills starting at zero. The other games start at one.
     int const index = skill - (RRRA ? 0 : 1);
-    return (unsigned)index < MAXSKILLS ? g_skillNames[index] : "Unknown";
+    return (unsigned)index < MAXSKILLS && g_skillNames[index][0] ? g_skillNames[index] : "Unknown";
+}
+
+static void DrawMenuSave(vec2_t origin)
+{
+    if (hasPreview)
+        rotatesprite_fs(origin.x + (101<<16), origin.y + (97<<16), 65536>>1,512,TILE_LOADSHOT,-32,0,4+10+64);
+    else
+        menutext_centeralign(origin.x + (101<<16), origin.y + (97<<16), "No preview");
+    if (saveInfo.modified[0])
+        mgametextcenter(origin.x, origin.y + (156<<16), saveInfo.modified);
+    if (saveInfo.problem)
+    {
+        mgametextcenter(origin.x, origin.y + (168<<16), saveInfo.problem);
+        return;
+    }
+    char tempbuf[256];
+    char const *name = g_mapInfo[savehead.volnum * MAXLEVELS + savehead.levnum].name;
+    Bsnprintf(tempbuf, sizeof(tempbuf), "%s / %s", name ? name : "Unnamed", Menu_GetSkillName(savehead.skill));
+    mgametextcenter(origin.x, origin.y + (168<<16), tempbuf);
+    if (savehead.volnum == 0 && savehead.levnum == 7)
+        mgametextcenter(origin.x, origin.y + (180<<16), savehead.boardfn);
+    else if (savehead.numplayers > 1)
+    {
+        Bsprintf(tempbuf, "Players: %d", savehead.numplayers);
+        mgametextcenter(origin.x, origin.y + (180<<16), tempbuf);
+    }
 }
 
 static void Menu_PreDraw(MenuID_t cm, MenuEntry_t *entry, const vec2_t origin)
@@ -2763,43 +2821,7 @@ static void Menu_PreDraw(MenuID_t cm, MenuEntry_t *entry, const vec2_t origin)
             break;
         }
 
-        menusave_t & msv = g_menusaves[M_LOAD.currentEntry];
-
-        if (msv.brief.isValid())
-        {
-            rotatesprite_fs(origin.x + (101<<16), origin.y + (97<<16), 65536>>1,512,TILE_LOADSHOT,-32,0,4+10+64);
-
-            if (msv.isOldVer)
-            {
-                menutext_centeralign(origin.x + (101<<16), origin.y + (97<<16), "Previous\nVersion");
-
-#ifndef EDUKE32_SIMPLE_MENU
-                Bsprintf(tempbuf,"Saved: %d.%d.%d.%u %d-bit", savehead.majorver, savehead.minorver,
-                         savehead.bytever, savehead.userbytever, 8*savehead.getPtrSize());
-                mgametext(origin.x + (31<<16), origin.y + (104<<16), tempbuf);
-                Bsprintf(tempbuf,"Our: %d.%d.%d.%u %d-bit", SV_MAJOR_VER, SV_MINOR_VER, BYTEVERSION,
-                         ud.userbytever, (int32_t)(8*sizeof(intptr_t)));
-                mgametext(origin.x + ((31+16)<<16), origin.y + (114<<16), tempbuf);
-#endif
-
-                break;
-            }
-
-            if (savehead.numplayers > 1)
-            {
-                Bsprintf(tempbuf, "Players: %-2d                      ", savehead.numplayers);
-                mgametextcenter(origin.x, origin.y + (156<<16), tempbuf);
-            }
-
-            {
-                const char *name = g_mapInfo[(savehead.volnum*MAXLEVELS) + savehead.levnum].name;
-                Bsprintf(tempbuf, "%s / %s", name ? name : "^10unnamed^0", Menu_GetSkillName(savehead.skill));
-            }
-
-            mgametextcenter(origin.x, origin.y + (168<<16), tempbuf);
-            if (savehead.volnum == 0 && savehead.levnum == 7)
-                mgametextcenter(origin.x, origin.y + (180<<16), savehead.boardfn);
-        }
+        DrawMenuSave(origin);
         break;
     }
 
@@ -2820,34 +2842,16 @@ static void Menu_PreDraw(MenuID_t cm, MenuEntry_t *entry, const vec2_t origin)
         }
 
         j = 0;
-        for (int k = 0; k < g_nummenusaves+1; ++k)
+        for (int k = 0; k < M_SAVE.numEntries; ++k)
             if (((MenuString_t*)M_SAVE.entrylist[k]->entry)->editfield)
                 j |= 1;
 
         if (j)
             rotatesprite_fs(origin.x + (101<<16), origin.y + (97<<16), 65536L>>1,512,TILE_SAVESHOT,-32,0,4+10+64);
-        else if (0 < M_SAVE.currentEntry && M_SAVE.currentEntry <= (int32_t)g_nummenusaves)
+        else if (0 < M_SAVE.currentEntry && M_SAVE.currentEntry < M_SAVE.numEntries)
         {
-            if (g_menusaves[M_SAVE.currentEntry-1].brief.isValid())
-            {
-                rotatesprite_fs(origin.x + (101<<16), origin.y + (97<<16), 65536L>>1,512,TILE_LOADSHOT,-32,0,4+10+64);
-
-                if (g_menusaves[M_SAVE.currentEntry-1].isOldVer)
-                {
-                    menutext_centeralign(origin.x + (101<<16), origin.y + (97<<16), "Previous\nVersion");
-
-#ifndef EDUKE32_SIMPLE_MENU
-                    Bsprintf(tempbuf,"Saved: %d.%d.%d.%u %d-bit", savehead.majorver, savehead.minorver,
-                             savehead.bytever, savehead.userbytever, 8*savehead.getPtrSize());
-                    mgametext(origin.x + (31<<16), origin.y + (104<<16), tempbuf);
-                    Bsprintf(tempbuf,"Our: %d.%d.%d.%u %d-bit", SV_MAJOR_VER, SV_MINOR_VER, BYTEVERSION,
-                             ud.userbytever, (int32_t)(8*sizeof(intptr_t)));
-                    mgametext(origin.x + ((31+16)<<16), origin.y + (114<<16), tempbuf);
-#endif
-
-                    break;
-                }
-            }
+            DrawMenuSave(origin);
+            break;
         }
         else
             menutext_centeralign(origin.x + (101<<16), origin.y + (97<<16), "New");
@@ -2904,7 +2908,7 @@ static void Menu_PreDraw(MenuID_t cm, MenuEntry_t *entry, const vec2_t origin)
     case MENU_SAVEDELVERIFY:
     {
         videoFadeToBlack(1);
-        menusave_t & msv = cm == MENU_LOADDELVERIFY ? g_menusaves[M_LOAD.currentEntry] : g_menusaves[M_SAVE.currentEntry-1];
+        menusave_t & msv = cm == MENU_LOADDELVERIFY ? g_menusaves[M_LOAD.currentEntry] : manualSaves[M_SAVE.currentEntry-1];
         Bsprintf(tempbuf, "Delete saved game:\n\"%s\"?", msv.brief.name);
         Menu_DrawVerifyPrompt(origin.x, origin.y, tempbuf, 2);
         break;
@@ -3782,11 +3786,10 @@ static void Menu_LoadReadHeaders()
 static void Menu_SaveReadHeaders()
 {
     Menu_ReadSaveGameHeaders();
-
-    for (int i = 0; i < g_nummenusaves; ++i)
+    for (size_t i = 0; i < manualSaves.size(); ++i)
     {
-        MenuEntry_DisableOnCondition(&ME_SAVE[i], g_menusaves[i].isOldVer || G_IsQuickSave(g_menusaves[i].brief));
-        MenuEntry_LookDisabledOnCondition(&ME_SAVE[i], g_menusaves[i].isOldVer);
+        MenuEntry_DisableOnCondition(&ME_SAVE[i], manualSaves[i].isOldVer);
+        MenuEntry_LookDisabledOnCondition(&ME_SAVE[i], manualSaves[i].isOldVer);
     }
 }
 
@@ -3821,7 +3824,7 @@ static void Menu_PreInput(MenuEntry_t *entry)
         if (KB_KeyPressed(sc_Delete))
         {
             KB_ClearKeyDown(sc_Delete);
-            if (0 < M_SAVE.currentEntry && M_SAVE.currentEntry <= (int32_t)g_nummenusaves)
+            if (0 < M_SAVE.currentEntry && M_SAVE.currentEntry < M_SAVE.numEntries)
                 Menu_Change(MENU_SAVEDELVERIFY);
         }
         break;
@@ -3897,18 +3900,14 @@ static void Menu_EntryFocus(/*MenuEntry_t *entry*/)
     case MENU_LOAD:
         if (M_LOAD.currentEntry < (int32_t)g_nummenusaves)
         {
-            savebrief_t & sv = g_menusaves[M_LOAD.currentEntry].brief;
-            if (sv.isValid())
-                G_LoadSaveHeaderNew(sv.path, &savehead);
+            ReadMenuSave(g_menusaves[M_LOAD.currentEntry]);
         }
         break;
 
     case MENU_SAVE:
-        if (0 < M_SAVE.currentEntry && M_SAVE.currentEntry <= (int32_t)g_nummenusaves)
+        if (0 < M_SAVE.currentEntry && M_SAVE.currentEntry < M_SAVE.numEntries)
         {
-            savebrief_t & sv = g_menusaves[M_SAVE.currentEntry-1].brief;
-            if (sv.isValid())
-                G_LoadSaveHeaderNew(sv.path, &savehead);
+            ReadMenuSave(manualSaves[M_SAVE.currentEntry-1]);
         }
         break;
 
@@ -4543,7 +4542,7 @@ static void Menu_EntryStringActivate(/*MenuEntry_t *entry*/)
     case MENU_SAVE:
         if (M_SAVE.currentEntry > 0)
         {
-            savebrief_t & sv = g_menusaves[M_SAVE.currentEntry-1].brief;
+            savebrief_t & sv = manualSaves[M_SAVE.currentEntry-1].brief;
             if (!save_xxh)
                 save_xxh = XXH32((uint8_t *)sv.name, MAXSAVEGAMENAME, 0xDEADBEEF);
             if (sv.isValid())
@@ -4569,9 +4568,9 @@ static int32_t Menu_EntryStringSubmit(/*MenuEntry_t *entry, */char *input)
     {
     case MENU_SAVE:
     {
-        if (M_SAVE.currentEntry > 0 && (g_menusaves[M_SAVE.currentEntry-1].isOldVer || G_IsQuickSave(g_menusaves[M_SAVE.currentEntry-1].brief)))
+        if (M_SAVE.currentEntry > 0 && (manualSaves[M_SAVE.currentEntry-1].isOldVer || G_IsQuickSave(manualSaves[M_SAVE.currentEntry-1].brief)))
             return 0;
-        savebrief_t & sv = g_lastusersave = M_SAVE.currentEntry == 0 ? savebrief_t{input} : g_menusaves[M_SAVE.currentEntry-1].brief;
+        savebrief_t & sv = g_lastusersave = M_SAVE.currentEntry == 0 ? savebrief_t{input} : manualSaves[M_SAVE.currentEntry-1].brief;
 
         // dirty hack... char 127 in last position indicates an auto-filled name
         if (input[0] == 0 || (sv.name[MAXSAVEGAMENAME] == 127 &&
@@ -4712,15 +4711,15 @@ static void Menu_Verify(int32_t input)
         {
             G_DeleteSave(g_menusaves[M_LOAD.currentEntry].brief);
             Menu_LoadReadHeaders();
-            M_LOAD.currentEntry = clamp(M_LOAD.currentEntry, 0, (int32_t)g_nummenusaves-1);
+            M_LOAD.currentEntry = clamp(M_LOAD.currentEntry, 0, M_LOAD.numEntries - 1);
         }
         break;
     case MENU_SAVEDELVERIFY:
         if (input)
         {
-            G_DeleteSave(g_menusaves[M_SAVE.currentEntry-1].brief);
+            G_DeleteSave(manualSaves[M_SAVE.currentEntry-1].brief);
             Menu_SaveReadHeaders();
-            M_SAVE.currentEntry = clamp(M_SAVE.currentEntry, 0, (int32_t)g_nummenusaves);
+            M_SAVE.currentEntry = clamp(M_SAVE.currentEntry, 0, M_SAVE.numEntries - 1);
         }
         break;
 
@@ -5130,11 +5129,16 @@ static void Menu_ReadSaveGameHeaders()
 {
     ReadSaveGameHeaders();
 
-    int const numloaditems = max<int>(g_nummenusaves, 1), numsaveitems = g_nummenusaves+1;
+    manualSaves.clear();
+    for (int i = 0; i < g_nummenusaves; ++i)
+        if (!g_menusaves[i].isAutoSave && !G_IsQuickSave(g_menusaves[i].brief))
+            manualSaves.push_back(g_menusaves[i]);
+
+    int const numloaditems = max<int>(g_nummenusaves, 1), numsaveitems = int(manualSaves.size()) + 1;
     ME_LOAD = (MenuEntry_t *)Xrealloc(ME_LOAD, g_nummenusaves * sizeof(MenuEntry_t));
     MEL_LOAD = (MenuEntry_t **)Xrealloc(MEL_LOAD, numloaditems * sizeof(MenuEntry_t *));
-    MEO_SAVE = (MenuString_t *)Xrealloc(MEO_SAVE, g_nummenusaves * sizeof(MenuString_t));
-    ME_SAVE = (MenuEntry_t *)Xrealloc(ME_SAVE, g_nummenusaves * sizeof(MenuEntry_t));
+    MEO_SAVE = (MenuString_t *)Xrealloc(MEO_SAVE, numsaveitems * sizeof(MenuString_t));
+    ME_SAVE = (MenuEntry_t *)Xrealloc(ME_SAVE, numsaveitems * sizeof(MenuEntry_t));
     MEL_SAVE = (MenuEntry_t **)Xrealloc(MEL_SAVE, numsaveitems * sizeof(MenuEntry_t *));
 
     MEL_SAVE[0] = &ME_SAVE_NEW;
@@ -5142,14 +5146,17 @@ static void Menu_ReadSaveGameHeaders()
     for (int i = 0; i < g_nummenusaves; ++i)
     {
         MEL_LOAD[i] = &ME_LOAD[i];
-        MEL_SAVE[i+1] = &ME_SAVE[i];
         ME_LOAD[i] = ME_LOAD_TEMPLATE;
+        ME_LOAD[i].name = g_menusaves[i].brief.name;
+    }
+    for (size_t i = 0; i < manualSaves.size(); ++i)
+    {
+        MEL_SAVE[i+1] = &ME_SAVE[i];
         ME_SAVE[i] = ME_SAVE_TEMPLATE;
         ME_SAVE[i].entry = &MEO_SAVE[i];
         MEO_SAVE[i] = MEO_SAVE_TEMPLATE;
 
-        ME_LOAD[i].name = g_menusaves[i].brief.name;
-        MEO_SAVE[i].variable = g_menusaves[i].brief.name;
+        MEO_SAVE[i].variable = manualSaves[i].brief.name;
     }
 
     if (g_nummenusaves == 0)
@@ -5157,8 +5164,10 @@ static void Menu_ReadSaveGameHeaders()
 
     M_LOAD.entrylist = MEL_LOAD;
     M_LOAD.numEntries = numloaditems;
+    M_LOAD.currentEntry = clamp(M_LOAD.currentEntry, 0, numloaditems - 1);
     M_SAVE.entrylist = MEL_SAVE;
     M_SAVE.numEntries = numsaveitems;
+    M_SAVE.currentEntry = clamp(M_SAVE.currentEntry, 0, numsaveitems - 1);
 
     // lexicographical sorting?
 }
@@ -5223,9 +5232,9 @@ static void Menu_AboutToStartDisplaying(Menu_t * m)
 
         if (g_lastusersave.isValid())
         {
-            for (int i = 0; i < g_nummenusaves; ++i)
+            for (int i = 0; i < M_SAVE.numEntries - 1; ++i)
             {
-                if (strcmp(g_menusaves[i].brief.path, g_lastusersave.path) == 0)
+                if (strcmp(manualSaves[i].brief.path, g_lastusersave.path) == 0)
                 {
                     M_SAVE.currentEntry = i+1;
                     Menu_AdjustForCurrentEntryAssignmentBlind(&M_SAVE);

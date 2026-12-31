@@ -2193,83 +2193,16 @@ void CGameMenuItemZEditBitmap::BackChar(void)
 
 void CGameMenuItemZEditBitmap::Draw(void)
 {
-    int height, width;
-    gMenuTextMgr.GetFontInfo(m_nFont, NULL, &width, &height);
-    int shade = bEnable ? 32 : 48;
-    int pal = bEnable ? 0 : 5;
-    if (pMenu->IsFocusItem(this))
-    {
-        shade = 32-((int)totalclock&63);
-        char buffer[32];
-        snprintf(buffer, sizeof(buffer), "DIFFICULTY: %s", zDiffStrings[restoreGameDifficulty[at28]]);
-        gMenuTextMgr.DrawText(buffer, m_nFont, 20, 50, 32, 0, true);
-        at2c->at24 = GetSavePreviewTile(at28);
-    }
-    if (bScan)
-        shade = -128;
-    if (m_pzText)
-        gMenuTextMgr.DrawText(m_pzText, m_nFont, m_nX, m_nY, shade, pal, false);
-    int x = m_nX+m_nWidth-1-(at24+1)*width;
-    if (at20 && (at20[0] != '\0' || strlen(gSaveGameOptions[at28].zLevelName)))
-    {
-        int width;
-        char strEmptySave[16];
-        char *strSave = at20;
-        if ((at20[0] == '\0') && !bScan) // if save game name is blank, use level's name instead
-        {
-            snprintf(strEmptySave, sizeof(strEmptySave), "%s", gSaveGameOptions[at28].zLevelName);
-            strSave = strEmptySave;
-        }
-        gMenuTextMgr.GetFontInfo(m_nFont, strSave, &width, NULL);
-        int shade2;
-        if (at36)
-        {
-            if (bScan)
-                shade2 = -128;
-            else
-                shade2 = shade;
-        }
-        else
-        {
-            if (bScan)
-                shade2 = shade;
-            else
-                shade2 = 32;
-        }
-        gMenuTextMgr.DrawText(strSave, m_nFont, x, m_nY, shade2, 0, false);
-        x += width;
-    }
-    if (bScan && ((int)totalclock & 32))
-        gMenuTextMgr.DrawText("_", m_nFont, x, m_nY, shade, pal, false);
-
-    int mx = m_nX<<16;
-    int my = m_nY<<16;
-    int mw = m_nWidth<<16;
-    int mh = height<<16;
-
-    if (!gGameMenuMgr.m_bScanning && bEnable && MOUSEACTIVECONDITIONAL(!gGameMenuMgr.MouseOutsideBounds(&gGameMenuMgr.m_mousepos, mx, my, mw, mh)))
-    {
-        if (MOUSEWATCHPOINTCONDITIONAL(!gGameMenuMgr.MouseOutsideBounds(&gGameMenuMgr.m_prevmousepos, mx, my, mw, mh)))
-        {
-            pMenu->SetFocusItem(this);
-        }
-
-        if (!gGameMenuMgr.m_mousecaught && g_mouseClickState == MOUSE_RELEASED && !gGameMenuMgr.MouseOutsideBounds(&gGameMenuMgr.m_mousedownpos, mx, my, mw, mh))
-        {
-            pMenu->SetFocusItem(this);
-
-            CGameMenuEvent event = { kMenuEventEnter, 0 };
-
-            gGameMenuMgr.m_mousecaught = 1;
-
-            if (Event(event))
-                gGameMenuMgr.PostPop();
-        }
-    }
+    DrawSaveList(*this);
 }
 
 bool CGameMenuItemZEditBitmap::Event(CGameMenuEvent &event)
 {
+    static bool replaceName;
+    if (!bScan && event.at0 == kMenuEventSpace)
+        event.at0 = kMenuEventEnter;
+    if (!bScan && NavigateSaveList(*this, event)) return false;
+    if (bScan && (event.at0 == kMenuEventTop || event.at0 == kMenuEventBottom)) return false;
     static char buffer[256];
     // Hack
     if (event.at2 == sc_kpad_2 || event.at2 == sc_kpad_4 || event.at2 == sc_kpad_6 || event.at2 == sc_kpad_8)
@@ -2306,15 +2239,19 @@ bool CGameMenuItemZEditBitmap::Event(CGameMenuEvent &event)
         if (!BeginSaveEdit(this, at28))
             return false;
         strncpy(buffer, at20, at24);
-        if (at37)
-            at20[0] = 0;
+        replaceName = !gSaveGameOptions[at28].zLevelName[0];
+        if (replaceName)
+            DefaultSaveName(at20, at24);
         buffer[at24-1] = 0;
         bScan = 1;
         gGameMenuMgr.m_bScanning = true;
         return false;
     case kMenuEventBackSpace:
         if (bScan)
+        {
+            replaceName = false;
             BackChar();
+        }
         return false;
     case kMenuEventDelete:
         if (!bScan)
@@ -2332,6 +2269,8 @@ bool CGameMenuItemZEditBitmap::Event(CGameMenuEvent &event)
                 key = g_keyAsciiTable[event.at2];
             if (at30 && (isalnum(key) || ispunct(key) || isspace(key)))
             {
+                if (replaceName) at20[0] = 0;
+                replaceName = false;
                 AddChar(key);
                 return false;
             }

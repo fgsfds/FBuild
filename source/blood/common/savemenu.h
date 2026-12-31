@@ -23,6 +23,10 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #pragma once
 
 #include "vfs.h"
+#include "save_metadata.h"
+
+extern SaveMetadata saveInfo[];
+void DrawSaveDescription(int slot, int font);
 
 bool GetSavePath(char (&path)[BMAX_PATH], int slot);
 void CaptureSavePreview(int slot);
@@ -36,5 +40,14 @@ void OnSaveDeleted(int slot);
 
 class CGameMenuItemZEditBitmap;
 enum class SaveState { Empty, Compatible, Incompatible };
-SaveState InspectSave(int slot, bool populate = false);
+SaveState InspectSave(int slot, bool populate = false, bool preview = true);
 bool BeginSaveEdit(CGameMenuItemZEditBitmap *item, int slot);
+
+
+struct CGameMenuEvent;
+extern int extendedSaveId;
+void SelectExtendedSave(int id);
+void RememberSave(int slot);
+void DrawSaveList(CGameMenuItemZEditBitmap &item);
+bool NavigateSaveList(CGameMenuItemZEditBitmap &item, CGameMenuEvent &event);
+void DefaultSaveName(char *name, int size);

@@ -606,7 +606,7 @@ void menu_DoPlasma(bool wide)
 
     tileInvalidate(nPlasmaTile,-1,-1);
 
-    overwritesprite(0,   0,  nPlasmaTile,  0, 2, kPalNormal);
+    overwritesprite(0, 0, nPlasmaTile, 0, 2, kPalNormal);
     overwritesprite(160, 40, nLogoTile, 0, 3, kPalNormal);
 
     // flip between tile 4092 and 4093
@@ -1016,7 +1016,7 @@ int menu_NewGameMenu()
     FILE *fp = OpenSaveFile();
     if (!fp && errno != ENOENT)
     {
-        Query(2, 4, "Incompatible campaign file", "Press Enter", 13, 13, 27, 27);
+        Query(2, 4, errno == EINVAL ? "Invalid campaign format" : "Cannot read campaign file", "Press Enter", 13, 13, 27, 27);
         return -1;
     }
     if (fp == NULL)
@@ -1047,13 +1047,12 @@ int menu_NewGameMenu()
             HandleAsync();
             menu_DoPlasma();
 
-            int y = (tilesiz[kMenuBlankTitleTile].y - (tilesiz[kMenuBlankTitleTile].y / 2) / 2) + 65;
-            rotatesprite(160 << 16, y << 16, 0x10000, 0, kMenuNewGameTile, 0, 0, 2, 0, 0, xdim, ydim);
+            overwritesprite(80, 60, kMenuNewGameTile, 0, 2, kPalNormal);
 
             int edi = 0;
 
-            int arg_4A = 90;
-            int arg_4E = 98;
+            int arg_4A = 85;
+            int arg_4E = 93;
 
             // Loop #3
             for (int i = 0; i < 5; i++)
@@ -1061,7 +1060,7 @@ int menu_NewGameMenu()
                 int8_t shade = ((Sin((int)totalclock << 4) >> 9) * (i == nSlot)) + ((i != nSlot) * 31);
 
                 overwritesprite(55, arg_4A, kMenuBlankTitleTile, shade, 2, kPalNormal);
-                myprintext(63, arg_4E, confirmDelete && i == nSlot ? "DELETE SAVE? Y/N" : nameList[i][0] ? nameList[i] : "<EMPTY>", 0);
+                myprintext(63, arg_4E, confirmDelete && i == nSlot ? "DELETE SAVE? Y/N" : nameList[i][0] ? nameList[i] : "EMPTY", 0);
 
                 arg_4E += 22;
                 arg_4A += 22;
@@ -1072,8 +1071,8 @@ int menu_NewGameMenu()
             edi = nSlot * 22;
 
             // draw selection markers
-            overwritesprite(35, edi + 78, kMenuCursorTile, 0, 2, kPalNormal);
-            overwritesprite(233, edi + 78, kMenuCursorTile, 0, 10, kPalNormal);
+            overwritesprite(35, edi + 73, kMenuCursorTile, 0, 2, kPalNormal);
+            overwritesprite(233, edi + 73, kMenuCursorTile, 0, 10, kPalNormal);
             videoNextPage();
 
             if (HandleCampaignDelete(confirmDelete, nSlot, nameList[nSlot]))
@@ -1139,10 +1138,10 @@ int menu_NewGameMenu()
     memset(pName, 0, nNameLength);
 
     menu_DoPlasma();
-    overwritesprite(55, (nSlot * 22) + 90, kMenuBlankTitleTile, 0, 2, kPalNormal);
+    overwritesprite(55, (nSlot * 22) + 85, kMenuBlankTitleTile, 0, 2, kPalNormal);
 
-    int arg_5A = 90;
-    int arg_52 = 98;
+    int arg_5A = 85;
+    int arg_52 = 93;
 
     for (int i = 0; i < 5; i++)
     {
@@ -1154,7 +1153,7 @@ int menu_NewGameMenu()
     }
 
     int x = 35;
-    int y = (nSlot * 22) + 78;
+    int y = (nSlot * 22) + 73;
 
     while (1)
     {
@@ -1262,8 +1261,8 @@ check_keys:
 
         int arg_5E = ((int)totalclock / 30) & 1;
 
-        int y = 90;
-        int arg_42 = 98;
+        int y = 85;
+        int arg_42 = 93;
 
         for (int i = 0; i < 5; i++)
         {
@@ -1292,7 +1291,7 @@ int menu_LoadGameMenu()
     FILE *fp = OpenSaveFile();
     if (!fp && errno != ENOENT)
     {
-        Query(2, 4, "Incompatible campaign file", "Press Enter", 13, 13, 27, 27);
+        Query(2, 4, errno == EINVAL ? "Invalid campaign format" : "Cannot read campaign file", "Press Enter", 13, 13, 27, 27);
         return -1;
     }
     if (fp == NULL)
@@ -1312,22 +1311,22 @@ int menu_LoadGameMenu()
 
         HandleAsync();
 
-        overwritesprite(80, 65, kMenuLoadGameTile, 0, 2, kPalNormal);
+        overwritesprite(80, 60, kMenuLoadGameTile, 0, 2, kPalNormal);
 
-        int spriteY = 90;
-        int textY = 98;
+        int spriteY = 85;
+        int textY = 93;
 
         for (int i = 0; i < kMaxSaveSlots; i++)
         {
             int8_t shade = ((Sin((int)totalclock << 4) >> 9)* (i == nSlot)) + ((i != nSlot) * 31);
             overwritesprite(55, spriteY, kMenuBlankTitleTile, shade, 2, kPalNormal);
 
-            myprintext(63, textY, confirmDelete && i == nSlot ? "DELETE SAVE? Y/N" : nameList[i][0] ? nameList[i] : "<EMPTY>", 0);
+            myprintext(63, textY, confirmDelete && i == nSlot ? "DELETE SAVE? Y/N" : nameList[i][0] ? nameList[i] : "EMPTY", 0);
             textY += 22;
             spriteY += 22;
         }
 
-        int y = (nSlot * 22) + 78;
+        int y = (nSlot * 22) + 73;
 
         overwritesprite(35,  y, kMenuCursorTile, 0, 2, kPalNormal);
         overwritesprite(233, y, kMenuCursorTile, 0, 10, kPalNormal);

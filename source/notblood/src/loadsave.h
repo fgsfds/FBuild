@@ -46,7 +46,8 @@ enum
     kLoadSaveSlotAutosave = 11,
     kLoadSaveSlotSpawn    = kLoadSaveSlotAutosave,
     kLoadSaveSlotKey      = 12,
-    kMaxLoadSaveSlot      = 13,
+    kExtendedSaveSlot     = 13,
+    kMaxLoadSaveSlot      = 14,
 };
 
 class LoadSave {
@@ -79,6 +80,7 @@ public:
 extern unsigned int gSavedOffset;
 extern GAMEOPTIONS gSaveGameOptions[kMaxLoadSaveSlot];
 extern int gSaveGameProfileSkill[kMaxLoadSaveSlot];
+constexpr int kQuickSaveSlot = kLoadSaveSlotQuick;
 constexpr int kSaveSlotCount = kMaxLoadSaveSlot;
 bool LoadSavedInCurrentSession(int nSlot);
 void LoadUpdateSaveGame(int nSlot, int nSkill);

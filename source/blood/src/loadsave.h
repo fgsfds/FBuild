@@ -54,7 +54,8 @@ public:
 
 constexpr int kManualSaveSlots = 10;
 constexpr int kQuickSaveSlot = kManualSaveSlots;
-constexpr int kSaveSlotCount = kQuickSaveSlot + 1;
+constexpr int kExtendedSaveSlot = kQuickSaveSlot + 1;
+constexpr int kSaveSlotCount = kExtendedSaveSlot + 1;
 
 extern GAMEOPTIONS gSaveGameOptions[];
 void UpdateSavedInfo(int nSlot);
