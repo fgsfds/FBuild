@@ -441,13 +441,9 @@ static int osdcmd_unbound(osdcmdptr_t parm)
 
 static int osdcmd_screenshot(osdcmdptr_t parm)
 {
-//    KB_ClearKeysDown();
-    static const char *fn = "capt0000.png";
-
-    if (parm->numparms == 1 && !Bstrcasecmp(parm->parms[0], "tga"))
-        videoCaptureScreenTGA(fn, 0);
-    else videoCaptureScreen(fn, 0);
-
+    if (parm->numparms > 1 || (parm->numparms == 1 && Bstrcasecmp(parm->parms[0], "png") && Bstrcasecmp(parm->parms[0], "tga")))
+        return OSDCMD_SHOWHELP;
+    G_TakeScreenshot(parm->numparms && !Bstrcasecmp(parm->parms[0], "tga"));
     return OSDCMD_OK;
 }
 
