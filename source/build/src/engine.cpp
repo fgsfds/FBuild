@@ -121,6 +121,9 @@ int32_t r_usenewaspect = 1, newaspect_enable=0;
 uint32_t r_screenxy = 0;
 
 int32_t r_rotatespriteinterp = 1;
+int32_t r_rotatespriteinterpquantize = 0;
+bool g_realtimeHudInterpolation = false;
+int32_t r_shadowvoxels = 1;
 int32_t r_fpgrouscan = 1;
 int32_t r_displayindex = 0;
 int32_t r_borderless = 2;
@@ -5542,7 +5545,8 @@ static void classicDrawSprite(int32_t snum)
         else
             tsprflags &= ~TSPR_FLAGS_SLAB; // avoid crashing if the voxel ID is OOB
     }
-    else if (!(cstat & CSTAT_SPRITE_ALIGNMENT_FLOOR) && usevoxels && tiletovox[tilenum] != -1 && spritenum != -1 && !(spriteext[spritenum].flags&SPREXT_NOTMD))
+    else if (!(cstat & CSTAT_SPRITE_ALIGNMENT_FLOOR) && usevoxels && tiletovox[tilenum] != -1 &&
+             spritenum != -1 && !(spriteext[spritenum].flags&SPREXT_NOTMD) && !skipShadowVoxel(tspr))
     {
         vtilenum = tiletovox[tilenum];
         tsprflags |= TSPR_FLAGS_SLAB;
@@ -7850,7 +7854,56 @@ void dorotspr_handle_bit2(int32_t *sxptr, int32_t *syptr, int32_t *z, int32_t da
 }
 
 
-//
+// Optional wall-clock smoothing for HUD animations that run between simulation ticks.
+// Modes 1/2 require RS_LERP, 3 permits matching tiles and 4 permits other frames.
+static void interpolateHudSprite(int32_t &sx, int32_t &sy, int32_t &zoom, int16_t &angle,
+                                 int16_t picnum, int32_t flags, int32_t id)
+{
+    struct Sample
+    {
+        float x, y, zoom, angle;
+        uint32_t time;
+        int16_t picnum, flags;
+    };
+    static Sample samples[MAXUNIQHUDID];
+    auto &last = samples[id & (MAXUNIQHUDID - 1)];
+    int const mode = r_rotatespriteinterp;
+    uint32_t const now = mode == 1 ? (timer120() & ~1u) : timerGetTicks();
+    float const interval = mode == 1 ? 4.f : 4000.f / CLOCKTICKSPERSECOND;
+    uint32_t const elapsed = now - last.time;
+    int16_t const drawFlags = (int16_t)(flags & ~RS_TRANS_MASK);
+    bool const compatible = last.flags == drawFlags &&
+        (mode == 4 || picnum == last.picnum || tilesiz[picnum] == tilesiz[last.picnum]);
+    Sample next = { (float)sx, (float)sy, (float)zoom, (float)angle, now, picnum, drawFlags };
+    if (mode && elapsed <= interval && ((flags & RS_LERP) || mode >= 3) &&
+        ((flags & RS_FORCELERP) || compatible))
+    {
+        float const ratio = elapsed / interval;
+        auto mix = [ratio](float from, float to) { return (1.f - ratio) * from + ratio * to; };
+        if (!(flags & RS_NOPOSLERP))
+        {
+            next.x = mix(last.x, next.x);
+            next.y = mix(last.y, next.y);
+        }
+        if (!(flags & RS_NOZOOMLERP))
+            next.zoom = mix(last.zoom, next.zoom);
+        int const delta = angle - ((int)last.angle & 2047);
+        if (!(flags & RS_NOANGLERP) && delta > 512 && delta < 1536)
+            next.angle = mix(last.angle, next.angle + 2048.f) - 2048.f;
+        sx = (int32_t)next.x;
+        sy = (int32_t)next.y;
+        zoom = (int32_t)next.zoom;
+        angle = (int)(next.angle + 2048.f) & 2047;
+    }
+    last = next;
+    if (mode && r_rotatespriteinterpquantize)
+    {
+        sx &= ~65535;
+        sy &= ~65535;
+        zoom &= ~16383;
+    }
+}
+
 // dorotatesprite (internal)
 //
 //JBF 20031206: Thanks to Ken's hunting, s/(rx1|ry1|rx2|ry2)/n\1/ in this function
@@ -7878,7 +7931,9 @@ static void dorotatesprite(int32_t sx, int32_t sy, int32_t z, int16_t a, int16_t
         dastat &= ~RS_ALIGN_MASK;
     }
 
-    if (uniqid)
+    if (uniqid && g_realtimeHudInterpolation)
+        interpolateHudSprite(sx, sy, z, a, picnum, dastat, uniqid);
+    else if (uniqid)
     {
         Bassert(uniqid < MAXUNIQHUDID);
 

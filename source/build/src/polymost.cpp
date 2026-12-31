@@ -1493,6 +1493,10 @@ static void resizeglcheck(void)
     m[2][2] = (farclip + nearclip) / (farclip - nearclip);
     m[2][3] = 1.f;
     m[3][2] = -(2.f * farclip * nearclip) / (farclip - nearclip);
+    for (int axis = 0; axis < 2; ++axis)
+        if (videoGetMirrorMode() & (1 << axis))
+            for (int i = 0; i < 3; ++i)
+                m[i][axis] = -m[i][axis];
     glLoadMatrixf(&m[0][0]);
 
     glMatrixMode(GL_MODELVIEW);
@@ -8268,6 +8272,8 @@ void polymost_drawsprite(int32_t snum)
 
         if (polymost_spriteIsModernVoxel(tspr))
         {
+            if (skipShadowVoxel(tspr))
+                break;
             if (polymost_voxdraw(voxmodels[tiletovox[tspr->picnum]], tspr))
             {
                 if (editstatus)
@@ -9870,7 +9876,10 @@ int32_t polymost_printtext256(int32_t xpos, int32_t ypos, int16_t col, int16_t b
 
     polymost_usePaletteIndexing(false);
 
-    polymostSet2dView();	// disables blending, texturing, and depth testing
+    // Keep text readable. Restore the map projection for the next polygon.
+    polymostSet2dView(false);
+    if (videoGetMirrorMode() & 1)
+        polymost2d = 0;
 
     buildgl_bindSamplerObject(0, 0);
     glDepthMask(GL_FALSE);	// disable writing to the z-buffer

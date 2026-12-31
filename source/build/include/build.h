@@ -1019,7 +1019,7 @@ extern float debug1, debug2;
 #endif
 
 extern int16_t tiletovox[MAXTILES];
-extern int32_t usevoxels, voxscale[MAXVOXELS];
+extern int32_t usevoxels, r_shadowvoxels, voxscale[MAXVOXELS];
 extern uint8_t voxflags[MAXVOXELS];
 extern char g_haveVoxels;
 
@@ -1529,7 +1529,7 @@ void    renderSetRollAngle(int32_t rolla);
 //       clamping is for sprites, repeating is for walls
 void tileInvalidate(int16_t tilenume, int32_t pal, int32_t how);
 
-void polymostSet2dView(void);   // sets up GL for 2D drawing
+void polymostSet2dView(bool mirror = true);   // sets up GL for 2D drawing
 
 int32_t polymost_drawtilescreen(int32_t tilex, int32_t tiley, int32_t tilenum, int32_t dimen, int32_t tilezoom,
                                 int32_t usehitile, uint8_t *loadedhitile);

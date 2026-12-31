@@ -70,7 +70,8 @@ static void drawlinegl(int32_t x1, int32_t y1, int32_t x2, int32_t y2, palette_t
     glViewport(0, 0, xdim, ydim);
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
-    glOrtho(0, xdim, ydim, 0, -1, 1);
+    bool const flip = (videoGetMirrorMode() & 1) != 0;
+    glOrtho(flip ? xdim : 0, flip ? 0 : xdim, ydim, 0, -1, 1);
     if (videoGetRenderMode() == REND_POLYMER)
     {
         glMatrixMode(GL_MODELVIEW);
@@ -195,16 +196,19 @@ void renderDrawLine(int32_t x1, int32_t y1, int32_t x2, int32_t y2, char col)
 // setpolymost2dview
 //  Sets OpenGL for 2D drawing
 //
-void polymostSet2dView(void)
+void polymostSet2dView(bool mirror)
 {
-#ifdef USE_OPENGL
+#ifndef USE_OPENGL
+    UNREFERENCED_PARAMETER(mirror);
+#else
     if (videoGetRenderMode() < REND_POLYMOST) return;
 
     glViewport(0, 0, xdim, ydim);
 
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
-    glOrtho(0, xdim, ydim, 0, -1, 1);
+    bool const flip = mirror && (videoGetMirrorMode() & 1);
+    glOrtho(flip ? xdim : 0, flip ? 0 : xdim, ydim, 0, -1, 1);
 
     if (videoGetRenderMode() == REND_POLYMER)
     {

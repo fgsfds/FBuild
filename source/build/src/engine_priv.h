@@ -224,6 +224,13 @@ void set_globalang(fix16_t const ang);
 
 int32_t animateoffs(int tilenum, int fakevar);
 
+// A translucent, dark aligned sprite can be the flat shadow of a voxel.
+static inline bool skipShadowVoxel(tspriteptr_t const spr)
+{
+    return !r_shadowvoxels && bloodhack && spr->shade > 50 && (spr->cstat & CSTAT_SPRITE_TRANSLUCENT)
+        && (spr->cstat & CSTAT_SPRITE_ALIGNMENT_MASK);
+}
+
 static FORCE_INLINE int32_t bad_tspr(tspriteptr_t tspr)
 {
     // NOTE: tspr->owner >= MAXSPRITES (could be model) has to be handled by

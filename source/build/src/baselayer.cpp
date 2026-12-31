@@ -48,6 +48,43 @@ char    g_keyNameTable[NUMKEYS][24];
 char    g_controllerSupportFlags;
 
 int32_t r_maxfps = -1;
+int32_t r_mirrormode = 0, r_mirrorOverride = -1;
+
+static void mirrorRows(uint8_t *pixels, int width, int height, int pitch)
+{
+    int const mode = videoGetMirrorMode();
+    if (!mode || !pixels || width <= 0 || height <= 0 || pitch < width)
+        return;
+
+    if (mode & 1)
+        for (int y = 0; y < height; ++y)
+        {
+            auto row = pixels + y * pitch;
+            for (int x = 0; x < width / 2; ++x)
+                std::swap(row[x], row[width - 1 - x]);
+        }
+
+    if (mode & 2)
+        for (int y = 0; y < height / 2; ++y)
+        {
+            auto top = pixels + y * pitch;
+            auto bottom = pixels + (height - 1 - y) * pitch;
+            for (int x = 0; x < width; ++x)
+                std::swap(top[x], bottom[x]);
+        }
+}
+
+void videoMirrorTile(uint8_t *pixels, int width, int height)
+{
+    mirrorRows(pixels, width, height, width);
+}
+
+void videoMirrorDrawing(void)
+{
+    videoBeginDrawing();
+    mirrorRows((uint8_t *)frameplace, xdim, ydim, bytesperline);
+    videoEndDrawing();
+}
 uint64_t g_frameDelay;
 
 
@@ -799,7 +836,8 @@ int32_t baselayer_init(void)
         { "r_hightile","enable/disable hightile texture rendering",(void *) &usehightile, CVAR_BOOL, 0, 1 },
         { "r_maxspritesonscreen","maximum number of sprites to draw per frame",(void *) &maxspritesonscreen, CVAR_INT, 0, MAXSPRITESONSCREEN },
         { "r_novoxmips","turn off/on the use of mipmaps when rendering 8-bit voxels",(void *) &novoxmips, CVAR_BOOL, 0, 1 },
-        { "r_rotatespriteinterp", "interpolate repeated rotatesprite calls", (void *)&r_rotatespriteinterp, CVAR_BOOL, 0, 1 },
+        { "r_rotatespriteinterp", "interpolate repeated rotatesprite calls", (void *)&r_rotatespriteinterp,
+          g_realtimeHudInterpolation ? CVAR_INT : CVAR_BOOL, 0, g_realtimeHudInterpolation ? 4 : 1 },
         { "r_voxels","enable/disable automatic sprite->voxel rendering",(void *) &usevoxels, CVAR_BOOL, 0, 1 },
         { "r_maxfps", "limit the frame rate", (void *)&r_maxfps, CVAR_INT | CVAR_FUNCPTR, -2, 1000 },
 #ifdef YAX_ENABLE
