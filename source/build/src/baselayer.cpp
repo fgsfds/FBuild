@@ -9,6 +9,7 @@
 #include "renderlayer.h"
 #include "scancodes.h"
 #include "menu_confirm.h"
+#include "audio_options.h"
 
 #define MINICORO_IMPL
 #define MCO_LOG initprintf
@@ -30,6 +31,37 @@ extern "C"
     __declspec(dllexport) DWORD NvOptimusEnablement                = 0x00000001;
 }
 #endif // _WIN32
+
+AudioOptions audioOptions;
+
+void AudioOptions::refresh()
+{
+    count = 1;
+    index = 0;
+#ifdef RENDERTYPESDL
+    if (SDL_InitSubSystem(SDL_INIT_AUDIO) == 0)
+    {
+        int const devices = SDL_GetNumAudioDevices(0);
+        for (int i = 0; i < devices && count < 31; ++i)
+        {
+            const char *name = SDL_GetAudioDeviceName(i, 0);
+            if (!name || !*name || Bstrlen(name) >= sizeof(output)) continue;
+            if (!Bstrcmp(name, output)) index = count;
+            Bstrncpyz(names[count], name, sizeof(names[count]));
+            Bsnprintf(captions[count], sizeof(captions[count]), "%d. %.16s", i + 1, name);
+            labels[count] = captions[count];
+            ++count;
+        }
+        SDL_QuitSubSystem(SDL_INIT_AUDIO);
+    }
+#endif
+    if (output[0] && !index)
+    {
+        index = count++;
+        Bstrncpyz(names[index], output, sizeof(names[index]));
+        labels[index] = "UNAVAILABLE";
+    }
+}
 
 int32_t g_numdisplays = 1;
 int32_t g_displayindex;
@@ -830,6 +862,7 @@ int32_t baselayer_init(void)
     static osdcvardata_t cvars_engine[] =
     {
         { "lz4compressionlevel","adjust LZ4 compression level used for savegames",(void *) &lz4CompressionLevel, CVAR_INT, 1, 32 },
+        { "snd_muteunfocused", "mute mixed audio while the window is inactive", &audioOptions.muteUnfocused, CVAR_BOOL, 0, 1 },
         { "r_borderless", "borderless windowed mode: 0: never  1: always  2: if resolution matches desktop", (void *) &r_borderless, CVAR_INT|CVAR_RESTARTVID, 0, 2 },
         { "r_usenewaspect","enable/disable new screen aspect ratio determination code",(void *) &r_usenewaspect, CVAR_BOOL, 0, 1 },
         { "r_screenaspect","if using r_usenewaspect and in fullscreen, screen aspect ratio in the form XXYY, e.g. 1609 for 16:9",

@@ -818,9 +818,7 @@ bool AppProfile::init(const char *port, const char *dosExt, char (&config)[BMAX_
     return true;
 }
 
-#ifdef _WIN32
-#include <mmsystem.h>
-#elif defined RENDERTYPESDL
+#if defined RENDERTYPESDL
 #include "renderlayer.h"
 #endif
 
@@ -832,17 +830,7 @@ void AppProfile::printDiscovery(int depth) const
                root, settings, log, saves[0] ? saves : g_saveDir, demos, screenshot_dir);
         printf("Configured renderer: %s (%d bpp)\n", depth > 8 ? "OpenGL" : "Classic", depth);
         unsigned devices = 0;
-#ifdef _WIN32
-        for (UINT i = 0; i < waveOutGetNumDevs(); ++i)
-        {
-            WAVEOUTCAPSA caps = {};
-            if (waveOutGetDevCapsA(i, &caps, sizeof(caps)) == MMSYSERR_NOERROR)
-            {
-                printf("Audio output: %s\n", caps.szPname);
-                ++devices;
-            }
-        }
-#elif defined RENDERTYPESDL
+#ifdef RENDERTYPESDL
         if (SDL_InitSubSystem(SDL_INIT_AUDIO) == 0)
         {
             int const count = SDL_GetNumAudioDevices(0);

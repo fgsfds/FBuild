@@ -12,7 +12,7 @@ import kit
 import live
 import ports
 
-GAMES = {"nblood": "blood", "notblood": "blood", "rednukem": "duke", "pcexhumed": "ps"}
+GAMES = {"pcexhumed": "ps", "nblood": "blood", "notblood": "blood", "rednukem": "duke"}
 
 
 def check(binary_dir, data, work, port, mode):
@@ -40,7 +40,7 @@ def check(binary_dir, data, work, port, mode):
         args += ["-profile", "."]
     if port == "rednukem":
         args += ["-gamegrp", "DUKE3D.GRP"]
-    if port == "pcexhumed":
+    if port == "pcexhumed" and mode != "audio":
         args.append("-nosound")
 
     root = app_dir if mode == "portable" else work
@@ -62,6 +62,11 @@ def check(binary_dir, data, work, port, mode):
     scripts[0].write_text("echo settings_loaded\n", encoding="ascii")
     scripts[1].write_text("echo shared_loaded\n", encoding="ascii")
     scripts[2].write_text("quit\n", encoding="ascii")
+
+    if mode == "audio":
+        config.write_text(config.read_text().replace("SoundToggle = 0", "SoundToggle = 1")
+                          .replace("[Sound Setup]", '[Sound Setup]\nOutputDevice = "FBuild missing device"'))
+        scripts[0].write_text("snd_muteunfocused 1\nr_maxfps 144\nr_borderless 1\n")
 
     # These obsolete paths must never be read or rewritten.
     legacy = [work / name for name in (port + ".cfg", "settings.cfg", "autoexec.cfg", port + "_autoexec.cfg")]
@@ -143,6 +148,25 @@ def check(binary_dir, data, work, port, mode):
     else:
         live.launch(work, args, live.environment(), timeout=12)
     log = logfile.read_text(errors="replace").replace("\\", "/").lower()
+    if mode == "audio":
+        audio_log = log
+        if port == "pcexhumed":
+            # PCExhumed quits immediately from autoexec, before opening audio.
+            # Reopen the generated profile and allow startup to reach the mixer.
+            scripts[2].write_text("", encoding="ascii")
+            try:
+                live.launch(work, args + ["-nodemo"], live.environment(), timeout=5)
+            except subprocess.TimeoutExpired:
+                pass
+            audio_log = logfile.read_text(errors="replace").lower()
+        if "audio output fbuild missing device unavailable" not in audio_log or "using system default" not in audio_log:
+            raise AssertionError("Missing audio device did not trigger the default output fallback")
+        if "FBuild missing device" not in config.read_text(errors="replace"):
+            raise AssertionError("Lost preferred audio device on fallback")
+        generated = settings.read_text(errors="replace")
+        for option in ('snd_muteunfocused "1"', 'r_maxfps "144"', 'r_borderless "1"'):
+            if option not in generated:
+                raise AssertionError(f"Lost setting {option}")
     cursor = -1
     for script in scripts:
         pos = log.find("executing " + script.as_posix().lower())
@@ -174,7 +198,7 @@ def main():
         for game in sorted(set(GAMES.values())):
             ports.stage(game, scratch / game)
         for port, game in GAMES.items():
-            modes = ["portable", "cwd", "profile", "custom", "busy", "invalid", "locked", "safe",
+            modes = ["audio", "portable", "cwd", "profile", "custom", "busy", "invalid", "locked", "safe",
                      "listgames", "diagnostics"]
             if game == "blood":
                 modes.extend(["remembered", "explicit", "missing"])

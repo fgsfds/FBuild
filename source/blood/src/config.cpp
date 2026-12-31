@@ -22,6 +22,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 //-------------------------------------------------------------------------
 
 #include "app_profile.h"
+#include "audio_options.h"
 #include "atomic_file.h"
 #include "pathutil.h"
 #include "baselayer.h"
@@ -701,6 +702,12 @@ int CONFIG_ReadSetup(void)
         Xfree(previous);
     }
 
+    char *outputName = nullptr;
+    if (!SCRIPT_GetStringPtr(scripthandle, "Sound Setup", "OutputDevice", &outputName))
+    {
+        Bstrncpyz(audioOptions.output, outputName, sizeof(audioOptions.output));
+        Xfree(outputName);
+    }
     int32_t cachesize = 0;
     SCRIPT_GetNumber(scripthandle, "Setup", "CacheSize", &cachesize);
 
@@ -801,6 +808,7 @@ void CONFIG_WriteSetup(uint32_t flags)
     //SCRIPT_PutNumber(scripthandle, "Misc", "Executions", ud.executions, FALSE, FALSE);
 
     SCRIPT_PutString(scripthandle, "Setup", "LastINI", g_lastIni);
+    SCRIPT_PutString(scripthandle, "Sound Setup", "OutputDevice", audioOptions.output);
     SCRIPT_PutNumber(scripthandle, "Setup", "CacheSize", MAXCACHE1DSIZE, FALSE, FALSE);
     SCRIPT_PutNumber(scripthandle, "Setup", "ConfigVersion", BYTEVERSION, FALSE, FALSE);
     SCRIPT_PutNumber(scripthandle, "Setup", "ForceSetup", gSetup.forcesetup, FALSE, FALSE);

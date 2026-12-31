@@ -33,6 +33,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "menu.h"
 #include "menu_binding.h"
 #include "display_options.h"
+#include "audio_options.h"
 #include "names.h"
 #include "engine.h"
 #include "keyboard.h"
@@ -2090,7 +2091,9 @@ static void menu_Change(const Option &item, int dir)
 
     int &v = *item.value;
     v = item.high == 1 ? !v : clamp(v + dir * item.step, item.low, item.high);
-    if (&v == &screensize)
+    if (&v == &audioOptions.index)
+        audioOptions.select(v);
+    else if (&v == &screensize)
     {
         UpdateScreenSize();
         videoSetViewableArea(0, 0, xdim - 1, ydim - 1);
@@ -2126,7 +2129,9 @@ static void menu_Page(const char *title, Option const (&items)[N])
             auto const &item = items[i];
             char buf[32];
             const char *value = nullptr;
-            if (item.decimal)
+            if (item.value == &audioOptions.index)
+                value = audioOptions.labels[audioOptions.index];
+            else if (item.decimal)
             {
                 Bsnprintf(buf, sizeof(buf), item.step == 1 ? "%.0f" : "%.2f", *item.decimal);
                 value = buf;
@@ -2141,7 +2146,7 @@ static void menu_Page(const char *title, Option const (&items)[N])
         }
         auto const &item = items[row];
         const char *hint = item.open ? "ENTER SELECT   ESC BACK" : "ARROWS CHANGE   ESC BACK";
-        if (item.value == &gSetup.noautoload)
+        if (item.value == &gSetup.noautoload || item.value == &audioOptions.index)
             hint = "APPLIES ON NEXT START";
         auto const input = menu_Input(row, N, hint);
         if (input == Back)
@@ -2202,8 +2207,11 @@ static void menu_DisplaySetup()
 
 static void menu_SoundSetup()
 {
+    audioOptions.refresh();
     Option const items[] = {
         toggle("SOUND", SoundToggle),
+        toggle("MUTE UNFOCUSED", audioOptions.muteUnfocused),
+        range("OUTPUT", audioOptions.index, 0, audioOptions.count - 1),
         toggle("MUSIC", MusicToggle),
         range("SOUND VOLUME", FXVolume, 0, 255, 4),
         range("MUSIC VOLUME", MusicVolume, 0, 255, 4),

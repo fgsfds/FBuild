@@ -31,21 +31,25 @@ Legacy aliases are removed. Use `-nologo` to skip intros and `-nodemo` to skip a
 
 ### Controls and screenshots
 
-**Q** recalls the last weapon. **V** selects an alternate weapon where supported, including Blood’s explosives. **X** uses alternate fire where available. Rednukem’s Quick Kick moves to **Z**. Clear an existing key assignment before reusing that key. Keyboard setup offers modern and classic defaults.
+**Q** recalls the last weapon. **V** selects an alternate weapon where supported, including Blood’s explosives. **X** uses alternate fire where available. Rednukem’s Quick Kick moves to **Z**. Clear an existing key assignment before reusing that key. Keyboard setup offers modern and classic defaults. Mouse and controller menus ask before moving an assigned action or replacing a custom mouse command. Press Escape to cancel. In PCExhumed, use the arrows to choose an action and Enter to apply it.
 
 **F12** saves a timestamped PNG. The console also accepts `screenshot tga`. The game reports success or failure, and captures taken in the same second get separate filenames.
 
-### Profiles and saves
+### Display and audio
+
+Sound Setup offers output device selection and an option to mute mixed audio while the game is unfocused. Choose **Apply / Restart Audio** in either Blood port or in Rednukem's device configuration. PCExhumed applies a new output on the next launch. If the selected output is missing, the game tries the system default and retains your preference. External MIDI devices use their own output settings.
 
 The Video Mode menus share monitor selection, maximum refresh rate, borderless windows, VSync and frame limits. Auto follows the display refresh rate for the frame limit and removes the maximum refresh cap. Classic scaling lowers the internal software rendering resolution.
 
 After applying a display mode in the video menu, press Enter to keep it or Escape to revert. The previous mode returns automatically after 15 seconds without confirmation.
 
+### Profiles and saves
+
 Explicit game or campaign options take priority over launcher selections and do not replace your remembered choice. Otherwise the launcher can override the last loaded selection. If that installation disappears, the port tries its default game, then another discovered game. A missing explicit game stops startup.
 
 Use `-listgames` to print the discovered games or campaigns and exit before the launcher. An asterisk marks the current selection. Use `-diagnostics` for profile paths, unresolved candidates, the configured renderer and available audio outputs. These reports may contain personal folder names.
 
-Use `-safe -nosetup` to start with defaults if a graphics setting or startup script prevents launch. Safe mode requests a 640�480 window using the classic renderer. Duke Nukem 64 still requires OpenGL. This skips the configuration, generated bindings and both autoexecs for one session. Changes to settings during that session are discarded. Saves and screenshots still use the selected profile.
+Use `-safe -nosetup` to start with defaults if a graphics setting or startup script prevents launch. Safe mode requests a 640x480 window using the classic renderer. Duke Nukem 64 still requires OpenGL. This skips the configuration, generated bindings and both autoexecs for one session. Changes to settings during that session are discarded. Saves and screenshots still use the selected profile.
 
 Only the first running instance of a configuration saves settings. Other instances can play with temporary changes. The empty `.lock` file beside the generated settings may remain after exit. Its presence alone does not block future writes.
 
@@ -61,6 +65,8 @@ Windows uses the executable directory by default. Linux uses `$XDG_CONFIG_HOME/f
 | `cache/<port>/` | Group and texture caches | |
 
 The port name is `nblood`, `notblood`, `rednukem` or `pcexhumed`. Directory overrides select the exact destination. Relative paths resolve from the launch directory. Use `-cfg <file>` to choose a configuration file and place its generated `_cvars.cfg` beside it. The port loads generated settings, then `config/autoexec.cfg`, then `config/<port>_autoexec.cfg`.
+
+Save menus show local modification times and the saved map, difficulty and screenshot where available. PowerSlave shows level and lives, with one file timestamp shared by all five campaigns.
 
 FBuild leaves older files in place. To use older saves, select the same campaign and point `-savedir` to a folder containing only saves from that port. The two Blood ports use similar filenames.
 
