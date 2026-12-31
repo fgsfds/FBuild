@@ -666,9 +666,14 @@ static MenuOptionSet_t MEOS_VIDEOSETUP_BORDERLESS = MAKE_MENUOPTIONSETDYN(displa
 static MenuOption_t MEO_VIDEOSETUP_BORDERLESS = MAKE_MENUOPTION(&MF_Redfont, &MEOS_VIDEOSETUP_BORDERLESS, &displayChoices.border.index);
 static MenuEntry_t ME_VIDEOSETUP_BORDERLESS = MAKE_MENUENTRY("Borderless:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_VIDEOSETUP_BORDERLESS, Option);
 
+static MenuOptionSet_t MEOS_VIDEOSETUP_SCALE = MAKE_MENUOPTIONSETDYN(displayChoices.scale.labels, NULL, 1, 0x0);
+static MenuOption_t MEO_VIDEOSETUP_SCALE = MAKE_MENUOPTION(&MF_Redfont, &MEOS_VIDEOSETUP_SCALE, &displayChoices.scale.index);
+static MenuEntry_t ME_VIDEOSETUP_SCALE = MAKE_MENUENTRY("Classic scale:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_VIDEOSETUP_SCALE, Option);
+
 static void ResetDisplayChoices()
 {
-    displayChoices.reset(upscalefactor);
+    displayChoices.reset(ud.detail);
+    MEOS_VIDEOSETUP_SCALE.numOptions = displayChoices.scale.count;
     MEOS_VIDEOSETUP_FRAMELIMIT.numOptions = displayChoices.frame.count;
     MEOS_VIDEOSETUP_MONITOR.numOptions = displayChoices.monitor.count;
     MEOS_VIDEOSETUP_REFRESH.numOptions = displayChoices.refresh.count;
@@ -683,13 +688,6 @@ static MenuEntry_t ME_VIDEOSETUP_APPLY = MAKE_MENUENTRY( "Apply Changes", &MF_Re
 
 static MenuLink_t MEO_DISPLAYSETUP_COLORCORR = { MENU_COLCORR, MA_Advance, };
 static MenuEntry_t ME_DISPLAYSETUP_COLORCORR = MAKE_MENUENTRY( "Color Correction", &MF_Redfont, &MEF_BigOptionsRt, &MEO_DISPLAYSETUP_COLORCORR, Link );
-
-
-static char const *MEOSN_DISPLAYSETUP_UPSCALING[] = { "None", "2x", "4x" };
-static int32_t MEOSV_DISPLAYSETUP_UPSCALING[] = { 1, 2, 4  };
-static MenuOptionSet_t MEOS_DISPLAYSETUP_UPSCALING = MAKE_MENUOPTIONSET( MEOSN_DISPLAYSETUP_UPSCALING, MEOSV_DISPLAYSETUP_UPSCALING, 0x0 );
-static MenuOption_t MEO_DISPLAYSETUP_UPSCALING = MAKE_MENUOPTION( &MF_Redfont, &MEOS_DISPLAYSETUP_UPSCALING, &ud.detail );
-static MenuEntry_t ME_DISPLAYSETUP_UPSCALING = MAKE_MENUENTRY( "Upscaling:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_DISPLAYSETUP_UPSCALING, Option );
 
 
 static MenuOption_t MEO_DISPLAYSETUP_ASPECTRATIO = MAKE_MENUOPTION(&MF_Redfont, &MEOS_OffOn, &r_usenewaspect);
@@ -832,6 +830,7 @@ static MenuEntry_t *MEL_VIDEOSETUP[] = {
     &ME_VIDEOSETUP_MONITOR,
     &ME_VIDEOSETUP_REFRESH,
     &ME_VIDEOSETUP_BORDERLESS,
+    &ME_VIDEOSETUP_SCALE,
     &ME_VIDEOSETUP_APPLY,
 };
 static MenuEntry_t *MEL_DISPLAYSETUP[] = {
@@ -840,7 +839,6 @@ static MenuEntry_t *MEL_DISPLAYSETUP[] = {
     &ME_DISPLAYSETUP_VIDEOSETUP,
     &ME_DISPLAYSETUP_ASPECTRATIO,
     &ME_DISPLAYSETUP_FOV,
-    &ME_DISPLAYSETUP_UPSCALING,
 };
 
 #ifdef USE_OPENGL
@@ -4209,7 +4207,7 @@ static void Menu_EntryLinkActivate(MenuEntry_t *entry)
 
         old.apply(displayChoices);
 
-        bool accepted = videoSetGameMode(n.flags, n.xdim, n.ydim, n.bppmax, upscalefactor) >= 0;
+        bool accepted = videoSetGameMode(n.flags, n.xdim, n.ydim, n.bppmax, displayChoices.scale.get()) >= 0;
         if (accepted)
         {
             videoSetRenderMode(newrendermode);
@@ -4222,14 +4220,17 @@ static void Menu_EntryLinkActivate(MenuEntry_t *entry)
         if (!accepted)
         {
             old.restore();
-            if (videoSetGameMode(p.flags, p.xdim, p.ydim, p.bppmax, upscalefactor) < 0)
+            if (videoSetGameMode(p.flags, p.xdim, p.ydim, p.bppmax, old.scale) < 0)
                 G_GameExit("Failed restoring old video mode.");
             videoSetRenderMode(prend);
             vsync = videoSetVsync(pvsync);
             onvideomodechange(bpp > 8);
         }
         else
+        {
+            ud.detail = displayChoices.scale.get();
             displayChoices.applyFrameLimit();
+        }
         ResetDisplayChoices();
         newresolution = -1;
         newfullscreen = fullscreen;
@@ -4458,13 +4459,6 @@ static void Menu_EntryOptionDidModify(MenuEntry_t *entry)
         entry == &ME_PLAYER_COLOR ||
         entry == &ME_PLAYER_TEAM)
         G_UpdatePlayerFromMenu();
-    else if (entry == &ME_DISPLAYSETUP_UPSCALING)
-    {
-        if (in3dmode())
-        {
-            videoSetGameMode(fullscreen, xres, yres, bpp, ud.detail);
-        }
-    }
 #ifdef USE_OPENGL
     else if (entry == &ME_DISPLAYSETUP_ANISOTROPY || entry == &ME_DISPLAYSETUP_TEXFILTER)
         gltexapplyprops();

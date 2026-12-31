@@ -32,7 +32,7 @@ struct DisplayChoices
         index = count;
         number(current, format);
     }
-    int get() const { return values[index]; }
+    int get() const { return values[unsigned(index) < unsigned(count) ? index : 0]; }
     void cycle(int dir) { index = (index + count + dir) % count; }
 };
 
