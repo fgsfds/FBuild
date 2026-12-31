@@ -8316,11 +8316,13 @@ int app_main(int argc, char const * const * argv)
 #ifdef STARTUP_SETUP_WINDOW
     if (g_commandSetup || (!g_noSetup && (readSetup < 0 || ud.configversion != BYTEVERSION_EDUKE32 || ud.setup.forcesetup)))
     {
+        auto const requested = g_selectedGrp;
         if (quitevent || !startwin_run())
         {
             engineUnInit();
             app_exit(EXIT_SUCCESS);
         }
+        if (g_appProfile.explicitGame) g_selectedGrp = requested;
     }
 #endif
 

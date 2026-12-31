@@ -72,7 +72,6 @@ extern "C" {
     extern const char* g_gameNamePtr;
 
     extern char* g_grpNamePtr;
-    extern char g_lastGroup[BMAX_PATH];
     extern char* g_scriptNamePtr;
     extern char* g_rtsNamePtr;
 

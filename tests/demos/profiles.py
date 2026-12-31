@@ -68,6 +68,17 @@ def check(binary_dir, data, work, port, mode):
     for path in legacy:
         path.write_bytes(b"quit\n")
     logfile = logs / (port + ".log")
+    if mode == "missing_archive":
+        if "-gamegrp" in args:
+            args.remove("DUKE3D.GRP")
+        else:
+            args.append("-gamegrp")
+        result = subprocess.run(args + ["missing-test.grp", "-listgames"], cwd=work,
+                                env=live.environment(), capture_output=True, timeout=12,
+                                creationflags=subprocess.CREATE_NO_WINDOW)
+        if result.returncode != 1 or b"Discovered games" in result.stdout:
+            raise AssertionError("Missing explicit archive fell back to a discovered game")
+        return
     if mode in ("remembered", "explicit", "missing"):
         campaign = "Previous.ini"
         shutil.copyfile(work / "BLOOD.INI", work / campaign)
@@ -167,6 +178,8 @@ def main():
                      "listgames", "diagnostics"]
             if game == "blood":
                 modes.extend(["remembered", "explicit", "missing"])
+            else:
+                modes.append("missing_archive")
             for mode in modes:
                 name = f"{port} {mode}"
                 try:

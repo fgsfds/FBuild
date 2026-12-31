@@ -575,7 +575,7 @@ int CONFIG_ReadSetup()
     char *previous = nullptr;
     if (!SCRIPT_GetStringPtr(scripthandle, "Setup", "SelectedGRP", &previous))
     {
-        Bstrncpyz(g_lastGroup, previous, sizeof(g_lastGroup));
+        Bstrncpyz(g_appProfile.rememberedGroup, previous, sizeof(g_appProfile.rememberedGroup));
         Xfree(previous);
     }
 
@@ -885,7 +885,7 @@ void CONFIG_WriteSetup(uint32_t flags)
     SCRIPT_PutNumber(scripthandle, "Screen Setup", "ScreenMode", gSetup.fullscreen, FALSE, FALSE);
     SCRIPT_PutNumber(scripthandle, "Screen Setup", "ScreenWidth", gSetup.xdim, FALSE, FALSE);
 
-    SCRIPT_PutString(scripthandle, "Setup", "SelectedGRP", g_lastGroup);
+    SCRIPT_PutString(scripthandle, "Setup", "SelectedGRP", g_appProfile.rememberedGroup);
 
 #ifdef STARTUP_SETUP_WINDOW
     if (g_noSetup == 0)

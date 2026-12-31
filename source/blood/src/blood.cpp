@@ -1610,11 +1610,13 @@ int app_main(int argc, char const * const * argv)
 #ifdef STARTUP_SETUP_WINDOW
     if (gCommandSetup || (!gNoSetup && (readSetup < 0 || configversion != BYTEVERSION || gSetup.forcesetup)))
     {
+        auto const requested = pINISelected;
         if (quitevent || !startwin_run())
         {
             engineUnInit();
             Bexit(0);
         }
+        if (g_appProfile.explicitGame) pINISelected = requested;
     }
 #endif
 

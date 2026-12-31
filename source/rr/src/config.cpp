@@ -738,11 +738,11 @@ int32_t CONFIG_ReadSetup(void)
         }
     }
 
-    if (g_grpNamePtr == NULL && g_addonNum == 0)
+    char *previous = nullptr;
+    if (!SCRIPT_GetStringPtr(ud.config.scripthandle, "Setup", "SelectedGRP", &previous))
     {
-        SCRIPT_GetStringPtr(ud.config.scripthandle, "Setup","SelectedGRP",&g_grpNamePtr);
-        if (g_grpNamePtr && !Bstrlen(g_grpNamePtr))
-            g_grpNamePtr = dup_filename(G_DefaultGrpFile());
+        Bstrncpyz(g_appProfile.rememberedGroup, previous, sizeof(g_appProfile.rememberedGroup));
+        Xfree(previous);
     }
 
     SCRIPT_GetNumber(ud.config.scripthandle, "Screen Setup", "Out",&ud.lockout);
@@ -841,8 +841,7 @@ void CONFIG_WriteSetup(uint32_t flags)
     SCRIPT_PutNumber(ud.config.scripthandle, "Screen Setup", "ScreenMode", ud.setup.fullscreen, FALSE, FALSE);
     SCRIPT_PutNumber(ud.config.scripthandle, "Screen Setup", "ScreenWidth", ud.setup.xdim, FALSE, FALSE);
 
-    if (g_grpNamePtr && !g_addonNum)
-        SCRIPT_PutString(ud.config.scripthandle, "Setup","SelectedGRP",g_grpNamePtr);
+    SCRIPT_PutString(ud.config.scripthandle, "Setup", "SelectedGRP", g_appProfile.rememberedGroup);
 
 #ifdef STARTUP_SETUP_WINDOW
     if (g_noSetup == 0)

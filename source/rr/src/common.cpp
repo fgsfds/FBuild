@@ -18,6 +18,7 @@
 
 #include "common.h"
 #include "common_game.h"
+#include "app_profile.h"
 #include "n64/reality.h"
 
 struct grpfile_t const *g_selectedGrp;
@@ -295,6 +296,17 @@ void G_ScanGroups(void)
     g_selectedGrp = NULL;
 
     bool const route66 = g_scriptNamePtr && !Bstrcasecmp(g_scriptNamePtr, "GAME66.CON");
+    if (g_addonNum)
+    {
+        G_LoadAddon();
+        if (!g_selectedGrp)
+        {
+            LOG_F(ERROR, "Requested expansion %d was not found.", g_addonNum);
+            Bexit(1);
+        }
+        return;
+    }
+    g_appProfile.explicitGame |= route66;
     char const * const currentGrp = route66 ? "GAME66.CON" : G_GrpFile();
 
     for (grpfile_t const *fg = foundgrps; fg; fg=fg->next)
@@ -312,7 +324,26 @@ void G_ScanGroups(void)
         }
     }
 
-    if (g_selectedGrp == NULL)
+    if (!g_appProfile.explicitGame && !g_grpNamePtr)
+        for (auto *candidate = foundgrps; candidate; candidate = candidate->next)
+            if (!Bstrcasecmp(candidate->filename, g_appProfile.rememberedGroup))
+            {
+                g_selectedGrp = candidate;
+                break;
+            }
+
+    if (!g_selectedGrp && g_appProfile.explicitGame)
+    {
+        // An unrecognized but explicitly named custom archive can still be loaded directly.
+        char *resolved = nullptr;
+        if (!g_grpNamePtr || findfrompath(currentGrp, &resolved) != 0)
+        {
+            vfsReportAssetError(currentGrp, "requested game not found");
+            Bexit(1);
+        }
+        Xfree(resolved);
+    }
+    else if (!g_selectedGrp)
         g_selectedGrp = foundgrps;
 }
 
@@ -340,7 +371,7 @@ static int32_t G_LoadGrpDependencyChain(grpfile_t const * const grp)
     if (grp->type->dependency && grp->type->dependency != grp->type->crcval)
     {
         int const base = G_LoadGrpDependencyChain(FindGroup(grp->type->dependency));
-        if (grp->type->game & GAMEFLAG_RR66)
+        if (base < 0 || (grp->type->game & GAMEFLAG_RR66))
             return base;
     }
 
@@ -373,8 +404,6 @@ void G_LoadGroups(int32_t autoload)
         buildvfs_add_moddir(g_rootDir);
     }
 
-    if (g_addonNum)
-        G_LoadAddon();
 
     const char *grpfile;
     int32_t i;
@@ -382,6 +411,8 @@ void G_LoadGroups(int32_t autoload)
     if ((i = G_LoadGrpDependencyChain(g_selectedGrp)) != -1)
     {
         grpfile = g_selectedGrp->filename;
+        if (!g_appProfile.explicitGame && !g_appProfile.playback)
+            Bstrncpyz(g_appProfile.rememberedGroup, grpfile, sizeof(g_appProfile.rememberedGroup));
 
         clearGrpNamePtr();
         g_grpNamePtr = dup_filename(grpfile);
@@ -402,8 +433,14 @@ void G_LoadGroups(int32_t autoload)
     }
     else
     {
+        if (g_appProfile.explicitGame && g_selectedGrp)
+        {
+            vfsReportAssetError(g_selectedGrp->filename, "requested game or dependency could not be loaded");
+            Bexit(1);
+        }
         grpfile = G_GrpFile();
         i = G_TryLoadingGrp(grpfile);
+        if (i < 0 && g_appProfile.explicitGame) Bexit(1);
     }
 
     if (autoload)

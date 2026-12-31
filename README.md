@@ -39,6 +39,8 @@ Legacy aliases are removed. Use `-nologo` to skip intros and `-nodemo` to skip a
 
 After applying a display mode in the video menu, press Enter to keep it or Escape to revert. The previous mode returns automatically after 15 seconds without confirmation.
 
+Explicit game or campaign options take priority over launcher selections and do not replace your remembered choice. Otherwise the launcher can override the last loaded selection. If that installation disappears, the port tries its default game, then another discovered game. A missing explicit game stops startup.
+
 Use `-listgames` to print the discovered games or campaigns and exit before the launcher. An asterisk marks the current selection. Use `-diagnostics` for profile paths, unresolved candidates, the configured renderer and available audio outputs. These reports may contain personal folder names.
 
 Use `-safe -nosetup` to start with defaults if a graphics setting or startup script prevents launch. Safe mode requests a 640×480 window using the classic renderer. Duke Nukem 64 still requires OpenGL. This skips the configuration, generated bindings and both autoexecs for one session. Changes to settings during that session are discarded. Saves and screenshots still use the selected profile.
