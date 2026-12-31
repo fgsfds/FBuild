@@ -15,6 +15,12 @@ int main(int argc, char **argv)
         assert(first.commit());
     }
     {
+        AtomicFile collision(path);
+        assert(collision.get());
+        fputs("collision", collision.get());
+        assert(!collision.commit(false));
+    }
+    {
         AtomicFile cancelled(path);
         assert(cancelled.get());
         fputs("cancelled", cancelled.get());

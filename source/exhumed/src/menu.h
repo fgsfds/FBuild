@@ -53,7 +53,6 @@ void menu_DoPlasma(bool wide = false);
 int menu_Menu(int val);
 short menu_GameLoad(int nSlot);
 void menu_GameLoad2(buildvfs_kfd hFile, bool bIsDemo = false);
-void menu_GameSave2(FILE *fp);
 void menu_GameSave(int nSaveSlot);
 void menu_DemoGameSave(FILE* fp);
 int menu_DrawTheMap(int nLevel, int param_B, int param_C);

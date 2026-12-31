@@ -63,7 +63,7 @@ public:
 
     FILE *get() const { return stream; }
 
-    bool commit()
+    bool commit(bool replace = true)
     {
         if (!stream) return false;
         bool failed = ferror(stream) != 0;
@@ -71,10 +71,14 @@ public:
         stream = nullptr;
         if (failed) errno = EIO;
 #ifdef _WIN32
-        else if (MoveFileExA(temporary, target, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) return true;
+        else if (MoveFileExA(temporary, target, (replace ? MOVEFILE_REPLACE_EXISTING : 0) | MOVEFILE_WRITE_THROUGH)) return true;
         else errno = EACCES;
 #else
-        else if (rename(temporary, target) == 0) return true;
+        else if (replace ? rename(temporary, target) == 0 : link(temporary, target) == 0)
+        {
+            if (!replace) remove(temporary);
+            return true;
+        }
 #endif
         int error = errno;
         remove(temporary);

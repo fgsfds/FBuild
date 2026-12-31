@@ -22,6 +22,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 //-------------------------------------------------------------------------
 #include <stdio.h>
 #include "app_profile.h"
+#include "atomic_file.h"
 #include "build.h"
 #include "compat.h"
 #include "savedir.h"
@@ -278,52 +279,19 @@ void LoadSave::LoadGame(char *pzFile)
 }
 
 // TODO: when starting to use buildvfs in SaveGame(), remove this function and use buildvfs_exists() instead
-static int file_exists(char const* path)
-{
-#ifdef _WIN32
-    return GetFileAttributes(path) != INVALID_FILE_ATTRIBUTES;
-#else
-    struct Bstat st;
-    return !Bstat(path, &st);
-#endif
-}
-
 void LoadSave::SaveGame(char *pzFile)
 {
-    // TODO: use buildvfs_open_write() etc (probably in the whole file?)
-    char fileNameTmp[BMAX_PATH+4];
-    const char* saveFileName = pzFile;
-    bool saveFileExists = file_exists(saveFileName);
-    if (saveFileExists)
-    {
-        // write to a different file first, so in case the game crashes while saving
-        // (which would result in a corrupted savegame) at least the old savegame is preserved
-        strcpy(fileNameTmp, pzFile);
-        strcat(fileNameTmp, "_tmp");
-        saveFileName = fileNameTmp;
-    }
-
-    hSFile = fopen(saveFileName, "wb");
-    if (hSFile == NULL)
+    AtomicFile output(pzFile, true);
+    hSFile = output.get();
+    if (!hSFile)
         ThrowError("File error #%d creating save file.", errno);
-    LoadSave *rover = head.next;
-    while (rover != &head)
-    {
+    for (auto *rover = head.next; rover != &head; rover = rover->next)
         rover->Save();
-        rover = rover->next;
-    }
+
     WriteSavePreview(hSFile, gGameOptions.nSaveGameSlot);
-    fclose(hSFile);
-    hSFile = NULL;
-    if (saveFileExists)
-    {
-        // the savegame was written successfully, so we can rename the saved file
-        // to the requested name (from gameXXX.sav_tmp to gameXXX.sav)
-#ifdef _WIN32
-        _unlink(pzFile);
-#endif
-        rename(saveFileName, pzFile);
-    }
+    hSFile = nullptr;
+    if (!output.commit())
+        ThrowError("File error #%d replacing save file.", errno);
 }
 
 class MyLoadSave : public LoadSave
