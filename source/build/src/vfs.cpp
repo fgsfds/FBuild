@@ -120,6 +120,16 @@ char *listsearchpath(int32_t initp)
     return sp ? sp->path : NULL;
 }
 
+void vfsReportAssetError(const char *name, const char *reason)
+{
+    char cwd[BMAX_PATH];
+    LOG_F(ERROR, "Game data '%s': %s. Searched directories:", name, reason);
+    if (buildvfs_getcwd(cwd, sizeof(cwd)))
+        LOG_F(ERROR, "  %s", cwd);
+    for (auto *entry = searchpathhead; entry; entry = entry->next)
+        LOG_F(ERROR, "  %s", entry->path);
+}
+
 int32_t addsearchpath_user(const char *p, int32_t user)
 {
     struct Bstat st;

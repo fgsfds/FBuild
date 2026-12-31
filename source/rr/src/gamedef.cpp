@@ -2844,12 +2844,13 @@ void C_Compile(const char *fileName)
         if (g_loadFromGroupOnly == 1 || numgroupfiles == 0)
         {
             char const *gf = G_GrpFile();
-            Bsprintf(tempbuf,"Required game data was not found.  A valid copy of \"%s\" or other compatible data is needed to run EDuke32.\n\n"
-                     "You must copy \"%s\" to your game directory before continuing!", gf, gf);
+            vfsReportAssetError(fileName, "required game script missing");
+            Bsnprintf(tempbuf, sizeof(tempbuf), "Missing %s. Check the selected game archive (%s) and the search paths in the log.", fileName, gf);
             G_GameExit(tempbuf);
         }
         else
         {
+            vfsReportAssetError(fileName, "required game script missing");
             Bsprintf(tempbuf,"CON file `%s' missing.", fileName);
             G_GameExit(tempbuf);
         }

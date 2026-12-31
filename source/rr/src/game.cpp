@@ -7945,12 +7945,18 @@ static void G_Startup(void)
             {
                 Bchdir(cwd);
                 if (artLoadFiles("tiles%03i.art",MAXCACHE1DSIZE) < 0)
-                    G_GameExit("Failed loading art.");
+                {
+                    vfsReportAssetError("TILES000.ART", "missing or invalid art set");
+                    G_GameExit("Cannot load TILES000.ART. Check the game data and search paths in the log.");
+                }
             }
             Bchdir(cwd);
         }
         else if (artLoadFiles("tiles%03i.art",MAXCACHE1DSIZE) < 0)
-            G_GameExit("Failed loading art.");
+        {
+            vfsReportAssetError("TILES000.ART", "missing or invalid art set");
+            G_GameExit("Cannot load TILES000.ART. Check the game data and search paths in the log.");
+        }
     }
 
     if (RR66)

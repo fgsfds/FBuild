@@ -325,7 +325,7 @@ static int32_t G_TryLoadingGrp(char const * const grpfile)
     pathsearchmode = oldMode;
 
     if (i == -1)
-        initprintf("Warning: could not find main data file \"%s\"!\n", grpfile);
+        vfsReportAssetError(grpfile, "archive missing or unreadable");
     else
         initprintf("Using \"%s\" as main game data file.\n", grpfile);
 
@@ -448,7 +448,7 @@ void G_LoadGroups(int32_t autoload)
         s = CommandGrps->next;
 
         if ((j = initgroupfile(CommandGrps->str)) == -1)
-            initprintf("Could not find file \"%s\".\n", CommandGrps->str);
+            vfsReportAssetError(CommandGrps->str, "requested archive missing or unreadable");
         else
         {
             g_groupFileHandle = j;

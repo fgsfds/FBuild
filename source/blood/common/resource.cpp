@@ -96,7 +96,8 @@ void Resource::Init(const char *filename)
         handle = kopen4loadfrommod(filename, 0);
         if (handle == -1)
         {
-            ThrowError("File not found %s", filename);
+            vfsReportAssetError(filename, "required archive missing");
+            ThrowError("Missing required file %s. See the log for searched directories.", filename);
         }
         else
         {
@@ -105,7 +106,8 @@ void Resource::Init(const char *filename)
             if (kread(handle, &header, sizeof(RFFHeader)) != sizeof(RFFHeader)
                 || memcmp(header.sign, "RFF\x1a", 4))
             {
-                ThrowError("RFF header corrupted");
+                vfsReportAssetError(filename, "invalid RFF header");
+                ThrowError("Invalid RFF header in %s", filename);
             }
 #if B_BIG_ENDIAN == 1
             header.version = B_LITTLE16(header.version);
@@ -121,7 +123,8 @@ void Resource::Init(const char *filename)
                 crypt = 1;
                 break;
             default:
-                ThrowError("Unknown RFF version");
+                vfsReportAssetError(filename, "unsupported RFF version");
+                ThrowError("Incompatible RFF version 0x%04x in %s (expected 2.x or 3.x)", header.version, filename);
                 break;
             }
             count = header.filenum;

@@ -2103,12 +2103,18 @@ int app_main(int argc, char const * const * argv)
         strcpy(buffer,pUserTiles);
         strcat(buffer,"%03i.ART");
         if (!tileInit(0,buffer))
-            ThrowError("User specified ART files not found");
+        {
+            vfsReportAssetError(buffer, "missing or invalid custom art set");
+            ThrowError("Cannot load ART set %s. Check the search paths in the log.", buffer);
+        }
     }
     else
     {
         if (!tileInit(0,NULL))
-            ThrowError("TILES###.ART files not found");
+        {
+            vfsReportAssetError("TILES000.ART", "missing or invalid art set");
+            ThrowError("Cannot load TILES000.ART. Check the game data and search paths in the log.");
+        }
     }
 
     LoadExtraArts();

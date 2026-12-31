@@ -302,7 +302,7 @@ void tileSetSize(int32_t picnum, int16_t dasizx, int16_t dasizy)
 
 int32_t artReadHeader(buildvfs_kfd const fil, char const * const fn, artheader_t * const local)
 {
-    int32_t artversion;
+    int32_t artversion = 0;
     kread(fil, &artversion, 4); artversion = B_LITTLE32(artversion);
 
     if (artversion == B_LITTLE32(0x4c495542))
@@ -314,7 +314,7 @@ int32_t artReadHeader(buildvfs_kfd const fil, char const * const fn, artheader_t
         }
         else
         {
-            LOG_F(ERROR, "Unable to load %s: bad version.", fn);
+            LOG_F(ERROR, "Incompatible ART file %s: expected version 1, found 0x%08x.", fn, artversion);
             kclose(fil);
             return 1;
         }
@@ -322,7 +322,7 @@ int32_t artReadHeader(buildvfs_kfd const fil, char const * const fn, artheader_t
 
     if (artversion != 1)
     {
-        LOG_F(ERROR, "Unable to load %s: bad version.", fn);
+        LOG_F(ERROR, "Incompatible ART file %s: expected version 1, found 0x%08x.", fn, artversion);
         kclose(fil);
         return 1;
     }
