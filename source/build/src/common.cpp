@@ -12,6 +12,10 @@
 #include "osd.h"
 #include "pathutil.h"
 #include "app_profile.h"
+#ifndef _WIN32
+#include <sys/file.h>
+#include <fcntl.h>
+#endif
 #include "savedir.h"
 #include "crc32.h"
 #include "screenshot.h"
@@ -674,6 +678,25 @@ static bool profileDirectory(char (&out)[BMAX_PATH], const char *base, const cha
     return true;
 }
 
+// The lock must outlive shutdown writes. Lock a stable sibling because the
+// settings file itself is replaced on each save. The OS releases the handle
+// at process exit, including after a crash.
+static bool reserveSettings(const char *settings)
+{
+    char path[BMAX_PATH + 6];
+    Bsnprintf(path, sizeof(path), "%s.lock", settings);
+#ifdef _WIN32
+    return CreateFileA(path, GENERIC_WRITE, 0, nullptr, OPEN_ALWAYS,
+                       FILE_ATTRIBUTE_NORMAL, nullptr) != INVALID_HANDLE_VALUE;
+#else
+    int fd = open(path, O_WRONLY | O_CREAT | O_CLOEXEC, 0600);
+    if (fd < 0) return false;
+    if (flock(fd, LOCK_EX | LOCK_NB) == 0) return true;
+    close(fd);
+    return false;
+#endif
+}
+
 bool AppProfile::init(const char *port, const char *dosExt, char (&config)[BMAX_PATH])
 {
     char cwd[BMAX_PATH];
@@ -781,7 +804,12 @@ bool AppProfile::init(const char *port, const char *dosExt, char (&config)[BMAX_
     if (safe)
         LOG_F(INFO, "Safe startup: ignoring configuration, bindings and startup scripts. Settings will not be saved.");
     else
+    {
         LOG_F(INFO, "Configuration: %s", config);
+        writable = reserveSettings(settings);
+        if (!writable)
+            LOG_F(WARNING, "Settings are busy or read-only. Changes will not be saved: %s", settings);
+    }
     return true;
 }
 
