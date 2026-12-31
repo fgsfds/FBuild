@@ -6,6 +6,7 @@ import struct
 import sys
 import tempfile
 import unittest
+import zipfile
 from collections import Counter
 from pathlib import Path
 from types import SimpleNamespace
@@ -645,6 +646,74 @@ class SuiteTests(unittest.TestCase):
             self.assertTrue(args.fast)
             self.assertEqual(set(groups), set(kit.GAMES))
             self.assertEqual(sum(map(len, groups.values())), 2434)
+
+    def test_notblood_reuses_only_blood_playback(self):
+        with patch.object(sys, "argv", ["run.py", "--games", "blood"]):
+            _, original = run.arguments()
+        with patch.object(sys, "argv", ["run.py", "--blood-port", "notblood"]):
+            args, selected = run.arguments()
+        self.assertTrue(args.fast)
+        self.assertEqual(args.mode, "ports")
+        self.assertEqual(set(selected), {"blood"})
+        expected = {k for k, e in original["blood"].items() if e[1] != "recording"}
+        self.assertEqual(expected, set(selected["blood"]))
+        self.assertEqual(len(expected), 243)
+        for option in (["dos"], ["audit"], ["--games", "duke"], ["--sets", "recording"]):
+            with (
+                patch.object(sys, "argv", ["run.py", *option, "--blood-port", "notblood"]),
+                patch("sys.stderr"),
+                self.assertRaises(SystemExit),
+            ):
+                run.arguments()
+
+    def test_notblood_runtime_omits_validation_data(self):
+        with zipfile.ZipFile(build.ROOT / "notblood.pk3") as archive:
+            names = {name.replace("\\", "/").lower() for name in archive.namelist()}
+            self.assertIn("notblood.def", names)
+            self.assertIsNone(archive.testzip())
+            for name in names:
+                self.assertNotIn("validatedemos", name.split("/"))
+                self.assertFalse(name.endswith((".dem", ".map", "/test.ini")) or name == "test.ini", name)
+
+    def test_notblood_stages_its_own_runtime_and_profile(self):
+        entry = next(e for e in catalog.entries("blood") if e[1] == "blood")
+        with (
+            tempfile.TemporaryDirectory(dir=kit.BASE) as tmp,
+            patch.object(ports, "BASE", Path(tmp)),
+            patch.object(ports, "environment", side_effect=lambda **flags: flags),
+        ):
+            stage, work, binaries = (Path(tmp) / name for name in ("stage", "work", "ports"))
+            for path in (stage, work, binaries):
+                path.mkdir()
+            for name in ("notblood.exe", "notblood.pk3"):
+                self.assertIn(name, build.outputs_for("ports"))
+                (binaries / name).write_bytes(b"example")
+            args, env = ports.prepare(entry, stage, work, blood_port="notblood")
+            self.assertEqual(Path(args[0]).name, "notblood.exe")
+            self.assertGreater(int(env["CC_RATE"]), 1)
+            self.assertIn("-noinstancechecking", args)
+            self.assertTrue((work / "notblood.cfg").is_file())
+            self.assertTrue((work / "notblood.pk3").is_file())
+            self.assertFalse(list(work.glob("nblood.*")))
+
+    def test_notblood_results_never_replace_nblood_traces(self):
+        import inspect_demo
+
+        key = "blood/blood/fixture"
+        with (
+            tempfile.TemporaryDirectory(dir=kit.BASE) as tmp,
+            patch.object(inspect_demo, "BASE", Path(tmp)),
+            patch("builtins.print"),
+        ):
+            for prefix, exe in (("notblood", "notblood"), ("ports", "nblood")):
+                report = Path(tmp) / "reports" / (prefix + "-1")
+                case = report / key
+                case.mkdir(parents=True)
+                (case / "port-trace.bin").touch()
+                (report / "summary.json").write_text(json.dumps({"fast": True, "blood_port": exe}))
+            for prefix in ("ports", "notblood"):
+                path = inspect_demo.find_run(prefix, None, key, "port-trace.bin")
+                self.assertEqual(path.parents[2].name, prefix + "-1")
 
     def test_scripted_profiles_never_fall_back_to_dos(self):
         for game in scripted.GAMES:

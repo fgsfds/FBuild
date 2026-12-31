@@ -20,7 +20,10 @@ ARCHIVE = PACKAGE / "vendor/dosbox-pure-1.0-preview6.tar.xz"
 ARCHIVE_SHA256 = "5ec361e8b5edf02fda018165b87e215b6c51d81f52e1ac7f1290e3aca433a6ce"
 RUNTIME = ("libgcc_s_seh-1.dll", "libstdc++-6.dll", "libwinpthread-1.dll")
 TARGETS = ("ports", "dos", "scripted")
-PORT_FILES = ("rednukem.exe", "nblood.exe", "pcexhumed.exe", "nblood.pk3", "pcexhumed.pk3")
+PORT_FILES = (
+    "rednukem.exe", "nblood.exe", "notblood.exe", "pcexhumed.exe",
+    "nblood.pk3", "notblood.pk3", "pcexhumed.pk3",
+)
 CORE = "dosbox_pure_libretro.so"
 
 
@@ -43,6 +46,7 @@ def sources():
         "Common.mak",
         "GNUmakefile",
         "nblood.pk3",
+        "notblood.pk3",
         "pcexhumed.pk3",
     )
     return [os.fsdecode(p) for p in paths.split(b"\0") if p and (ROOT / os.fsdecode(p)).is_file()]
@@ -150,6 +154,7 @@ def build(target, args):
                 "make",
                 f"-j{args.jobs}",
                 "blood",
+                "notblood",
                 "rr",
                 "exhumed",
                 "SDLCONFIG=",

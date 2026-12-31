@@ -37,9 +37,9 @@ def stage(g, folder):
         blood.stage(folder, False)
 
 
-def prepare(entry, stage, wd, shortcuts=False, reopen=False):
+def prepare(entry, stage, wd, shortcuts=False, reopen=False, *, blood_port="nblood"):
     g, kind, name, row = entry
-    app = APPS[g]
+    app = blood_port if g == "blood" else APPS[g]
     exe = app + ".exe"
     for path in stage.iterdir():
         link_or_copy(path, wd / path.name)
@@ -61,7 +61,8 @@ def prepare(entry, stage, wd, shortcuts=False, reopen=False):
             args += recording.prepare(entry, wd)
         rate, segments = (400 if g == "blood" else 100), 1
     elif g == "blood":
-        args.remove("-noinstancechecking")
+        if app == "nblood":
+            args.remove("-noinstancechecking")
         names = blood.names(name, kind, row)
         extra["CC_PLAYER"] = 1
         extra["CC_READBACK"] = 1
@@ -184,10 +185,10 @@ def execute(wd, args, env):
     return reason
 
 
-def replay(entry, stage, wd):
+def replay(entry, stage, wd, blood_port="nblood"):
     if entry[1] == "controls":
         return controls.replay(entry, stage, wd)
-    status, count, detail = single(entry, stage, wd)
+    status, count, detail = single(entry, stage, wd, blood_port=blood_port)
     g, kind, name, _ = entry
     if kind == "recording" and status == "pass" and entry[3]["issue"] in (964, 965):
         second = wd / "replay"
@@ -206,8 +207,8 @@ def replay(entry, stage, wd):
     return status, count, detail
 
 
-def single(entry, stage, wd, shortcuts=False, reopen=False):
-    args, env = prepare(entry, stage, wd, shortcuts, reopen)
+def single(entry, stage, wd, shortcuts=False, reopen=False, *, blood_port="nblood"):
+    args, env = prepare(entry, stage, wd, shortcuts, reopen, blood_port=blood_port)
     reason = execute(wd, args, env)
     trace = wd / "port-trace.bin"
     events = wd / "port-events.txt"

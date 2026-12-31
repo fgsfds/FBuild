@@ -2073,6 +2073,9 @@ void ProcessInput(PLAYER *pPlayer)
         }
         if (pPlayer->curWeapon)
             pInput->newWeapon = pPlayer->curWeapon;
+        // DOS accepts the recorded Use action once the death sequence ends.
+        // Using an inventory item as a respawn key is a NotBlood extension.
+        const bool demoRestart = gDemo.bPlaying && VanillaMode() && pInput->keyFlags.action;
         if (pInput->keyFlags.action || pInput->keyFlags.useItem)
         {
             char bAllowRespawn = 1;
@@ -2084,7 +2087,7 @@ void ProcessInput(PLAYER *pPlayer)
                 if (pPlayer->deathTime > 360)
                     seqSpawn(pPlayer->pDudeInfo->seqStartID+14, 3, pPlayer->pSprite->extra, nPlayerSurviveClient);
             }
-            else if (!gDemo.bPlaying && (seqGetStatus(3, pPlayer->pSprite->extra) < 0) && bAllowRespawn && !bSpectator)
+            else if ((!gDemo.bPlaying || demoRestart) && (seqGetStatus(3, pPlayer->pSprite->extra) < 0) && bAllowRespawn && !bSpectator)
             {
                 if (pPlayer->pSprite)
                 {
@@ -2105,7 +2108,7 @@ void ProcessInput(PLAYER *pPlayer)
                     if (gDemo.bRecording)
                         gDemo.Close();
                     pInput->keyFlags.restart = 1;
-                    if (gRestoreLastSave && pInput->keyFlags.action)
+                    if (!gDemo.bPlaying && gRestoreLastSave && pInput->keyFlags.action)
                         return; // return so ProcessFrame() can load last save if action was pressed
                 }
                 else

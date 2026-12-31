@@ -55,6 +55,7 @@ static void finish(const char *why, int left = 0)
     }
 }
 #ifdef OBS_BLOOD
+#ifndef OBS_NOTBLOOD
 // Feed the production recorder immediately after it handles -record. Start
 // with a single player on E1M1 and let CDemo write and finalize its own header.
 static void checkRecording(CDemo &demo)
@@ -96,6 +97,7 @@ static void checkRecording(CDemo &demo)
     fflush(events);
     exit(0);
 }
+#endif
 
 static void bloodInput(int input, int total, GINPUT const &cmd)
 {

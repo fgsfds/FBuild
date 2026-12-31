@@ -1314,7 +1314,7 @@ void ProcessFrame(void)
                 gRestartGame = true;
                 return;
             }
-            if (gPlayer[i].input.keyFlags.action && bSinglePlayer) // if pressed action key
+            if (!gDemo.bPlaying && gPlayer[i].input.keyFlags.action && bSinglePlayer)
             {
                 if (DoRestoreSave()) // attempt to load last save, if fail then restart current level
                     return;

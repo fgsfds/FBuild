@@ -169,8 +169,11 @@ The build requires a Git checkout. It reads the working files, including local e
 ## Run the tests
 
 ```powershell
-# Run all 2,434 FBuild checks in fast-forward
+# Run the 2,434 default FBuild checks in fast-forward
 python tests/demos/run.py --jobs 4
+
+# Run the same 243 Blood playback checks separately in NotBlood
+python tests/demos/run.py --blood-port notblood --jobs 4
 
 # Run selected tests using the same playback speed
 python tests/demos/run.py --games nam ww2gi vaca nwinter --jobs 4
@@ -183,6 +186,8 @@ python tests/demos/run.py --issues 372 711 1018
 python tests/demos/run.py --match 'route-|spawn-e2l5|switch-|objective|finale|pair-|peer-|solo-|pause-rewind|native-edm'
 ```
 
+Use `--blood-port notblood` with the same observer build and `local/blood/` files. It selects only Blood playback and skips NBlood's 13 native recording checks. The 243 checks reuse existing fixtures and DOS references, so the offline audit count stays at 2,479. Both games play these files in vanilla mode. The harness stages loose tests from `fixtures/blood/`. No test data is read from `notblood.pk3`. See [NotBlood verification](NOTBLOOD.md) for separate enhanced-mode and release checks.
+
 The default command and the explicit `ports --fast` form are equivalent. Rednukem uses its untimed demo profiler. Blood and PowerSlave use accelerated timers. The runner compares playback with the verified DOS references and checks recorder output separately. Always use fast-forward for reruns. Do not run DOS to confirm failures.
 
 Select by `--issues`, `--games`, `--sets` or a case-sensitive `--match` regex on the full case ID. Add `--list` to preview a selection. The FBuild sets are `custom`, `retail`, `blood`, `sequences`, `batches`, `reported`, `recording` and `controls`. Use `audit --list --sets scripted` for the 45 keyboard profiles.
@@ -191,7 +196,7 @@ Each game runs on a private Windows desktop with dummy audio and video. The runn
 
 ## Read a failure
 
-Each invocation creates a dated folder under `tests/demos/_work/reports/` with `results.csv` and `summary.json`. The latter records observer builds and fingerprints. Live runs also have `runner.log`. A failing test does not cancel the remaining cases. Exit 0 means all selected checks succeeded, 1 indicates port differences and 2 indicates a blocked or errored test, an invalid selection or a failed reference check.
+NotBlood playback uses the `notblood-` report prefix and default playback uses `ports-`. Each invocation creates a dated folder under `tests/demos/_work/reports/` with `results.csv` and `summary.json`. The latter records observer builds and fingerprints. Live runs also have `runner.log`. A failing test does not cancel the remaining cases. Exit 0 means all selected checks succeeded, 1 indicates port differences and 2 indicates a blocked or errored test, an invalid selection or a failed reference check.
 
 FBuild compares corresponding player, actor and map fields, the random state and input schedule. Blood is sampled before each input. The other eight native games are sampled after each update. A one-tick-short recording earns `length` only when the whole shared prefix agrees. A different seed alone earns `rng`. A failed gameplay or recording check earns `assertion`. Check `state`, `schedule`, `header`, `aborted` and setup errors independently.
 
@@ -200,6 +205,9 @@ For a detailed comparison, retain a **small** selection. Raw traces can be large
 ```powershell
 python tests/demos/run.py --match '^duke/custom/lean-right$' --keep
 python tests/demos/inspect_demo.py duke/custom/lean-right
+
+python tests/demos/run.py --blood-port notblood --match '^blood/blood/TEST046[.]DEM$' --keep
+python tests/demos/inspect_demo.py blood/blood/TEST046.DEM --blood-port notblood
 ```
 
 The inspector shows the retained FBuild verdict and sample count. For recording and control checks it reports the assertions directly. A retained run keeps secondary traces under `replay/`, `shortcuts/` or `uninterrupted/` when applicable. If a matching DOS trace was saved previously, it also reports the first unequal step or earlier end. Use `--ports` and `--dos` with folder names under `tests/demos/_work/reports/` to select existing reports. When both Blood traces include `player.bin`, the inspector also identifies weapon, ammo and targeting differences. It never starts a game.

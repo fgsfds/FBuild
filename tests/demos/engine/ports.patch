@@ -458,3 +458,38 @@
      if (!result && MusicPtr && MusicIsWaveform && g_cdTrack != 10)
          nextTrack.track = g_cdTrack == 9 ? 2 : g_cdTrack + 1;
  }
+--- a/source/notblood/src/aicult.cpp
++++ b/source/notblood/src/aicult.cpp
+@@ -431,3 +431,5 @@
+     int dx = pTarget->x-pSprite->x;
+     int dy = pTarget->y-pSprite->y;
++    extern unsigned auditLostTargets;
++    if (VanillaMode() && !xspriRangeIsFine(pTarget->extra)) ++auditLostTargets;
+     aiChooseDirection(pSprite, pXSprite, getangle(dx, dy));
+--- a/source/notblood/src/demo.cpp
++++ b/source/notblood/src/demo.cpp
+@@ -45,2 +45,8 @@
+ #include "screen.h"
++#include "random.h"
++unsigned auditLostTargets;
++extern unsigned auditCrowdedSlides;
++#define OBS_BLOOD
++#define OBS_NOTBLOOD
++#include "../../../observer.h"
+ #include "view.h"
+@@ -421,2 +427,3 @@
+     }
++    if (Audit::number("CC_RATE")>1) timerInit(CLOCKTICKSPERSECOND*Audit::number("CC_RATE"));
+     gNetFifoClock = totalclock;
+@@ -446,2 +453,3 @@
+                     playerInit(i, 0);
++                Audit::start(pCurrentDemo ? pCurrentDemo->zName : "-", gGameOptions.nLevel, atf.nInputCount, gNetPlayers, gGameOptions.uGameFlags, gGameOptions.nEpisode);
+                 StartLevel(&gGameOptions);
+@@ -473,2 +481,3 @@
+                 v4++;
++                Audit::bloodInput(v4, atf.nInputCount, gFifoInput[(gNetFifoHead[p] - 1) & 255][p]);
+                 if (v4 >= atf.nInputCount)
+@@ -505,2 +514,3 @@
+             MUSIC_Update();
++            ++Audit::draws;
+             viewDrawScreen();

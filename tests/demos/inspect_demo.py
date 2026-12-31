@@ -28,8 +28,10 @@ def find_run(mode, provided, key, filename):
         summary = folder / "summary.json"
         if not summary.is_file() or not (path / filename).is_file():
             continue
-        if mode == "ports" and not json.loads(summary.read_text(encoding="utf-8")).get("fast"):
-            continue
+        if mode in ("ports", "notblood"):
+            meta = json.loads(summary.read_text(encoding="utf-8"))
+            if not meta.get("fast") or (mode == "notblood") != (meta.get("blood_port") == "notblood"):
+                continue
         if mode == "dos" and result(key, path)["status"] != "pass":
             continue
         print(mode, folder)
@@ -142,6 +144,7 @@ def main():
     parser.add_argument(
         "--raw-dos", action="store_true", help="Show the original slot-zero vehicle bug instead of the #372 control"
     )
+    parser.add_argument("--blood-port", choices=("nblood", "notblood"), default="nblood")
     args = parser.parse_args()
     g = args.id.split("/", 1)[0]
     if g not in GAMES:
@@ -150,11 +153,14 @@ def main():
     if args.id not in entries:
         parser.error("Unknown recording")
     entry = entries[args.id]
+    if args.blood_port == "notblood" and (g != "blood" or entry[1] in ("recording", "controls")):
+        parser.error("Select a Blood playback case for NotBlood")
     if entry[1] in ("recording", "controls"):
         # FBuild-only tests have no independent DOS process for this ID.
         show_result(args.id, find_run("ports", args.ports, args.id, "stdout.txt"))
         return
-    port = find_run("ports", args.ports, args.id, "port-trace.bin")
+    mode = "notblood" if args.blood_port == "notblood" else "ports"
+    port = find_run(mode, args.ports, args.id, "port-trace.bin")
     show_result(args.id, port)
     reference = reference_label(entry)
     dos_id = args.id

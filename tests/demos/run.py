@@ -32,6 +32,10 @@ def arguments():
         help="Default runs FBuild in fast-forward. Use audit to check fixtures without playback.",
     )
     parser.add_argument("--games", "--game", nargs="+", choices=ALL)
+    parser.add_argument(
+        "--blood-port", choices=("nblood", "notblood"), default="nblood",
+        help="Select notblood to run only its DOS-format Blood playback checks.",
+    )
     parser.add_argument("--sets", nargs="+", choices=SETS, default=SETS)
     parser.add_argument("--issues", "--issue", type=int, nargs="+", help="Select upstream issue numbers")
     parser.add_argument("--match", default=".", help="Case-sensitive regex on game/set/name[/cycles]")
@@ -63,6 +67,10 @@ def arguments():
     args.fast = args.mode == "ports"
     if not __debug__:
         parser.error("Use Python without -O. The checks require assertions.")
+    if args.blood_port == "notblood":
+        if args.mode != "ports" or args.games not in (None, ["blood"]):
+            parser.error("NotBlood supports only FBuild playback of the blood fixtures")
+        args.games = ["blood"]
     chosen = args.games or (tuple(GAMES) if args.mode == "ports" else ALL)
     if args.mode == "ports" and (set(chosen) & set(scripted.GAMES) or args.sets == ["scripted"]):
         parser.error("No FBuild playback for Witchaven or TekWar. Use audit to inspect their fixtures.")
@@ -83,7 +91,7 @@ def arguments():
         matches = {
             k: e
             for k, e in zip(keys, items)
-            if not (args.mode == "dos" and e[1] in ("recording", "controls"))
+            if not ((args.mode == "dos" or args.blood_port == "notblood") and e[1] in ("recording", "controls"))
             and e[1] in args.sets
             and expr.search(k)
             and (not args.issues or e[3].get("issue") in args.issues)
@@ -133,7 +141,7 @@ def play(args, entry, stage, wd):
     if args.mode == "ports":
         import ports
 
-        return ports.replay(entry, stage, wd)
+        return ports.replay(entry, stage, wd, args.blood_port)
     import dos
 
     return ("pass", dos.replay(entry, stage, wd), "")
@@ -196,10 +204,14 @@ def run(args, chosen, report):
         "selection": {g: len(v) for g, v in chosen.items()},
         "builds": {},
     }
+    if mode == "ports" and "blood" in chosen:
+        meta["blood_port"] = args.blood_port
     states = Counter()
     last_progress = time.monotonic()
     count = 0
     label = {"ports": "FBuild (fast-forward)", "audit": "Offline audit", "dos": "DOS reference"}[mode]
+    if args.blood_port == "notblood":
+        label = "FBuild NotBlood (fast-forward)"
     print(f"{label}, {total} checks. Results: {report}", flush=True)
     with (report / "results.csv").open("x", encoding="utf-8", newline="") as stream:
         writer = csv.writer(stream)
@@ -268,7 +280,8 @@ def main():
                 traceback.print_exc()
                 return 2
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-    report = BASE / "reports" / f"{args.mode}-{stamp}"
+    prefix = "notblood" if args.blood_port == "notblood" else args.mode
+    report = BASE / "reports" / f"{prefix}-{stamp}"
     report.mkdir(parents=True, exist_ok=False)
     if args.mode == "audit":
         return run(args, chosen, report)
