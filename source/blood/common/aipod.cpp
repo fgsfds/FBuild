@@ -227,12 +227,10 @@ static void sub_704D8(spritetype *pSprite, XSPRITE *pXSprite)
         return;
     }
     spritetype *pTarget = &sprite[pXSprite->target];
-    XSPRITE *pXTarget = &xsprite[pTarget->extra];
     int dx = pTarget->x-pSprite->x;
     int dy = pTarget->y-pSprite->y;
     aiChooseDirection(pSprite, pXSprite, getangle(dx, dy));
-    if (pXTarget->health == 0) {
-        
+    if (aiTargetIsDead(pTarget)) {
         switch (pSprite->type) {
             case kDudePodGreen:
             case kDudePodFire:
