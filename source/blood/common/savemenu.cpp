@@ -234,3 +234,42 @@ void ConfirmDeleteSave(int slot)
     prompt.slot = slot;
     prompt.Ask("Delete", slot);
 }
+
+class OverwritePrompt : public SavePrompt
+{
+public:
+    CGameMenuItemZEditBitmap *target = nullptr;
+    bool confirmed = false;
+
+    OverwritePrompt() : SavePrompt("OVERWRITE") {}
+
+    bool Event(CGameMenuEvent &event) override
+    {
+        if (event.at0 == kMenuEventKey && event.at2 == sc_Y)
+        {
+            gGameMenuMgr.Pop();
+            CGameMenuEvent enter = { kMenuEventEnter, 0 };
+            confirmed = true;
+            target->Event(enter);
+            confirmed = false;
+            return false;
+        }
+        return event.at0 == kMenuEventEscape || (event.at0 == kMenuEventKey && event.at2 == sc_N);
+    }
+};
+
+bool BeginSaveEdit(CGameMenuItemZEditBitmap *item, int slot)
+{
+    static OverwritePrompt prompt;
+    auto const state = InspectSave(slot);
+    if (state == SaveState::Incompatible)
+    {
+        viewSetMessage("Incompatible save. Choose another slot.");
+        return false;
+    }
+    if (state == SaveState::Empty || (prompt.confirmed && prompt.target == item))
+        return true;
+    prompt.target = item;
+    prompt.Ask("Overwrite", slot);
+    return false;
+}

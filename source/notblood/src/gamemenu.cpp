@@ -2168,6 +2168,8 @@ bool CGameMenuItemZEditBitmap::Event(CGameMenuEvent &event)
             KB_ClearKeyDown(sc_kpad_Enter);
             return false;
         }
+        if (!BeginSaveEdit(this, at28))
+            return false;
         strncpy(buffer, at20, at24);
         if (at37)
             at20[0] = 0;

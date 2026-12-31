@@ -2751,6 +2751,12 @@ static void SaveSlot(int slot, char const *name)
     if (gGameOptions.nGameType != kGameTypeSinglePlayer || !gGameStarted || !GetSavePath(path, slot))
         return;
 
+    if (InspectSave(slot) == SaveState::Incompatible)
+    {
+        viewSetMessage("Incompatible save. Choose another slot.");
+        return;
+    }
+
     Bmemset(gGameOptions.szUserGameName, 0, sizeof(gGameOptions.szUserGameName));
     Bmemset(gGameOptions.szSaveGameName, 0, sizeof(gGameOptions.szSaveGameName));
     Bstrncpyz(gGameOptions.szUserGameName, name, sizeof(gGameOptions.szUserGameName));
@@ -2794,6 +2800,8 @@ void QuickSaveGame(void)
 
 static bool LoadSlot(int slot)
 {
+    if (InspectSave(slot) != SaveState::Compatible)
+        return false;
     char path[BMAX_PATH];
     if (gGameOptions.nGameType != kGameTypeSinglePlayer || !GetSavePath(path, slot))
         return false;

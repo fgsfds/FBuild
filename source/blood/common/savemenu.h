@@ -33,3 +33,8 @@ void FreeSavePreviews();
 
 void ConfirmDeleteSave(int slot);
 void OnSaveDeleted(int slot);
+
+class CGameMenuItemZEditBitmap;
+enum class SaveState { Empty, Compatible, Incompatible };
+SaveState InspectSave(int slot, bool populate = false);
+bool BeginSaveEdit(CGameMenuItemZEditBitmap *item, int slot);

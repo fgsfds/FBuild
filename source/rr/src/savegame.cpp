@@ -193,7 +193,7 @@ static void ReadSaveGameHeaders_CACHE1D(BUILDVFS_FIND_REC *f)
         else
             msv.isOldVer = 0;
 
-        msv.isAutoSave = h.isAutoSave();
+        msv.isAutoSave = k >= 0 && h.isAutoSave();
 
         strncpy(msv.brief.path, fn, ARRAY_SIZE(msv.brief.path));
         ++g_numinternalsaves;
@@ -205,6 +205,11 @@ static void ReadSaveGameHeaders_CACHE1D(BUILDVFS_FIND_REC *f)
         else
             msv.isUnreadable = 1;
 
+        if (msv.isUnreadable || msv.isOldVer)
+        {
+            msv.isOldVer = 1;
+            Bstrcpy(msv.brief.name, "<Incompatible>");
+        }
         kclose(fil);
     }
 }
@@ -241,15 +246,7 @@ static void ReadSaveGameHeaders_Internal(void)
     klistfree(findfiles_default);
 
     g_quicksave.reset();
-    g_nummenusaves = 0;
-    for (int x = g_numinternalsaves-1; x >= 0; --x)
-    {
-        menusave_t & msv = g_internalsaves[x];
-        if (!msv.isUnreadable)
-        {
-            ++g_nummenusaves;
-        }
-    }
+    g_nummenusaves = g_numinternalsaves;
     size_t const menusavesize = sizeof(menusave_t) * g_nummenusaves;
 
     g_menusaves = (menusave_t *)Xrealloc(g_menusaves, menusavesize);
@@ -257,25 +254,20 @@ static void ReadSaveGameHeaders_Internal(void)
     for (int x = 0; x < g_nummenusaves; ++x)
         g_menusaves[x].clear();
     
-    for (int x = g_numinternalsaves-1, y = 0; x >= 0; --x)
-    {
-        menusave_t & msv = g_internalsaves[x];
-        if (!msv.isUnreadable)
+    // Keep quicksave first, then numbered manual slots, then autosaves.
+    int row = 0;
+    for (int group = 0; group < 3; ++group)
+        for (int i = 0; i < g_numinternalsaves; ++i)
         {
-            if (G_IsQuickSave(msv.brief))
-            {
-                for (int i = y; i > 0; --i)
-                    g_menusaves[i] = g_menusaves[i-1];
-                g_menusaves[0] = msv;
-                if (!msv.isOldVer)
-                    g_quicksave = msv.brief;
-                ++y;
-            }
-            else
-                g_menusaves[y++] = msv;
+            auto const &save = g_internalsaves[i];
+            int const category = G_IsQuickSave(save.brief) ? 0 : save.isAutoSave ? 2 : 1;
+            if (category != group)
+                continue;
+            g_menusaves[row++] = save;
+            if (!category && !save.isOldVer)
+                g_quicksave = save.brief;
         }
-    }
-    
+
     for (int x = g_numinternalsaves-1; x >= 0; --x)
     {
         char const * const path = g_internalsaves[x].brief.path;
@@ -587,6 +579,19 @@ int32_t G_SavePlayer(savebrief_t & sv, bool isAutoSave)
         {
             OSD_Printf("G_SavePlayer: file name \"%s\" too long\n", sv.path);
             goto saveproblem;
+        }
+        if (buildvfs_exists(temp))
+        {
+            savehead_t header = {};
+            auto const existing = kopen4loadlocal(temp);
+            bool const compatible = existing != buildvfs_kfd_invalid && !sv_loadheader(existing, 0, &header) && header.savename[0];
+            if (existing != buildvfs_kfd_invalid)
+                kclose(existing);
+            if (!compatible)
+            {
+                G_AddUserQuote("Incompatible save. Choose another slot.");
+                goto saveproblem;
+            }
         }
         fil = fopen(temp, "wb");
     }
