@@ -409,6 +409,12 @@ void G_CheckCommandLine(int32_t argc, char const * const * argv)
                 i++;
                 continue;
             }
+            if (!Bstrcasecmp(c+1, "safe"))
+            {
+                g_appProfile.safe = true;
+                i++;
+                continue;
+            }
             if (!Bstrcasecmp(c+1, "portable"))
             {
                 g_appProfile.portable = true;

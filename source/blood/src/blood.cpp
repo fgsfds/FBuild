@@ -1216,6 +1216,7 @@ SWITCH switches[] = {
     { "server", 30, 1 },
     { "connect", 31, 1 },
     { "noautoload", 32, 0 },
+    { "safe", 73, 0 },
     { "portable", 33, 0 },
     { "cachesize", 34, 1 },
     { "grp", 35, 1 },
@@ -1388,6 +1389,9 @@ void ParseOptions(void)
         case 32:
             LOG_F(INFO, "Autoload disabled");
             bNoAutoLoad = true;
+            break;
+        case 73:
+            g_appProfile.safe = true;
             break;
         case 33:
             g_appProfile.portable = true;
@@ -1689,7 +1693,8 @@ int app_main(int argc, char const * const * argv)
     timerInit(CLOCKTICKSPERSECOND);
     enginecompatibilitymode = ENGINE_19960925;
 
-    OSD_Exec(g_appProfile.settings);
+    if (!g_appProfile.safe)
+        OSD_Exec(g_appProfile.settings);
 
     // PORT-TODO: CD audio init
 

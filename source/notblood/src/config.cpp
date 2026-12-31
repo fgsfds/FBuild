@@ -893,7 +893,7 @@ int CONFIG_ReadSetup(void)
     setupread = 1;
     pathsearchmode = 1;
 
-    if (scripthandle < 0 && buildvfs_exists(SetupFilename))
+    if (scripthandle < 0 && !g_appProfile.safe && buildvfs_exists(SetupFilename))
         scripthandle = SCRIPT_Load(SetupFilename);
 
     pathsearchmode = 0;
@@ -1067,6 +1067,7 @@ void CONFIG_WriteSettings(void)
 
 void CONFIG_WriteSetup(uint32_t flags)
 {
+    if (g_appProfile.safe) return;
     char buf[128];
     if (!setupread) return;
 
