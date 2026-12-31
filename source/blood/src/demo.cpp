@@ -23,6 +23,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>
+#include "app_profile.h"
 #include "common.h"
 #include "common_game.h"
 #include "keyboard.h"
@@ -59,11 +60,15 @@ void ReadGameOptionsLegacy(GAMEOPTIONS &gameOptions, GAMEOPTIONSLEGACY &gameOpti
     gameOptions.nDifficultyHealth = gameOptionsLegacy.nDifficulty;
     gameOptions.nEpisode = gameOptionsLegacy.nEpisode;
     gameOptions.nLevel = gameOptionsLegacy.nLevel;
-    strcpy(gameOptions.zLevelName, gameOptionsLegacy.zLevelName);
-    strcpy(gameOptions.zLevelSong, gameOptionsLegacy.zLevelSong);
+    Bmemcpy(gameOptions.zLevelName, gameOptionsLegacy.zLevelName, sizeof(gameOptionsLegacy.zLevelName));
+    gameOptions.zLevelName[sizeof(gameOptionsLegacy.zLevelName)-1] = 0;
+    Bmemcpy(gameOptions.zLevelSong, gameOptionsLegacy.zLevelSong, sizeof(gameOptionsLegacy.zLevelSong));
+    gameOptions.zLevelSong[sizeof(gameOptionsLegacy.zLevelSong)-1] = 0;
     gameOptions.nTrackNumber = gameOptionsLegacy.nTrackNumber;
-    strcpy(gameOptions.szSaveGameName, gameOptionsLegacy.szSaveGameName);
-    strcpy(gameOptions.szUserGameName, gameOptionsLegacy.szUserGameName);
+    Bmemcpy(gameOptions.szSaveGameName, gameOptionsLegacy.szSaveGameName, sizeof(gameOptionsLegacy.szSaveGameName));
+    gameOptions.szSaveGameName[sizeof(gameOptionsLegacy.szSaveGameName)-1] = 0;
+    Bmemcpy(gameOptions.szUserGameName, gameOptionsLegacy.szUserGameName, sizeof(gameOptionsLegacy.szUserGameName));
+    gameOptions.szUserGameName[sizeof(gameOptionsLegacy.szUserGameName)-1] = 0;
     gameOptions.nSaveGameSlot = gameOptionsLegacy.nSaveGameSlot;
     gameOptions.picEntry = gameOptionsLegacy.picEntry;
     gameOptions.uMapCRC = gameOptionsLegacy.uMapCRC;
@@ -79,6 +84,8 @@ void ReadGameOptionsLegacy(GAMEOPTIONS &gameOptions, GAMEOPTIONSLEGACY &gameOpti
     gameOptions.nItemRespawnTime = gameOptionsLegacy.nItemRespawnTime;
     gameOptions.nSpecialRespawnTime = gameOptionsLegacy.nSpecialRespawnTime;
 }
+
+#include "../common/demo_dos.h"
 
 CDemo gDemo;
 
@@ -130,40 +137,27 @@ CDemo::~CDemo()
 
 bool CDemo::Create(const char *pzFile)
 {
-    char buffer[BMAX_PATH];
     if (at0 || at1)
-        ThrowError("CDemo::Create called during demo record/playback process.");
-    if (!pzFile)
+        return false;
+    const char *ext = pzFile ? Bstrrchr(pzFile, '.') : nullptr;
+    m_bLegacy = pzFile ? (ext && !Bstrcasecmp(ext, ".dem")) : VanillaMode();
+    if (pzFile)
+        hRFile = g_appProfile.createDemo(pzFile);
+    else
     {
-        // Command-line recording starts before levelInitINI sets BloodIniPre.
-        const char *prefix = BloodIniFile;
+        const char *prefix = BloodIniPre;
         for (const char *p = prefix; *p; ++p)
             if (*p == '/' || *p == '\\')
                 prefix = p + 1;
-        const char *ext = strrchr(prefix, '.');
-        int const len = ext ? int(ext - prefix) : int(strlen(prefix));
-        for (int i = 0; i < 1000; ++i)
+        for (int i = 0; i < 1000 && !hRFile; ++i)
         {
-            if (G_ModDirSnprintf(buffer, BMAX_PATH, "%.*s%03d.dem", len, prefix, i))
+            char name[BMAX_PATH];
+            if ((unsigned)Bsnprintf(name, sizeof(name), "%s%03d.%s", prefix, i, m_bLegacy ? "dem" : "edm") >= sizeof(name))
                 return false;
-            int const fd = Bopen(buffer, BO_BINARY|BO_WRONLY|BO_CREAT|O_EXCL, BS_IREAD|BS_IWRITE);
-            if (fd < 0)
-            {
-                if (errno == EEXIST)
-                    continue;
-                return false;
-            }
-            hRFile = fdopen(fd, "wb");
-            if (!hRFile)
-                Bclose(fd);
-            break;
+            hRFile = g_appProfile.createDemo(name);
+            if (!hRFile && errno != EEXIST)
+                break;
         }
-    }
-    else
-    {
-        if (G_ModDirSnprintfLite(buffer, BMAX_PATH, pzFile) >= BMAX_PATH)
-            return false;
-        hRFile = fopen(buffer, "wb");
     }
     if (!hRFile)
         return false;
@@ -179,42 +173,25 @@ void CDemo::Write(GINPUT *pPlayerInputs)
         return;
     if (atb == 0)
     {
-        atf.signature = 0x1a4d4445; // '\x1aMDE';
-        atf.nVersion = BYTEVERSION;
+        atf.signature = m_bLegacy ? 0x1a4d4544 : 0x1a4d4445;
+        atf.nVersion = m_bLegacy ? BloodVersion : BYTEVERSION;
         atf.nBuild = nBuild;
         atf.nInputCount = 0;
         atf.nNetPlayers = gNetPlayers;
         atf.nMyConnectIndex = myconnectindex;
         atf.nConnectHead = connecthead;
         memcpy(atf.connectPoints, connectpoint2, sizeof(atf.connectPoints));
-        memcpy(&m_gameOptions, &gGameOptions, sizeof(gGameOptions));
-#if B_BIG_ENDIAN == 1
-        atf.signature = B_LITTLE32(atf.signature);
-        atf.nVersion = B_LITTLE16(atf.nVersion);
-        atf.nBuild = B_LITTLE32(atf.nBuild);
-        atf.nInputCount = B_LITTLE32(atf.nInputCount);
-        atf.nNetPlayers = B_LITTLE32(atf.nNetPlayers);
-        atf.nMyConnectIndex = B_LITTLE16(atf.nMyConnectIndex);
-        atf.nConnectHead = B_LITTLE16(atf.nConnectHead);
-        for (int i = 0; i < 8; i++)
-            atf.connectPoints[i] = B_LITTLE16(atf.connectPoints[i]);
-#endif
-        fwrite(&atf, sizeof(DEMOHEADER), 1, hRFile);
-#if B_BIG_ENDIAN == 1
-        m_gameOptions.nEpisode = B_LITTLE32(m_gameOptions.nEpisode);
-        m_gameOptions.nLevel = B_LITTLE32(m_gameOptions.nLevel);
-        m_gameOptions.nTrackNumber = B_LITTLE32(m_gameOptions.nTrackNumber);
-        m_gameOptions.nSaveGameSlot = B_LITTLE16(m_gameOptions.nSaveGameSlot);
-        m_gameOptions.picEntry = B_LITTLE32(m_gameOptions.picEntry);
-        m_gameOptions.uMapCRC = B_LITTLE32(m_gameOptions.uMapCRC);
-        m_gameOptions.uGameFlags = B_LITTLE32(m_gameOptions.uGameFlags);
-        m_gameOptions.uNetGameFlags = B_LITTLE32(m_gameOptions.uNetGameFlags);
-        m_gameOptions.nMonsterRespawnTime = B_LITTLE32(m_gameOptions.nMonsterRespawnTime);
-        m_gameOptions.nWeaponRespawnTime = B_LITTLE32(m_gameOptions.nWeaponRespawnTime);
-        m_gameOptions.nItemRespawnTime = B_LITTLE32(m_gameOptions.nItemRespawnTime);
-        m_gameOptions.nSpecialRespawnTime = B_LITTLE32(m_gameOptions.nSpecialRespawnTime);
-#endif
-        fwrite(&m_gameOptions, sizeof(GAMEOPTIONS), 1, hRFile);
+        fwrite(&atf, sizeof(atf), 1, hRFile);
+        if (m_bLegacy)
+        {
+            GAMEOPTIONSLEGACY options = {};
+            WriteGameOptionsLegacy(options, gGameOptions);
+            fwrite(&options, sizeof(options), 1, hRFile);
+        }
+        else
+        {
+            fwrite(&gGameOptions, sizeof(gGameOptions), 1, hRFile);
+        }
     }
     for (int p = connecthead; p >= 0; p = connectpoint2[p])
     {
@@ -235,9 +212,10 @@ void CDemo::Close(void)
 #if B_BIG_ENDIAN == 1
         atf.nInputCount = B_LITTLE32(atf.nInputCount);
 #endif
-        fseek(hRFile, 0, SEEK_SET);
-        fwrite(&atf, sizeof(DEMOHEADER), 1, hRFile);
-        fwrite(&m_gameOptions, sizeof(GAMEOPTIONS), 1, hRFile);
+        // The two formats have different options blocks. Patch only the count.
+        if (fseek(hRFile, offsetof(DEMOHEADER, nInputCount), SEEK_SET) ||
+            fwrite(&atf.nInputCount, sizeof(atf.nInputCount), 1, hRFile) != 1 || ferror(hRFile))
+            LOG_F(ERROR, "Failed to finalize Blood demo");
     }
     if (hPFile >= 0)
     {
@@ -260,7 +238,7 @@ bool CDemo::SetupPlayback(const char *pzFile)
         Close();
     if (pzFile)
     {
-        hPFile = kopen4loadfrommod(pzFile, 0);
+        hPFile = g_appProfile.openDemo(pzFile);
         if (hPFile == -1)
             return false;
     }
@@ -289,14 +267,28 @@ bool CDemo::SetupPlayback(const char *pzFile)
     for (int i = 0; i < 8; i++)
         atf.connectPoints[i] = B_LITTLE16(atf.connectPoints[i]);
 #endif
-    if ((atf.signature != 0x1a4d4544 && atf.signature != 0x1a4d4445) || atf.nInputCount <= 0)
-        return invalidDemo();
     m_bLegacy = atf.signature == 0x1a4d4544;
+    if ((!m_bLegacy && atf.signature != 0x1a4d4445) || atf.nInputCount <= 0 ||
+        atf.nNetPlayers < 1 || atf.nNetPlayers > 8 || atf.nInputCount % atf.nNetPlayers ||
+        (unsigned)atf.nMyConnectIndex >= 8 || (unsigned)atf.nConnectHead >= 8)
+        return invalidDemo();
+    int index = atf.nConnectHead;
+    unsigned players = 0;
+    for (int i = 0; i < atf.nNetPlayers; ++i)
+    {
+        if ((unsigned)index >= 8 || (players & (1u << index)))
+            return invalidDemo();
+        players |= 1u << index;
+        index = atf.connectPoints[index];
+    }
+    if (index >= 0 || !(players & (1u << atf.nMyConnectIndex)))
+        return invalidDemo();
     if (m_bLegacy)
     {
         GAMEOPTIONSLEGACY gameOptions;
         if (BloodVersion != atf.nVersion || kread(hPFile, &gameOptions, sizeof(gameOptions)) != sizeof(gameOptions))
             return invalidDemo();
+        m_gameOptions = {};
         ReadGameOptionsLegacy(m_gameOptions, gameOptions);
     }
     else
@@ -304,6 +296,14 @@ bool CDemo::SetupPlayback(const char *pzFile)
         if (BYTEVERSION != atf.nVersion || kread(hPFile, &m_gameOptions, sizeof(m_gameOptions)) != sizeof(m_gameOptions))
             return invalidDemo();
     }
+    if ((unsigned)m_gameOptions.nEpisode >= kMaxEpisodes || (unsigned)m_gameOptions.nLevel >= kMaxLevels ||
+        (unsigned)m_gameOptions.nDifficulty > 4)
+        return invalidDemo();
+    if (int64_t(atf.nInputCount) * (m_bLegacy ? 22 : 17) > kfilelength(hPFile) - ktell(hPFile))
+        return invalidDemo();
+    m_gameOptions.zLevelName[sizeof(m_gameOptions.zLevelName)-1] = 0;
+    m_gameOptions.zLevelSong[sizeof(m_gameOptions.zLevelSong)-1] = 0;
+    m_gameOptions.szUserMap[sizeof(m_gameOptions.szUserMap)-1] = 0;
 #if B_BIG_ENDIAN == 1
     m_gameOptions.nEpisode = B_LITTLE32(m_gameOptions.nEpisode);
     m_gameOptions.nLevel = B_LITTLE32(m_gameOptions.nLevel);
@@ -521,7 +521,7 @@ void CDemo::LoadDemoInfo(void)
         {
             *pDemo = new DEMOCHAIN;
             (*pDemo)->pNext = NULL;
-            Bstrncpy((*pDemo)->zName, pIterator->name, BMAX_PATH);
+            Bstrncpyz((*pDemo)->zName, pIterator->name, BMAX_PATH);
             nDemosFound++;
             pDemo = &(*pDemo)->pNext;
         }
@@ -544,6 +544,8 @@ const int nInputSizeLegacy = 22;
 
 void CDemo::FlushInput(int nCount)
 {
+    if (m_bLegacy)
+        return WriteDosInputs(hRFile, at1aa, nCount);
     char pBuffer[nInputSize*kInputBufferSize];
     BitWriter bitWriter(pBuffer, nInputSize*nCount);
     for (int i = 0; i < nCount; i++)

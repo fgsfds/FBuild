@@ -300,8 +300,9 @@ void LevelWarpAndRecord(int nEpisode, int nLevel)
     gGameStarted = false;
     gCheatMgr.ResetCheats();
     strcpy(buffer, levelGetFilename(nEpisode, nLevel));
-    ChangeExtension(buffer, ".DEM");
-    gDemo.Create(buffer);
+    ChangeExtension(buffer, VanillaMode() ? ".dem" : ".edm");
+    if (!gDemo.Create(buffer))
+        return;
     gGameOptions.nDifficultyQuantity = gGameOptions.nDifficulty;
     gGameOptions.nDifficultyHealth = gGameOptions.nDifficulty;
     gSkill = gGameOptions.nDifficulty;

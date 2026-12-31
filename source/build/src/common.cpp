@@ -532,7 +532,10 @@ AppProfile g_appProfile;
 
 const char **AppProfile::option(const char *name)
 {
+    if (!Bstrcasecmp(name, "demodir")) return &demoDirArg;
     if (!Bstrcasecmp(name, "screenshotdir")) return &shotDirArg;
+    if (!Bstrcasecmp(name, "record")) return &record;
+    if (!Bstrcasecmp(name, "playback")) return &playback;
     if (!Bstrcasecmp(name, "profile"))   return &rootArg;
     if (!Bstrcasecmp(name, "configdir")) return &configDirArg;
     if (!Bstrcasecmp(name, "logdir"))    return &logDirArg;
@@ -559,7 +562,7 @@ static bool profileDirectory(char (&out)[BMAX_PATH], const char *base, const cha
     return true;
 }
 
-bool AppProfile::init(const char *port, char (&config)[BMAX_PATH])
+bool AppProfile::init(const char *port, const char *dosExt, char (&config)[BMAX_PATH])
 {
     char cwd[BMAX_PATH];
     if (!buildvfs_getcwd(cwd, sizeof(cwd)))
@@ -568,10 +571,20 @@ bool AppProfile::init(const char *port, char (&config)[BMAX_PATH])
         return false;
     }
 
-    if (rootArg && portable)
+    if ((rootArg && portable) || (record && playback))
     {
-        LOG_F(ERROR, "Choose either -profile or -portable.");
+        LOG_F(ERROR, "Choose either -profile or -portable, and either -record or -playback.");
         return false;
+    }
+    if (record)
+    {
+        const char *ext = Bstrrchr(record, '.');
+        dosRecording = ext && !Bstrcasecmp(ext, dosExt);
+        if (!dosRecording && (!ext || Bstrcasecmp(ext, ".edm")))
+        {
+            LOG_F(ERROR, "Recording requires a %s or .edm filename", dosExt);
+            return false;
+        }
     }
 #ifdef _WIN32
     portable = !rootArg;
@@ -606,7 +619,8 @@ bool AppProfile::init(const char *port, char (&config)[BMAX_PATH])
         return overrideDir ? profileDirectory(out, cwd, overrideDir)
                            : profilePath(base, root, category) && profileDirectory(out, base, port);
     };
-    if (!portDirectory(screenshot_dir, "screenshots", shotDirArg) ||
+    if (!portDirectory(demos, "demos", demoDirArg) ||
+        !portDirectory(screenshot_dir, "screenshots", shotDirArg) ||
         !portDirectory(cache, "cache") || !profilePath(groupCache, cache, "grpfiles.cache") ||
 #ifdef USE_OPENGL
         !profilePath(TEXCACHEFILE, cache, "texturecache") || Bstrlen(TEXCACHEFILE) + 5 >= BMAX_PATH ||
@@ -670,6 +684,43 @@ bool AppProfile::campaign(const char *game, const char *custom) const
         game = name;
     }
     return profilePath(path, saves, game) && G_SetSaveDir(path);
+}
+
+static bool demoHasPath(const char *name)
+{
+    return Bstrchr(name, '/') || Bstrchr(name, '\\') || buildvfs_is_absolute(name);
+}
+
+FILE *AppProfile::createDemo(const char *name) const
+{
+    char path[BMAX_PATH];
+    if (!name || !*name || Bstrlen(name) >= BMAX_PATH)
+        return nullptr;
+    if (!demoHasPath(name))
+    {
+        if (!profilePath(path, demos, name))
+            return nullptr;
+        name = path;
+    }
+    int fd = Bopen(name, BO_CREAT | BO_WRONLY | BO_BINARY | O_EXCL, BS_IREAD | BS_IWRITE);
+    FILE *fp = fd < 0 ? nullptr : fdopen(fd, "wb");
+    if (!fp)
+    {
+        if (fd >= 0)
+            Bclose(fd);
+        if (errno == EEXIST)
+            return nullptr;
+        LOG_F(ERROR, "Cannot create demo '%s' (existing files are protected)", name);
+    }
+    return fp;
+}
+
+int32_t AppProfile::openDemo(const char *name) const
+{
+    char path[BMAX_PATH];
+    if (!demoHasPath(name) && profilePath(path, demos, name) && buildvfs_exists(path))
+        return kopen4loadlocal(path);
+    return buildvfs_exists(name) ? kopen4loadlocal(name) : kopen4load(name, 0);
 }
 
 void AppProfile::runAutoexec() const

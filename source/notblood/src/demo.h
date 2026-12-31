@@ -91,6 +91,11 @@ public:
     void FlushInput(int nCount);
     void ReadInput(int nCount);
     bool bRecording;
+    bool m_bLegacy = true;
+    struct DemoProfile
+    {
+        uint8_t aim, weaponSwitch, fastSwitch, bobbing;
+    } profiles[8] = {};
     bool bPlaying;
     bool noAim = false;
     char at2;

@@ -122,6 +122,7 @@ void DoPassword(int nPassword);
 int CopyCharToBitmap(char nChar, int nTile, int xPos, int yPos);
 void UpdateScreenSize();
 void HandleAsync();
+extern bool gNoDemo;
 bool VanillaMode();
 
 extern int32_t g_commandSetup;

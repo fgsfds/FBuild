@@ -619,7 +619,12 @@ void StartLevel(GAMEOPTIONS *pOpt)
         }
 
         // A native demo carries the recorded weapon rules in its options.
-        if (!gDemo.at1)
+        if (VanillaMode())
+        {
+            pOpt->weaponsV10x = false;
+            pOpt->nDifficultyQuantity = pOpt->nDifficultyHealth = pOpt->nDifficulty;
+        }
+        else if (!gDemo.at1)
             pOpt->weaponsV10x = gWeaponsV10x;
     }
     else if (pOpt->nGameType != kGameTypeSinglePlayer && !(pOpt->uGameFlags&kGameFlagContinuing))
@@ -742,8 +747,8 @@ void StartLevel(GAMEOPTIONS *pOpt)
             if (numplayers == 1)
             {
                 gProfile[i].skill = gSkill;
-                gProfile[i].nAutoAim = gAutoAim;
-                gProfile[i].nWeaponSwitch = gWeaponSwitch;
+                gProfile[i].nAutoAim = VanillaMode() ? 1 : gAutoAim;
+                gProfile[i].nWeaponSwitch = VanillaMode() ? 1 : gWeaponSwitch;
             }
             playerInit(i,0);
         }
@@ -1043,6 +1048,15 @@ void ProcessFrame(void)
     char buffer[128];
     for (int i = connecthead; i >= 0; i = connectpoint2[i])
     {
+        if (gDemo.at0 && gDemo.m_bLegacy)
+        {
+            auto &input = gFifoInput[gNetFifoTail&255][i];
+            input.keyFlags.lastWeapon = 0;
+            input.strafe = (input.strafe >> 8) * 256;
+            input.forward = (input.forward >> 8) * 256;
+            input.q16turn = ClipRange(input.q16turn / 16384, -32768, 32767) * 16384;
+            input.q16mlook = fix16_from_int(ClipRange(fix16_to_int(input.q16mlook), -32, 31));
+        }
         gPlayer[i].input.buttonFlags = gFifoInput[gNetFifoTail&255][i].buttonFlags;
         gPlayer[i].input.keyFlags.word |= gFifoInput[gNetFifoTail&255][i].keyFlags.word;
         gPlayer[i].input.useFlags.byte |= gFifoInput[gNetFifoTail&255][i].useFlags.byte;
@@ -1214,6 +1228,7 @@ SWITCH switches[] = {
     { "profile", 67, 1 },
     { "configdir", 68, 1 },
     { "logdir", 69, 1 },
+    { "demodir", 70, 1 },
     { "screenshotdir", 71, 1 },
     { "setup", 37, 0 },
     { "nosetup", 38, 0 },
@@ -1252,9 +1267,7 @@ void PrintHelp(void)
         "-noautoload\tDisable loading from autoload directory\n"
         "-nodemo\t\tNo Demos\n"
         "-nodudes\tNo monsters\n"
-        "-playback\tPlay back a demo\n"
         "-pname\t\tOverride player name setting from config file\n"
-        "-record\t\tRecord demo\n"
         "-rff\t\tSpecify an RFF file for Blood game resources\n"
         "-s\t\tStart game on difficulty level; Range:0..4; Default:2;\n\n"
         "-server [players]\tStart a multiplayer server\n"
@@ -1394,18 +1407,6 @@ void ParseOptions(void)
         case 5:
             gGameOptions.nMonsterSettings = 0;
             break;
-        case 6:
-            if (OptArgc < 1)
-                gDemo.SetupPlayback(NULL);
-            else
-                gDemo.SetupPlayback(OptArgv[0]);
-            break;
-        case 7:
-            if (OptArgc < 1)
-                gDemo.Create(NULL);
-            else
-                gDemo.Create(OptArgv[0]);
-            break;
         case 8:
             gRobust = 1;
             break;
@@ -1443,15 +1444,21 @@ void ParseOptions(void)
         case 67:
         case 68:
         case 69:
+        case 70:
         case 71:
+        case 6:
+        case 7:
             if (OptArgc != 1 || !*OptArgv[0])
                 ThrowError("Expected a path after %s", OptFull);
             if (Bstrlen(OptArgv[0]) >= BMAX_PATH || *OptArgv[0] == '-')
                 ThrowError("Invalid path after %s", OptFull);
+            if (option == 6) g_appProfile.playback = OptArgv[0];
+            if (option == 7) g_appProfile.record = OptArgv[0];
             if (option == 9) g_appProfile.configArg = OptArgv[0];
             if (option == 67) g_appProfile.rootArg = OptArgv[0];
             if (option == 68) g_appProfile.configDirArg = OptArgv[0];
             if (option == 69) g_appProfile.logDirArg = OptArgv[0];
+            if (option == 70) g_appProfile.demoDirArg = OptArgv[0];
             if (option == 71) g_appProfile.shotDirArg = OptArgv[0];
             break;
         case 10:
@@ -1633,7 +1640,7 @@ int app_main(int argc, char const * const * argv)
 
     memcpy(&gGameOptions, &gSingleGameOptions, sizeof(GAMEOPTIONS));
     ParseOptions();
-    if (!g_appProfile.init(APPBASENAME, SetupFilename))
+    if (!g_appProfile.init(APPBASENAME, ".dem", SetupFilename))
         return 5;
     LOG_F(INFO, APPNAME " %s", s_buildRev);
     PrintBuildInfo();
@@ -1764,7 +1771,8 @@ int app_main(int argc, char const * const * argv)
     WeaponInit();
     LoadSaveSetup();
     LoadSavedInfo();
-    gDemo.LoadDemoInfo();
+    if (!g_appProfile.playback && !g_appProfile.record && !bNoDemo)
+        gDemo.LoadDemoInfo();
     LOG_F(INFO, "There are %d demo(s) in the loop", gDemo.nDemosFound);
     LOG_F(INFO, "Loading control setup");
     ctrlInit();
@@ -1818,8 +1826,15 @@ RESTART:
         goto RESTART;
     }
     UpdateNetworkMenus();
-    if (!gDemo.at0 && gDemo.nDemosFound > 0 && gGameOptions.nGameType == kGameTypeSinglePlayer && !bNoDemo)
-        gDemo.SetupPlayback(NULL);
+    if (g_appProfile.record && !gDemo.Create(g_appProfile.record))
+        ThrowError("Cannot record demo: %s", g_appProfile.record);
+    if (g_appProfile.playback)
+    {
+        if (!gDemo.SetupPlayback(g_appProfile.playback))
+            ThrowError("Cannot play demo: %s", g_appProfile.playback);
+    }
+    else if (!g_appProfile.record && gDemo.nDemosFound > 0 && !bNoDemo && gGameOptions.nGameType == kGameTypeSinglePlayer)
+        gDemo.SetupPlayback(nullptr);
     viewSetCrosshairColor(CrosshairColors.r, CrosshairColors.g, CrosshairColors.b);
     gQuitGame = 0;
     gRestartGame = 0;
@@ -1829,7 +1844,7 @@ RESTART:
         KB_FlushKeyboardQueue();
         keyFlushScans();
     }
-    else if (gDemo.at1 && !bAddUserMap && !bNoDemo)
+    else if (gDemo.at1 && !bAddUserMap && (!bNoDemo || g_appProfile.playback))
         gDemo.Playback();
     if (gDemo.nDemosFound > 0)
         gGameMenuMgr.Deactivate();
@@ -2714,10 +2729,8 @@ void LoadExtraArts(void)
 bool VanillaMode(void)
 {
     DemoRules rules = DemoRules::NoDemo;
-    if (gDemo.at1)
+    if (gDemo.at1 || gDemo.at0)
         rules = gDemo.m_bLegacy ? DemoRules::Dos : DemoRules::Enhanced;
-    else if (gDemo.at0)
-        rules = DemoRules::Enhanced;
 
     return UseVanillaRules(rules, gVanilla, gGameOptions.nGameType == kGameTypeSinglePlayer && numplayers == 1);
 }

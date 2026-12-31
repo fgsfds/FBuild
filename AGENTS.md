@@ -25,7 +25,7 @@ These notes cover changes since the upstream base `af094bfa6`. Use `git log --on
 
 ### Discovery, command lines and profiles
 
-- The four published ports resolve config, logs, saves, screenshots and caches through [AppProfile](source/build/include/app_profile.h). Keep the launch directory independent of the [profile](README.md#profiles-and-saves). Keep generated settings and user scripts separate. Load shared autoexec first and port-specific autoexec last. Do not restore implicit imports of legacy settings.
+- The four published ports resolve config, logs, saves, demos, screenshots and caches through [AppProfile](source/build/include/app_profile.h). Keep the launch directory independent of the [profile](README.md#profiles-and-saves). Keep generated settings and user scripts separate. Load shared autoexec first and port-specific autoexec last. Do not restore implicit imports of legacy settings.
 
 - An empty Windows `InstallLocation` can coexist with a valid Steam installation. Search Steam libraries and app manifests, including secondary libraries. Check original Redneck Rampage's nested `Redneck` directory independently of Rides Again. Cover Blood Fresh Supply and Refreshed Supply, DOS PowerSlave and the different Duke releases.
 - Linux discovery covers native, Flatpak and Snap Steam installations and GOG desktop entries. Preserve mixed-case DOS asset lookup, Windows-style map paths and custom profile locations.
