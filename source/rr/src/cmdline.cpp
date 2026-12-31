@@ -51,7 +51,6 @@ void G_ShowParameterHelp(void)
 #endif
         "-connect [host]\tConnect to a multiplayer game\n"
         "-c#\t\tMultiplayer mode #, 1 = DM, 2 = Co-op, 3 = DM(no spawn)\n"
-        "-d [file.edm or #]\tPlay a demo\n"
         "-g [file.grp]\tLoad additional game data\n"
         "-h [file.def]\tLoad an alternate definitions file\n"
         "-j [dir]\t\tAdd a directory to " APPNAME "'s search list\n"
@@ -61,7 +60,6 @@ void G_ShowParameterHelp(void)
         "-mx [file.con]\tInclude an additional CON script module\n"
         "-m\t\tDisable enemies\n"
         "-rts [file.rts]\tLoad a custom Remote Ridicule sound bank\n"
-        "-r\t\tRecord demo\n"
         "-s#\t\tStart game on skill level #\n"
         "-server\t\tStart a multiplayer server\n"
 #ifdef STARTUP_SETUP_WINDOW
@@ -118,13 +116,13 @@ void G_ShowDebugHelp(void)
 
 static void G_AddDemo(const char* param)
 {
-    Bstrncpy(tempbuf, param, sizeof(tempbuf));
-    char * colon = (char *) Bstrchr(tempbuf, ':');
+    Bstrncpyz(tempbuf, param, sizeof(tempbuf));
+    char * colon = (char *) Bstrrchr(tempbuf, ':');
     int32_t framespertic=-1, numrepeats=1;
 
-    if (colon && colon != tempbuf)
+    if (colon && colon > tempbuf+1 && Bisdigit(colon[1]))
     {
-        // -d<filename>:<num>[,<num>]
+        // -playback <filename>:<num>[,<num>]
         // profiling options
         *(colon++) = 0;
         Bsscanf(colon, "%d,%d", &framespertic, &numrepeats);
@@ -271,6 +269,10 @@ void G_CheckCommandLine(int32_t argc, char const * const * argv)
                         Bexit(2);
                     }
                     *target = argv[i++];
+                    if (target == &g_appProfile.playback)
+                        G_AddDemo(*target);
+                    if (target == &g_appProfile.record)
+                        ud.m_recstat = 1;
                     continue;
                 }
                 if (!Bstrcasecmp(c+1, "gamegrp"))
@@ -485,16 +487,6 @@ void G_CheckCommandLine(int32_t argc, char const * const * argv)
                     i++;
                     continue;
                 }
-                if (!Bstrcasecmp(c+1, "d"))
-                {
-                    if (argc > i+1)
-                    {
-                        G_AddDemo(argv[i+1]);
-                        i++;
-                    }
-                    i++;
-                    continue;
-                }
 #ifdef HAVE_CLIPSHAPE_FEATURE
                 if (!Bstrcasecmp(c+1, "clipmap"))
                 {
@@ -603,13 +595,6 @@ void G_CheckCommandLine(int32_t argc, char const * const * argv)
                     }
                     ud.m_coop--;
                     break;
-                case 'd':
-                {
-                    c++;
-                    if (*c)
-                        G_AddDemo(c);
-                    break;
-                }
                 case 'g':
                     c++;
                     if (*c)
@@ -689,10 +674,6 @@ void G_CheckCommandLine(int32_t argc, char const * const * argv)
                     ud.m_respawn_monsters = ud.respawn_monsters = 1;
                     ud.m_respawn_items = ud.respawn_items = 1;
                     ud.m_respawn_inventory = ud.respawn_inventory = 1;
-                    break;
-                case 'r':
-                    ud.m_recstat = 1;
-                    initprintf("Demo record mode on.\n");
                     break;
                 case 's':
                     c++;

@@ -123,6 +123,7 @@ int CopyCharToBitmap(char nChar, int nTile, int xPos, int yPos);
 void UpdateScreenSize();
 void HandleAsync();
 bool IntroSkipRequested();
+extern bool gNoDemo;
 bool VanillaMode();
 
 extern int32_t g_commandSetup;

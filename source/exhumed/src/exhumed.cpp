@@ -717,6 +717,7 @@ int32_t nGamma = 0;
 int32_t screensize = 0;
 int32_t bFullScreen = 0;
 short bSnakeCam = kFalse;
+bool gNoDemo = false;
 short bRecord = kFalse;
 short bPlayback = kFalse;
 short bPause = kFalse;
@@ -1458,6 +1459,52 @@ void FinishLevel()
 EDUKE32_STATIC_ASSERT(sizeof(demo_header) == 75);
 EDUKE32_STATIC_ASSERT(sizeof(demo_input) == 36);
 
+static bool enhancedDemo;
+static const char psMagic[] = "PSEDM\x01";
+
+static bool OpenDemo()
+{
+    if (g_appProfile.record)
+    {
+        vcrfpwrite = g_appProfile.createDemo(g_appProfile.record);
+        if (!vcrfpwrite)
+            return false;
+        enhancedDemo = !g_appProfile.dosRecording;
+        if (enhancedDemo && fwrite(psMagic, sizeof(psMagic), 1, vcrfpwrite) != 1)
+        {
+            fclose(vcrfpwrite);
+            return false;
+        }
+        bRecord = kTrue;
+        gNoDemo = true;
+    }
+    if (g_appProfile.playback)
+    {
+        hVCRRead = g_appProfile.openDemo(g_appProfile.playback);
+        char magic[sizeof(psMagic)];
+        if (hVCRRead < 0)
+            return false;
+        if (kread(hVCRRead, magic, sizeof(magic)) != sizeof(magic))
+        {
+            kclose(hVCRRead);
+            return false;
+        }
+        enhancedDemo = !Bmemcmp(magic, psMagic, sizeof(magic));
+        int const offset = enhancedDemo ? sizeof(magic) : 0;
+        int const bytes = kfilelength(hVCRRead) - offset - int(sizeof(demo_header));
+        uint8_t map;
+        klseek(hVCRRead, offset, SEEK_SET);
+        if (bytes <= 0 || bytes % sizeof(demo_input) || kread(hVCRRead, &map, 1) != 1 || map > kMap20)
+        {
+            kclose(hVCRRead);
+            return false;
+        }
+        klseek(hVCRRead, offset, SEEK_SET);
+        bPlayback = kTrue;
+    }
+    return true;
+}
+
 static bool IsDemoActive()
 {
     return bRecord || bPlayback;
@@ -1465,8 +1512,7 @@ static bool IsDemoActive()
 
 bool VanillaMode()
 {
-    // Both the retail attract demo and user recordings use DOS VCR packets.
-    DemoRules const rules = IsDemoActive() ? DemoRules::Dos : DemoRules::NoDemo;
+    DemoRules const rules = IsDemoActive() ? (enhancedDemo ? DemoRules::Enhanced : DemoRules::Dos) : DemoRules::NoDemo;
     return UseVanillaRules(rules, gVanilla, !nNetPlayerCount);
 }
 
@@ -1511,6 +1557,12 @@ void WritePlaybackInputs()
     output.h = B_LITTLE32(sPlayerInput[nLocalPlayer].h);
     output.i = sPlayerInput[nLocalPlayer].i;
 
+    // EDM uses eight reserved bytes for the full fixed-point look axes.
+    if (enhancedDemo)
+    {
+        int32_t axes[] = { sPlayerInput[nLocalPlayer].nAngle, sPlayerInput[nLocalPlayer].horizon };
+        Bmemcpy(output.pad, axes, sizeof(axes));
+    }
     if (fwrite(&output, sizeof(output), 1, vcrfpwrite) != 1)
     {
         fclose(vcrfpwrite);
@@ -1536,6 +1588,13 @@ uint8_t ReadPlaybackInputs()
         sPlayerInput[nLocalPlayer].h = B_LITTLE32(input.h);
         sPlayerInput[nLocalPlayer].i = input.i;
 
+        if (enhancedDemo)
+        {
+            int32_t axes[2];
+            Bmemcpy(axes, input.pad, sizeof(axes));
+            sPlayerInput[nLocalPlayer].nAngle = axes[0];
+            sPlayerInput[nLocalPlayer].horizon = axes[1];
+        }
         besttarget = sPlayerInput[nLocalPlayer].nTarget;
         Ra[nLocalPlayer].nTarget = besttarget;
         return kTrue;
@@ -1916,36 +1975,10 @@ int app_main(int argc, char const* const* argv)
             else if (Bstrcasecmp(pChar, "nosound") == 0) {
                 bNoSound = kTrue;
             }
+            else if (!Bstrcasecmp(pChar, "nodemo"))
+                gNoDemo = true;
             else if (!Bstrcasecmp(pChar, "portable"))
                 g_appProfile.portable = true;
-            else if (Bstrcasecmp(pChar, "record") == 0)
-            {
-                if (!bPlayback)
-                {
-                    G_ModDirSnprintfLite(buffer, sizeof(buffer), "DATA.VCR");
-                    vcrfpwrite = fopen(buffer, "wb+");
-                    if (vcrfpwrite != NULL) {
-                        bRecord = kTrue;
-                    }
-                    else {
-                        LOG_F(ERROR, "Can't open demo file DATA.VCR for recording");
-                    }
-                }
-            }
-            else if (Bstrcasecmp(pChar, "playback") == 0)
-            {
-                if (!bRecord)
-                {
-                    hVCRRead = kopen4loadfrommod("DATA.VCR", 0);
-                    if (hVCRRead >= 0) {
-                        bPlayback = kTrue;
-                        doTitle = kFalse;
-                    }
-                    else {
-                        LOG_F(ERROR, "Can't open demo file DATA.VCR for playback");
-                    }
-                }
-            }
             else if (Bstrcasecmp(pChar, "map") == 0)
             {
                 pChar += 4;
@@ -2152,7 +2185,7 @@ int app_main(int argc, char const* const* argv)
 
     // This needs to happen afterwards, as G_CheckCommandLine() is where we set
     // up the command-line-provided search paths (duh).
-    if (!g_appProfile.init(APPBASENAME, setupfilename))
+    if (!g_appProfile.init(APPBASENAME, ".vcr", setupfilename))
         return 5;
     LOG_F(INFO, "Exhumed %s", s_buildRev);
     PrintBuildInfo();
@@ -2202,8 +2235,14 @@ int app_main(int argc, char const* const* argv)
 
     initgroupfile(defaultpk3filename);
     G_LoadGroups(!g_noAutoLoad && !gSetup.noautoload);
-    if (!g_appProfile.campaign("powerslave"))
+    if (!g_appProfile.campaign("powerslave") || !OpenDemo())
+    {
+        LOG_F(ERROR, "Cannot start PowerSlave with profile '%s' and demo '%s'", g_appProfile.root,
+              g_appProfile.playback ? g_appProfile.playback : g_appProfile.record ? g_appProfile.record : "");
         return 5;
+    }
+    if (bPlayback)
+        doTitle = kFalse;
 
     PatchDemoStrings();
 
@@ -2403,6 +2442,7 @@ MENU:
         forcelevel = 0;
         goto STARTGAME2;
     case 9:
+        enhancedDemo = false;
         hVCRRead = kopen4loadfrommod("DEMO.VCR", 0);
         if (hVCRRead < 0) {
             goto MENU;
@@ -3353,11 +3393,9 @@ void PrintHelp()
         "-map [file.map]\tLoad an external map file\n"
         "-mh [file.def]\tInclude an additional definitions module\n"
         "-noautoload\tDisable loading from autoload directory\n"
-        //"-nodemo\t\tNo Demos\n"
+        "-nodemo\t\tNo Demos\n"
         "-nocreatures\tNo enemy creatures\n"
         "-nosound\tNo sound\n"
-        "-record\t\tRecord demo to file data.vcr\n"
-        "-playback\tPlay back a demo from file data.vcr\n"
         "-quick\t\tSkip intro splash screens and movie\n"
         "-#\t\tImmediately jump to level number specified\n"
 

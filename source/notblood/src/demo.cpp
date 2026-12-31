@@ -22,6 +22,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 //-------------------------------------------------------------------------
 #include <stdio.h>
 #include <string.h>
+#include "app_profile.h"
 #include "common.h"
 #include "common_game.h"
 #include "keyboard.h"
@@ -53,11 +54,11 @@ void ReadGameOptionsLegacy(GAMEOPTIONS &gameOptions, GAMEOPTIONSLEGACY &gameOpti
     gameOptions.nDifficulty = gameOptionsLegacy.nDifficulty;
     gameOptions.nEpisode = gameOptionsLegacy.nEpisode;
     gameOptions.nLevel = gameOptionsLegacy.nLevel;
-    strcpy(gameOptions.zLevelName, gameOptionsLegacy.zLevelName);
-    strcpy(gameOptions.zLevelSong, gameOptionsLegacy.zLevelSong);
+    Bmemcpy(gameOptions.zLevelName, gameOptionsLegacy.zLevelName, sizeof(gameOptionsLegacy.zLevelName));
+    gameOptions.zLevelName[sizeof(gameOptionsLegacy.zLevelName)-1] = 0;
+    Bmemcpy(gameOptions.zLevelSong, gameOptionsLegacy.zLevelSong, sizeof(gameOptionsLegacy.zLevelSong));
+    gameOptions.zLevelSong[sizeof(gameOptionsLegacy.zLevelSong)-1] = 0;
     gameOptions.nTrackNumber = gameOptionsLegacy.nTrackNumber;
-    //strcpy(gameOptions.szSaveGameName, gameOptionsLegacy.szSaveGameName);
-    //strcpy(gameOptions.szUserGameName, gameOptionsLegacy.szUserGameName);
     gameOptions.nSaveGameSlot = gameOptionsLegacy.nSaveGameSlot;
     gameOptions.picEntry = gameOptionsLegacy.picEntry;
     gameOptions.uMapCRC = gameOptionsLegacy.uMapCRC;
@@ -90,34 +91,7 @@ void ReadGameOptionsLegacy(GAMEOPTIONS &gameOptions, GAMEOPTIONSLEGACY &gameOpti
     gameOptions.uSpriteBannedFlags = BANNED_NONE;
 }
 
-void WriteGameOptionsLegacy(GAMEOPTIONSLEGACY &gameOptionsLegacy, GAMEOPTIONS &gameOptions)
-{
-    gameOptionsLegacy.nGameType = gameOptions.nGameType;
-    gameOptionsLegacy.nDifficulty = gameOptions.nDifficulty;
-    gameOptionsLegacy.nEpisode = gameOptions.nEpisode;
-    gameOptionsLegacy.nLevel = gameOptions.nLevel;
-    memset(gameOptionsLegacy.zLevelName, '\0', sizeof(gameOptionsLegacy.zLevelName));
-    memset(gameOptionsLegacy.zLevelSong, '\0', sizeof(gameOptionsLegacy.zLevelSong));
-    strncpy(gameOptionsLegacy.zLevelName, gameOptions.zLevelName, sizeof(gameOptionsLegacy.zLevelName));
-    strncpy(gameOptionsLegacy.zLevelSong, gameOptions.zLevelSong, sizeof(gameOptionsLegacy.zLevelSong));
-    gameOptionsLegacy.nTrackNumber = gameOptions.nTrackNumber;
-    memset(gameOptionsLegacy.szSaveGameName, '\0', sizeof(gameOptionsLegacy.szSaveGameName));
-    memset(gameOptionsLegacy.szUserGameName, '\0', sizeof(gameOptionsLegacy.szUserGameName));
-    gameOptionsLegacy.nSaveGameSlot = gameOptionsLegacy.nSaveGameSlot;
-    gameOptionsLegacy.picEntry = gameOptionsLegacy.picEntry;
-    gameOptionsLegacy.uMapCRC = gameOptionsLegacy.uMapCRC;
-    gameOptionsLegacy.nMonsterSettings = gameOptions.nMonsterSettings;
-    gameOptionsLegacy.uGameFlags = gameOptions.uGameFlags;
-    gameOptionsLegacy.uNetGameFlags = gameOptions.uNetGameFlags;
-    gameOptionsLegacy.nWeaponSettings = gameOptions.nWeaponSettings;
-    gameOptionsLegacy.nItemSettings = gameOptions.nItemSettings;
-    gameOptionsLegacy.nRespawnSettings = gameOptions.nRespawnSettings;
-    gameOptionsLegacy.nTeamSettings = gameOptions.nTeamSettings;
-    gameOptionsLegacy.nMonsterRespawnTime = gameOptions.nMonsterRespawnTime;
-    gameOptionsLegacy.nWeaponRespawnTime = gameOptions.nWeaponRespawnTime;
-    gameOptionsLegacy.nItemRespawnTime = gameOptions.nItemRespawnTime;
-    gameOptionsLegacy.nSpecialRespawnTime = gameOptions.nSpecialRespawnTime;
-}
+#include "../common/demo_dos.h"
 
 CDemo gDemo;
 
@@ -167,33 +141,30 @@ CDemo::~CDemo()
 
 bool CDemo::Create(const char *pzFile)
 {
-    char buffer[BMAX_PATH];
-    char vc = 0;
     if (bRecording || bPlaying)
-        ThrowError("CDemo::Create called during demo record/playback process.");
-    if (!pzFile)
-    {
-        for (int i = 0; i < 8 && !vc; i++)
-        {
-            if (G_ModDirSnprintf(buffer, BMAX_PATH, "%s0%02d.dem", BloodIniPre, i))
-                return false;
-            if (access(buffer, F_OK) != -1)
-                vc = 1;
-        }
-        if (vc == 1)
-        {
-            hRFile = fopen(buffer, "wb");
-            if (hRFile == NULL)
-                return false;
-        }
-    }
+        return false;
+    const char *ext = pzFile ? Bstrrchr(pzFile, '.') : nullptr;
+    m_bLegacy = pzFile ? (ext && !Bstrcasecmp(ext, ".dem")) : VanillaMode();
+    if (pzFile)
+        hRFile = g_appProfile.createDemo(pzFile);
     else
     {
-        G_ModDirSnprintfLite(buffer, BMAX_PATH, pzFile);
-        hRFile = fopen(buffer, "wb");
-        if (hRFile == NULL)
-            return false;
+        const char *prefix = BloodIniPre;
+        for (const char *p = prefix; *p; ++p)
+            if (*p == '/' || *p == '\\')
+                prefix = p + 1;
+        for (int i = 0; i < 1000 && !hRFile; ++i)
+        {
+            char name[BMAX_PATH];
+            if ((unsigned)Bsnprintf(name, sizeof(name), "%s%03d.%s", prefix, i, m_bLegacy ? "dem" : "edm") >= sizeof(name))
+                return false;
+            hRFile = g_appProfile.createDemo(name);
+            if (!hRFile && errno != EEXIST)
+                break;
+        }
     }
+    if (!hRFile)
+        return false;
     bRecording = 1;
     nInputTicks = 0;
     return true;
@@ -206,44 +177,32 @@ void CDemo::Write(GINPUT *pPlayerInputs)
         return;
     if (nInputTicks == 0)
     {
-        atf.signature = 0x1a4d4544; // '\x1aMED';
-        atf.nVersion = BloodVersion;
+        atf.signature = m_bLegacy ? 0x1a4d4544 : 0x1a44454e;
+        atf.nVersion = m_bLegacy ? BloodVersion : BYTEVERSION;
         atf.nBuild = nBuild;
         atf.nInputCount = 0;
         atf.nNetPlayers = gNetPlayers;
         atf.nMyConnectIndex = myconnectindex;
         atf.nConnectHead = connecthead;
         memcpy(atf.connectPoints, connectpoint2, sizeof(atf.connectPoints));
-        GAMEOPTIONSLEGACY gameOptions;
-        memset(&gameOptions, 0, sizeof(gameOptions));
-        WriteGameOptionsLegacy(gameOptions, gGameOptions);
-#if B_BIG_ENDIAN == 1
-        atf.signature = B_LITTLE32(atf.signature);
-        atf.nVersion = B_LITTLE16(atf.nVersion);
-        atf.nBuild = B_LITTLE32(atf.nBuild);
-        atf.nInputCount = B_LITTLE32(atf.nInputCount);
-        atf.nNetPlayers = B_LITTLE32(atf.nNetPlayers);
-        atf.nMyConnectIndex = B_LITTLE16(atf.nMyConnectIndex);
-        atf.nConnectHead = B_LITTLE16(atf.nConnectHead);
-        for (int i = 0; i < 8; i++)
-            atf.connectPoints[i] = B_LITTLE16(atf.connectPoints[i]);
-#endif
-        fwrite(&atf, sizeof(DEMOHEADER), 1, hRFile);
-#if B_BIG_ENDIAN == 1
-        gameOptions.nEpisode = B_LITTLE32(gameOptions.nEpisode);
-        gameOptions.nLevel = B_LITTLE32(gameOptions.nLevel);
-        gameOptions.nTrackNumber = B_LITTLE32(gameOptions.nTrackNumber);
-        gameOptions.nSaveGameSlot = B_LITTLE16(gameOptions.nSaveGameSlot);
-        gameOptions.picEntry = B_LITTLE32(gameOptions.picEntry);
-        gameOptions.uMapCRC = B_LITTLE32(gameOptions.uMapCRC);
-        gameOptions.uGameFlags = B_LITTLE32(gameOptions.uGameFlags);
-        gameOptions.uNetGameFlags = B_LITTLE32(gameOptions.uNetGameFlags);
-        gameOptions.nMonsterRespawnTime = B_LITTLE32(gameOptions.nMonsterRespawnTime);
-        gameOptions.nWeaponRespawnTime = B_LITTLE32(gameOptions.nWeaponRespawnTime);
-        gameOptions.nItemRespawnTime = B_LITTLE32(gameOptions.nItemRespawnTime);
-        gameOptions.nSpecialRespawnTime = B_LITTLE32(gameOptions.nSpecialRespawnTime);
-#endif
-        fwrite(&gameOptions, sizeof(GAMEOPTIONSLEGACY), 1, hRFile);
+        fwrite(&atf, sizeof(atf), 1, hRFile);
+        if (m_bLegacy)
+        {
+            GAMEOPTIONSLEGACY options = {};
+            WriteGameOptionsLegacy(options, gGameOptions);
+            fwrite(&options, sizeof(options), 1, hRFile);
+        }
+        else
+        {
+            fwrite(&gGameOptions, sizeof(gGameOptions), 1, hRFile);
+            for (int i = 0; i < 8; ++i)
+            {
+                auto const &profile = gProfile[i];
+                profiles[i] = { uint8_t(profile.nAutoAim), uint8_t(profile.nWeaponSwitch),
+                                uint8_t(profile.bWeaponFastSwitch), uint8_t(profile.nWeaponHBobbing) };
+            }
+            fwrite(profiles, sizeof(profiles), 1, hRFile);
+        }
     }
     for (int p = connecthead; p >= 0; p = connectpoint2[p])
     {
@@ -264,8 +223,10 @@ void CDemo::Close(void)
 #if B_BIG_ENDIAN == 1
         atf.nInputCount = B_LITTLE32(atf.nInputCount);
 #endif
-        fseek(hRFile, 0, SEEK_SET);
-        fwrite(&atf, sizeof(DEMOHEADER), 1, hRFile);
+        // The two formats have different options blocks. Patch only the count.
+        if (fseek(hRFile, offsetof(DEMOHEADER, nInputCount), SEEK_SET) ||
+            fwrite(&atf.nInputCount, sizeof(atf.nInputCount), 1, hRFile) != 1 || ferror(hRFile))
+            LOG_F(ERROR, "Failed to finalize Blood demo");
     }
     if (hPFile >= 0)
     {
@@ -287,7 +248,7 @@ bool CDemo::SetupPlayback(const char *pzFile)
     bPlaying = 0;
     if (pzFile)
     {
-        hPFile = buildvfs_is_absolute(pzFile) ? kopen4loadlocal(pzFile) : kopen4loadfrommod(pzFile, 0);
+        hPFile = g_appProfile.openDemo(pzFile);
         if (hPFile == -1)
             return false;
     }
@@ -317,15 +278,46 @@ bool CDemo::SetupPlayback(const char *pzFile)
     for (int i = 0; i < 8; i++)
         atf.connectPoints[i] = B_LITTLE16(atf.connectPoints[i]);
 #endif
-    if (atf.signature != 0x1a4d4544 || BloodVersion != atf.nVersion ||
-        atf.nInputCount <= 0 || atf.nNetPlayers <= 0 || atf.nNetPlayers > 8 ||
+    m_bLegacy = atf.signature == 0x1a4d4544;
+    if ((!m_bLegacy && atf.signature != 0x1a44454e) || atf.nInputCount <= 0 ||
+        atf.nNetPlayers < 1 || atf.nNetPlayers > 8 || atf.nInputCount % atf.nNetPlayers ||
         (unsigned)atf.nMyConnectIndex >= 8 || (unsigned)atf.nConnectHead >= 8)
         return invalidDemo();
-    m_gameOptions = gGameOptions;
-    GAMEOPTIONSLEGACY gameOptions;
-    if (kread(hPFile, &gameOptions, sizeof(gameOptions)) != sizeof(gameOptions))
+    int index = atf.nConnectHead;
+    unsigned players = 0;
+    for (int i = 0; i < atf.nNetPlayers; ++i)
+    {
+        if ((unsigned)index >= 8 || (players & (1u << index)))
+            return invalidDemo();
+        players |= 1u << index;
+        index = atf.connectPoints[index];
+    }
+    if (index >= 0 || !(players & (1u << atf.nMyConnectIndex)))
         return invalidDemo();
-    ReadGameOptionsLegacy(m_gameOptions, gameOptions);
+    if (m_bLegacy)
+    {
+        GAMEOPTIONSLEGACY gameOptions;
+        if (BloodVersion != atf.nVersion || kread(hPFile, &gameOptions, sizeof(gameOptions)) != sizeof(gameOptions))
+            return invalidDemo();
+        m_gameOptions = {};
+        ReadGameOptionsLegacy(m_gameOptions, gameOptions);
+    }
+    else
+    {
+        if (BYTEVERSION != atf.nVersion || kread(hPFile, &m_gameOptions, sizeof(m_gameOptions)) != sizeof(m_gameOptions))
+            return invalidDemo();
+        if (kread(hPFile, profiles, sizeof(profiles)) != sizeof(profiles))
+            return invalidDemo();
+    }
+    if ((unsigned)m_gameOptions.nEpisode >= kMaxEpisodes || (unsigned)m_gameOptions.nLevel >= kMaxLevels ||
+        (unsigned)m_gameOptions.nDifficulty > 4)
+        return invalidDemo();
+    if (int64_t(atf.nInputCount) * (m_bLegacy ? 22 : 20) > kfilelength(hPFile) - ktell(hPFile))
+        return invalidDemo();
+    m_gameOptions.szRandomizerSeed[sizeof(m_gameOptions.szRandomizerSeed)-1] = 0;
+    m_gameOptions.zLevelName[sizeof(m_gameOptions.zLevelName)-1] = 0;
+    m_gameOptions.zLevelSong[sizeof(m_gameOptions.zLevelSong)-1] = 0;
+    m_gameOptions.szUserMap[sizeof(m_gameOptions.szUserMap)-1] = 0;
 #if B_BIG_ENDIAN == 1
     m_gameOptions.nEpisode = B_LITTLE32(m_gameOptions.nEpisode);
     m_gameOptions.nLevel = B_LITTLE32(m_gameOptions.nLevel);
@@ -447,10 +439,10 @@ _DEMOPLAYBACK:
                 StartLevel(&gGameOptions);
                 for (int i = 0; i < kMaxPlayers; i++) // force player settings for demos
                 {
-                    gProfile[i].nAutoAim = noAim ? 0 : 1;
-                    gProfile[i].nWeaponSwitch = 1;
-                    gProfile[i].bWeaponFastSwitch = 0;
-                    gProfile[i].nWeaponHBobbing = 1;
+                    gProfile[i].nAutoAim = m_bLegacy ? !noAim : profiles[i].aim;
+                    gProfile[i].nWeaponSwitch = m_bLegacy ? 1 : profiles[i].weaponSwitch;
+                    gProfile[i].bWeaponFastSwitch = m_bLegacy ? 0 : profiles[i].fastSwitch;
+                    gProfile[i].nWeaponHBobbing = m_bLegacy ? 1 : profiles[i].bobbing;
                     gProfileNet[i] = gProfile[i];
                 }
             }
@@ -484,7 +476,7 @@ _DEMOPLAYBACK:
                     }
                     else
                     {
-                        int const nOffset = sizeof(DEMOHEADER)+sizeof(GAMEOPTIONSLEGACY);
+                        int const nOffset = sizeof(DEMOHEADER)+(m_bLegacy ? sizeof(GAMEOPTIONSLEGACY) : sizeof(GAMEOPTIONS)+sizeof(profiles));
                         klseek(hPFile, nOffset, SEEK_SET);
                         v4 = 0;
                     }
@@ -573,57 +565,19 @@ static char pBuffer[kInputSize*kInputBufferSize];
 
 void CDemo::FlushInput(int nCount)
 {
-    BitWriter bitWriter(pBuffer, sizeof(pBuffer));
-    for (int i = 0; i < nCount; i++)
-    {
-        GINPUT *pInput = &at1aa[i];
-        bitWriter.writeBit(pInput->syncFlags.buttonChange);
-        bitWriter.writeBit(pInput->syncFlags.keyChange);
-        bitWriter.writeBit(pInput->syncFlags.useChange);
-        bitWriter.writeBit(pInput->syncFlags.weaponChange);
-        bitWriter.writeBit(pInput->syncFlags.mlookChange);
-        bitWriter.writeBit(pInput->syncFlags.run);
-        bitWriter.skipBits(26);
-        bitWriter.write(pInput->forward>>8, 8);
-        bitWriter.write(fix16_to_int(pInput->q16turn<<2), 16);
-        bitWriter.write(pInput->strafe>>8, 8);
-        bitWriter.writeBit(pInput->buttonFlags.jump);
-        bitWriter.writeBit(pInput->buttonFlags.crouch);
-        bitWriter.writeBit(pInput->buttonFlags.shoot);
-        bitWriter.writeBit(pInput->buttonFlags.shoot2);
-        bitWriter.writeBit(pInput->buttonFlags.lookUp);
-        bitWriter.writeBit(pInput->buttonFlags.lookDown);
-        bitWriter.skipBits(26);
-        bitWriter.writeBit(pInput->keyFlags.action);
-        //bitWriter.writeBit(pInput->keyFlags.jab); // unused
-        bitWriter.skipBits(1);
-        bitWriter.writeBit(pInput->keyFlags.prevItem);
-        bitWriter.writeBit(pInput->keyFlags.nextItem);
-        bitWriter.writeBit(pInput->keyFlags.useItem);
-        bitWriter.writeBit(pInput->keyFlags.prevWeapon);
-        bitWriter.writeBit(pInput->keyFlags.nextWeapon);
-        bitWriter.writeBit(pInput->keyFlags.holsterWeapon);
-        bitWriter.writeBit(pInput->keyFlags.lookCenter);
-        bitWriter.writeBit(pInput->keyFlags.lookLeft);
-        bitWriter.writeBit(pInput->keyFlags.lookRight);
-        bitWriter.writeBit(pInput->keyFlags.spin180);
-        bitWriter.writeBit(pInput->keyFlags.pause);
-        bitWriter.writeBit(pInput->keyFlags.quit);
-        bitWriter.writeBit(pInput->keyFlags.restart);
-        bitWriter.skipBits(17);
-        bitWriter.writeBit(pInput->useFlags.useBeastVision);
-        bitWriter.writeBit(pInput->useFlags.useCrystalBall);
-        bitWriter.writeBit(pInput->useFlags.useJumpBoots);
-        bitWriter.writeBit(pInput->useFlags.useMedKit);
-        bitWriter.skipBits(28);
-        bitWriter.write(pInput->newWeapon, 8);
-        bitWriter.write(fix16_to_int(pInput->q16mlook*4), 8);
-    }
-    fwrite(pBuffer, 1, kInputSize*nCount, hRFile);
+    if (m_bLegacy)
+        WriteDosInputs(hRFile, at1aa, nCount);
+    else
+        fwrite(at1aa, sizeof(GINPUT), nCount, hRFile);
 }
 
 void CDemo::ReadInput(int nCount)
 {
+    if (!m_bLegacy)
+    {
+        kread(hPFile, at1aa, sizeof(GINPUT)*nCount);
+        return;
+    }
     kread(hPFile, pBuffer, kInputSize*nCount);
     BitReader bitReader(pBuffer, sizeof(pBuffer));
     memset(at1aa, 0, nCount * sizeof(GINPUT));

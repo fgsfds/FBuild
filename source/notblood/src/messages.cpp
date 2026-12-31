@@ -320,21 +320,25 @@ void LevelWarpAndRecord(int nEpisode, int nLevel)
     gGameStarted = false;
     gCheatMgr.ResetCheats();
     strcpy(buffer, levelGetFilename(nEpisode, nLevel));
-    ChangeExtension(buffer, ".DEM");
-    gDemo.Create(buffer);
-    gGameOptions.nMonsterSettings = 1;
-    gGameOptions.nMonsterRespawnTime = 3600;
-    gGameOptions.nEnemyQuantity = gGameOptions.nDifficulty;
-    gGameOptions.nEnemyHealth = gGameOptions.nDifficulty;
-    gGameOptions.nEnemySpeed = 0;
-    gGameOptions.bEnemyShuffle = false;
-    gGameOptions.bPitchforkOnly = false;
-    gGameOptions.bPermaDeath = 0;
-    gGameOptions.bDamage2X = 0;
-    gGameOptions.uSpriteBannedFlags = BANNED_NONE;
+    ChangeExtension(buffer, VanillaMode() ? ".dem" : ".edm");
+    if (!gDemo.Create(buffer))
+        return;
+    if (VanillaMode())
+    {
+        gGameOptions.nMonsterSettings = 1;
+        gGameOptions.nMonsterRespawnTime = 3600;
+        gGameOptions.nEnemyQuantity = gGameOptions.nDifficulty;
+        gGameOptions.nEnemyHealth = gGameOptions.nDifficulty;
+        gGameOptions.nEnemySpeed = 0;
+        gGameOptions.bEnemyShuffle = false;
+        gGameOptions.bPitchforkOnly = false;
+        gGameOptions.bPermaDeath = 0;
+        gGameOptions.bDamage2X = 0;
+        gGameOptions.uSpriteBannedFlags = BANNED_NONE;
+    }
     playerSetSkill(gGameOptions.nDifficulty); // set skill to same value as current difficulty
     StartLevel(&gGameOptions);
-    for (int i = 0; i < kMaxPlayers; i++) // set to 1.21 defaults so demo playback syncs
+    for (int i = 0; VanillaMode() && i < kMaxPlayers; i++) // DOS demo defaults
     {
         gProfile[i].nAutoAim = 1;
         gProfile[i].nWeaponSwitch = 1;

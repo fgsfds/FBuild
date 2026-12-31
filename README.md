@@ -27,6 +27,7 @@ Windows uses the executable directory by default. Linux uses `$XDG_CONFIG_HOME/f
 | `logs/` | `<port>.log` and separate logs for concurrent launches | `-logdir <dir>` |
 | `saves/<port>/<campaign>/` | Saved games or PowerSlave progress | `-savedir <dir>` |
 | `screenshots/<port>/` | Screenshots | `-screenshotdir <dir>` |
+| `demos/<port>/` | User recordings | `-demodir <dir>` |
 | `cache/<port>/` | Group and texture caches | |
 
 The port name is `nblood`, `notblood`, `rednukem` or `pcexhumed`. Directory overrides select the exact destination. Relative paths resolve from the launch directory. Use `-cfg <file>` to choose a configuration file and place its generated `_cvars.cfg` beside it. The port loads generated settings, then `config/autoexec.cfg`, then `config/<port>_autoexec.cfg`.
@@ -39,14 +40,17 @@ Choose **Options → Game Setup → Vanilla Mode** to use the original DOS gamep
 
 Demos select the rules automatically while recording or playing. Your single-player setting stays the same.
 
-| Port | DOS rules | Enhanced rules |
+| Port | DOS recording | Enhanced recording |
 | --- | --- | --- |
-| NBlood | Original Blood DEM | Native NBlood DEM |
-| NotBlood | Blood 1.21 DEM | — |
-| Rednukem | Original DMO | Native EDM |
-| PCExhumed | PowerSlave VCR | — |
+| NBlood and NotBlood | `.dem` | `.edm` |
+| Rednukem | `.dmo` | `.edm` |
+| PCExhumed | `.vcr` | `.edm` |
 
-NBlood reads the header to tell the two kinds of `.dem` files apart.
+Use `-record <file>` and start a new game. The extension selects the format. Use `-playback <file>` with the same game and campaign. For example, `pcexhumed -record run.edm` and `pcexhumed -playback run.edm` use `demos/pcexhumed/run.edm`. Supplying a directory in the filename selects that path. Existing recordings are protected against overwriting. `-nodemo` skips automatic demos and still allows explicit playback.
+
+Enhanced recordings use each port's own format. Play them with the same port and a compatible build, including when switching between NBlood and NotBlood. Duke Nukem 64 has no DOS format.
+
+NBlood also recognizes its earlier enhanced recordings by their header.
 
 ## Changelog compared with upstream NBlood
 
@@ -93,7 +97,7 @@ NBlood reads the header to tell the two kinds of `.dem` files apart.
 - **NAM** reproduces DOS airstrike movement, sniper rifle timing, leaning and sprite effects during demo playback.
 - **WWII GI** demos use the original Colt firing pattern, lean angles and debris behavior.
 - **Redneck Rampage and Rides Again** follow DOS weapon, collision and pickup rules during playback. Hidden skies no longer trigger thunder in Redneck Rampage. Rides Again also reproduces vehicle movement and debris.
-- **NBlood recording** picks an unused filename and preserves every command in new demos, including weapon changes and turns.
+- **Demo recording** supports DOS and enhanced formats across all four ports and protects existing recordings.
 - **NBlood and NotBlood** use the same DOS aiming, enemy reactions and crowded collisions in vanilla play and original Blood demos.
 - **PowerSlave recording** keeps turns made between updates and records one frame per game tick.
 - **PowerSlave playback** keeps enemies, grenades and level effects in sync with DOS. The original demo picks up the Power Key at the correct time.

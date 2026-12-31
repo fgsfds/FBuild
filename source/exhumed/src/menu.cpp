@@ -1440,7 +1440,7 @@ short menu_GameLoad(int nSlot)
 
 void menu_DemoGameSave(FILE* fp)
 {
-    demo_header dh;
+    demo_header dh = {};
     memset(&dh, 0, sizeof(dh));
 
     Player* pPlayer = &PlayerList[nLocalPlayer];
@@ -2345,7 +2345,7 @@ int menu_Menu(int bInLevelMenus)
         }
 
         // menu idle timer - will play the demo file if no keys pressed after timer runs out
-        if (!bInLevelMenus && (int)totalclock > keytimer) {
+        if (!gNoDemo && !bInLevelMenus && (int)totalclock > keytimer) {
             return 9;
         }
 

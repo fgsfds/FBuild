@@ -20,6 +20,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 //-------------------------------------------------------------------------
 
+#include "app_profile.h"
 #include "duke3d.h"
 #include "demo.h"
 #include "vanilla.h"
@@ -67,12 +68,11 @@ bool VanillaModeSupported(void)
 
 bool VanillaMode(void)
 {
-    // DMO streams use DOS rules. The native recorder always writes EDM.
     DemoRules rules = DemoRules::NoDemo;
     if (ud.recstat == 2)
         rules = g_demo_legacy ? DemoRules::Dos : DemoRules::Enhanced;
-    else if (ud.recstat == 1)
-        rules = DemoRules::Enhanced;
+    else if (ud.recstat == 1 || ud.m_recstat == 1)
+        rules = g_appProfile.dosRecording ? DemoRules::Dos : DemoRules::Enhanced;
 
     bool const singlePlayer = !g_netServer && !g_netClient && numplayers == 1 && ud.multimode < 2;
     return VanillaModeSupported() && UseVanillaRules(rules, gVanilla, singlePlayer);
@@ -147,10 +147,14 @@ static int32_t G_OpenDemoRead(int32_t g_whichDemo) // 0 = mine
         g_demo_legacy = 0;
     }
 
-    g_demo_recFilePtr = kopen4loadfrommod(demofnptr, g_loadFromGroupOnly);
+    bool const explicitDemo = g_whichDemo == 1 && g_firstDemoFile[0];
+    g_demo_recFilePtr = explicitDemo ? g_appProfile.openDemo(demofnptr)
+                                    : kopen4loadfrommod(demofnptr, g_loadFromGroupOnly);
     if (g_demo_recFilePtr == -1)
     {
-        if (g_noDemo || RR66)
+        if (explicitDemo)
+            LOG_F(ERROR, "Cannot open demo %s", demofnptr);
+        if (explicitDemo || g_noDemo || RR66)
             return 0;
 
         // Check for legacy demo
@@ -192,7 +196,10 @@ static int32_t G_OpenDemoRead(int32_t g_whichDemo) // 0 = mine
         demoHeader.m_respawn_inventory = B_LITTLE32(demoHeader.m_respawn_inventory);
         demoHeader.playerai = B_LITTLE32(demoHeader.playerai);
 
-        if (demoHeader.multimode < 1 || demoHeader.multimode > MAXPLAYERS || demoHeader.reccnt < demoHeader.multimode)
+        if (demoHeader.multimode < 1 || demoHeader.multimode > MAXPLAYERS || demoHeader.multimode > 16 ||
+            (unsigned)demoHeader.volume_number >= MAXVOLUMES || (unsigned)demoHeader.level_number >= MAXLEVELS ||
+            demoHeader.reccnt < demoHeader.multimode || demoHeader.reccnt % demoHeader.multimode ||
+            kfilelength(g_demo_recFilePtr) <= int(sizeof(demoHeader)) + (RR ? 0 : 132) + demoHeader.multimode)
         {
             kclose(g_demo_recFilePtr); g_demo_recFilePtr = -1;
             return 0;
@@ -216,12 +223,14 @@ static int32_t G_OpenDemoRead(int32_t g_whichDemo) // 0 = mine
             Bstrncpy(g_player[i].user_name, demoHeader.user_name[i], 32);
         }
 
+        boardfilename[0] = 0;
         if (!RR)
         {
             int32_t autoRun;
             kread(g_demo_recFilePtr, &autoRun, sizeof(int32_t));
             //ud.auto_run = autoRun;
             kread(g_demo_recFilePtr, boardfilename, 128);
+            boardfilename[127] = 0;
             if (boardfilename[0] != 0)
             {
                 ud.m_level_number = 7;
@@ -297,6 +306,49 @@ extern void krd_enable(int32_t which);
 extern int32_t krd_print(const char *filename);
 #endif
 
+static legacyinput_t recsynclegacy[RECSYNCBUFSIZ];
+
+static bool WriteLegacyHeader()
+{
+    legacydemo_t header = {};
+    header.version = RR ? 108 : 117;
+    header.volume_number = ud.volume_number;
+    header.level_number = ud.level_number;
+    header.player_skill = ud.player_skill;
+    header.m_coop = ud.coop;
+    header.m_ffire = ud.ffire;
+    header.multimode = ud.multimode;
+    header.m_monsters_off = ud.monsters_off;
+    header.m_respawn_monsters = ud.respawn_monsters;
+    header.m_respawn_items = ud.respawn_items;
+    header.m_respawn_inventory = ud.respawn_inventory;
+    if (ud.multimode < 1 || ud.multimode > 16)
+        return false;
+    for (int i = 0; i < ud.multimode; ++i)
+        Bstrncpyz(header.user_name[i], g_player[i].user_name, sizeof(header.user_name[i]));
+    fwrite(&header, sizeof(header), 1, g_demo_filePtr);
+    if (!RR)
+    {
+        int32_t run = ud.auto_run;
+        char board[128] = {};
+        Bstrncpyz(board, boardfilename, sizeof(board));
+        fwrite(&run, sizeof(run), 1, g_demo_filePtr);
+        fwrite(board, sizeof(board), 1, g_demo_filePtr);
+    }
+    for (int i = 0; i < ud.multimode; ++i)
+    {
+        fputc(g_player[i].ps->aim_mode, g_demo_filePtr);
+        g_player[i].ps->auto_aim = 1;
+    }
+    return !ferror(g_demo_filePtr);
+}
+
+static void FlushLegacyInputs()
+{
+    dfwrite(recsynclegacy, sizeof(legacyinput_t) * ud.multimode, ud.reccnt / ud.multimode, g_demo_filePtr);
+    ud.reccnt = 0;
+}
+
 void G_OpenDemoWrite(void)
 {
     char demofn[BMAX_PATH];
@@ -315,32 +367,26 @@ void G_OpenDemoWrite(void)
         ud.recstat = ud.m_recstat = 0;
         return;
     }
-    do
+    if (g_appProfile.record)
+        g_demo_filePtr = g_appProfile.createDemo(g_appProfile.record);
+    else
     {
-        if (demonum == MAXDEMOS)
-            goto error_wopen_demo;
-
-        if (G_ModDirSnprintf(demofn, sizeof(demofn), DEMOFN_FMT, demonum))
+        do
         {
-            initprintf("Couldn't start demo writing: INTERNAL ERROR: file name too long\n");
-            goto error_wopen_demo;
+            if (demonum == MAXDEMOS)
+                goto error_wopen_demo;
+            Bsnprintf(demofn, sizeof(demofn), DEMOFN_FMT, demonum++);
+            g_demo_filePtr = g_appProfile.createDemo(demofn);
         }
-
-        demonum++;
-
-        g_demo_filePtr = Bfopen(demofn, "rb");
-        if (g_demo_filePtr == NULL)
-            break;
-
-        MAYBE_FCLOSE_AND_NULL(g_demo_filePtr);
+        while (!g_demo_filePtr && errno == EEXIST);
     }
-    while (1);
-
-    g_demo_filePtr = Bfopen(demofn,"wb");
-    if (g_demo_filePtr == NULL)
+    if (!g_demo_filePtr)
         goto error_wopen_demo;
 
-    i=sv_saveandmakesnapshot(g_demo_filePtr, nullptr, -1, demorec_diffs_cvar, demorec_diffcompress_cvar,
+    if (g_appProfile.dosRecording)
+        i = !WriteLegacyHeader();
+    else
+        i = sv_saveandmakesnapshot(g_demo_filePtr, nullptr, -1, demorec_diffs_cvar, demorec_diffcompress_cvar,
                              demorec_synccompress_cvar|(demorec_seeds_cvar<<1));
     if (i)
     {
@@ -349,6 +395,8 @@ error_wopen_demo:
         Bstrcpy(apStrings[QUOTE_RESERVED4], "FAILED STARTING DEMO RECORDING. SEE OSD FOR DETAILS.");
         P_DoQuote(QUOTE_RESERVED4, g_player[myconnectindex].ps);
         ud.recstat = ud.m_recstat = 0;
+        g_appProfile.record = nullptr;
+        g_appProfile.dosRecording = false;
         return;
     }
 
@@ -357,7 +405,10 @@ error_wopen_demo:
     demo_synccompress = demorec_synccompress_cvar;
     demorec_difftics = demorec_difftics_cvar;
 
-    Bsprintf(apStrings[QUOTE_RESERVED4], "DEMO %d RECORDING STARTED", demonum-1);
+    if (g_appProfile.record)
+        Bstrcpy(apStrings[QUOTE_RESERVED4], "DEMO RECORDING STARTED");
+    else
+        Bsprintf(apStrings[QUOTE_RESERVED4], "DEMO %d RECORDING STARTED", demonum-1);
     P_DoQuote(QUOTE_RESERVED4, g_player[myconnectindex].ps);
 
     ud.reccnt = 0;
@@ -366,7 +417,7 @@ error_wopen_demo:
 # if KRANDDEBUG
     krd_enable(1);
 # endif
-    g_demo_cnt = 1;
+    g_demo_cnt = g_appProfile.dosRecording ? 0 : 1;
 }
 
 // demo_profile: < 0: prepare
@@ -421,6 +472,26 @@ static void Demo_WriteSync()
 void G_DemoRecord(void)
 {
     int16_t i;
+    if (g_appProfile.dosRecording)
+    {
+        for (TRAVERSE_CONNECT(i))
+        {
+            auto &input = *g_player[i].inputBits;
+            auto &packet = recsynclegacy[ud.reccnt++];
+            packet.avel = clamp(input.q16avel / F16(2), -128, 127);
+            packet.horz = clamp(input.q16horz / F16(1), -64, 63) * 2;
+            packet.fvel = input.fvel;
+            packet.svel = input.svel;
+            packet.bits = input.bits;
+            input.q16avel = packet.avel * F16(2);
+            input.q16horz = packet.horz * F16(1) / 2;
+            input.extbits = 0;
+            ++g_demo_cnt;
+        }
+        if (ud.reccnt + ud.multimode > RECSYNCBUFSIZ)
+            FlushLegacyInputs();
+        return;
+    }
 
     g_demo_cnt++;
 
@@ -447,6 +518,19 @@ void G_CloseDemoWrite(void)
 {
     if (ud.recstat == 1)
     {
+        if (g_appProfile.dosRecording)
+        {
+            if (ud.reccnt > 0)
+                FlushLegacyInputs();
+            if (fseek(g_demo_filePtr, 0, SEEK_SET) || fwrite(&g_demo_cnt, sizeof(g_demo_cnt), 1, g_demo_filePtr) != 1)
+                LOG_F(ERROR, "Failed to finalize DOS demo");
+            MAYBE_FCLOSE_AND_NULL(g_demo_filePtr);
+            ud.recstat = ud.m_recstat = 0;
+            g_appProfile.dosRecording = false;
+            g_appProfile.record = nullptr;
+            return;
+        }
+        g_appProfile.record = nullptr;
         if (ud.reccnt > 0)
             Demo_WriteSync();
 
@@ -519,7 +603,6 @@ static int32_t Demo_ReadSync(int32_t errcode)
     return 0;
 }
 
-legacyinput_t recsynclegacy[RECSYNCBUFSIZ];
 
 static bool Demo_ReadSyncLegacy(void)
 {

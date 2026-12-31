@@ -101,7 +101,6 @@ bool bCustomName = false;
 char bAddUserMap = false;
 char bUseInternalMap = false, bUseInternalE = 0, bUseInternalL = 0;
 bool bNoDemo = false;
-static const char *requestedDemo;
 bool bQuickNetStart = false;
 bool bQuickStart = false;
 bool bNoAutoLoad = false;
@@ -687,28 +686,41 @@ void StartLevel(GAMEOPTIONS *pOpt)
                 levelPlayIntroScene(pOpt->nEpisode, pOpt->nLevel);
         }
 
-        ///////
-        pOpt->bQuadDamagePowerup = gQuadDamagePowerup;
-        pOpt->nBeastVision = gBeastVision;
-        pOpt->nDamageInvul = gDamageInvul;
-        pOpt->nProjectileBehavior = gProjectileBehavior;
-        pOpt->bNapalmFalloff = gNapalmFalloff;
-        pOpt->nEnemyBehavior = gEnemyBehavior;
-        pOpt->bEnemyRandomTNT = gEnemyRandomTNT;
-        pOpt->nWeaponsVer = gWeaponsVer;
-        pOpt->bWeaponImpulseLimit = gWeaponImpulseLimit;
-        pOpt->nAmmoScale = gAmmoScale;
-        pOpt->bSectorBehavior = gSectorBehavior;
-        pOpt->nEnemyHitscanProjectiles = gEnemyHitscanProjectiles;
-        pOpt->nPlayerHitscanProjectiles = gPlayerHitscanProjectiles;
-        pOpt->nGoreBehavior = gGoreBehavior;
-        pOpt->nGoreCollision = gGoreCollision;
-        pOpt->nPlayerSpeed = gPlayerModSpeed;
-        pOpt->nPlayerWater = gPlayerModWaterOxygen;
-        pOpt->nRandomizerMode = gRandomizerMode;
-        Bstrncpyz(pOpt->szRandomizerSeed, gzRandomizerSeed, sizeof(pOpt->szRandomizerSeed));
-        pOpt->nRandomizerCheat = -1;
-        ///////
+        // Enhanced demos carry their own mutators. Ignore the viewer's preferences.
+        if (VanillaMode())
+        {
+            pOpt->nEnemyQuantity = pOpt->nEnemyHealth = pOpt->nDifficulty;
+            pOpt->nEnemySpeed = pOpt->nPlayerSpeed = pOpt->nPlayerWater = 0;
+            pOpt->bEnemyShuffle = pOpt->bPitchforkOnly = false;
+            pOpt->bPermaDeath = pOpt->bDamage2X = 0;
+            pOpt->uSpriteBannedFlags = BANNED_NONE;
+            pOpt->nWeaponsVer = pOpt->nProjectileBehavior = pOpt->nEnemyBehavior = 0;
+            pOpt->nRandomizerMode = 0;
+            pOpt->nRandomizerCheat = -1;
+        }
+        else if (!gDemo.bPlaying)
+        {
+            pOpt->bQuadDamagePowerup = gQuadDamagePowerup;
+            pOpt->nBeastVision = gBeastVision;
+            pOpt->nDamageInvul = gDamageInvul;
+            pOpt->nProjectileBehavior = gProjectileBehavior;
+            pOpt->bNapalmFalloff = gNapalmFalloff;
+            pOpt->nEnemyBehavior = gEnemyBehavior;
+            pOpt->bEnemyRandomTNT = gEnemyRandomTNT;
+            pOpt->nWeaponsVer = gWeaponsVer;
+            pOpt->bWeaponImpulseLimit = gWeaponImpulseLimit;
+            pOpt->nAmmoScale = gAmmoScale;
+            pOpt->bSectorBehavior = gSectorBehavior;
+            pOpt->nEnemyHitscanProjectiles = gEnemyHitscanProjectiles;
+            pOpt->nPlayerHitscanProjectiles = gPlayerHitscanProjectiles;
+            pOpt->nGoreBehavior = gGoreBehavior;
+            pOpt->nGoreCollision = gGoreCollision;
+            pOpt->nPlayerSpeed = gPlayerModSpeed;
+            pOpt->nPlayerWater = gPlayerModWaterOxygen;
+            pOpt->nRandomizerMode = gRandomizerMode;
+            Bstrncpyz(pOpt->szRandomizerSeed, gzRandomizerSeed, sizeof(pOpt->szRandomizerSeed));
+            pOpt->nRandomizerCheat = -1;
+        }
     }
     else if (!(pOpt->uGameFlags&kGameFlagContinuing))
     {
@@ -900,9 +912,9 @@ void StartLevel(GAMEOPTIONS *pOpt)
         {
             if (numplayers == 1)
             {
-                gProfile[i].nAutoAim = gAutoAim;
-                gProfile[i].nWeaponSwitch = gWeaponSwitch;
-                gProfile[i].bWeaponFastSwitch = gWeaponFastSwitch;
+                gProfile[i].nAutoAim = VanillaMode() ? 1 : gAutoAim;
+                gProfile[i].nWeaponSwitch = VanillaMode() ? 1 : gWeaponSwitch;
+                gProfile[i].bWeaponFastSwitch = !VanillaMode() && gWeaponFastSwitch;
                 gProfile[i].nWeaponHBobbing = gWeaponHBobbing;
             }
             playerInit(i,0);
@@ -1212,16 +1224,15 @@ void ProcessFrame(void)
     char buffer[128];
     for (int i = connecthead; i >= 0; i = connectpoint2[i])
     {
-        if (gDemo.bRecording) // quantize to demo formatted input
+        if (gDemo.bRecording && gDemo.m_bLegacy)
         {
-            gFifoInput[gNetFifoTail&255][i].strafe >>= 8;
-            gFifoInput[gNetFifoTail&255][i].strafe <<= 8;
-            gFifoInput[gNetFifoTail&255][i].forward >>= 8;
-            gFifoInput[gNetFifoTail&255][i].forward <<= 8;
-            const int mturn = fix16_to_int(gFifoInput[gNetFifoTail&255][i].q16turn)<<2;
-            gFifoInput[gNetFifoTail&255][i].q16turn = fix16_from_int(mturn)>>2;
-            const int mlook = ClipRange(fix16_to_int(gFifoInput[gNetFifoTail&255][i].q16mlook*4), -256, 255);
-            gFifoInput[gNetFifoTail&255][i].q16mlook = fix16_from_int(mlook/4);
+            auto &input = gFifoInput[gNetFifoTail&255][i];
+            input.keyFlags.lastWeapon = 0;
+            input.strafe = (input.strafe >> 8) * 256;
+            input.forward = (input.forward >> 8) * 256;
+            input.q16turn = ClipRange(input.q16turn / 16384, -32768, 32767) * 16384;
+            input.q16mlook = fix16_from_int(ClipRange(fix16_to_int(input.q16mlook), -32, 31));
+            input.xoffset = input.yoffset = 0;
         }
         gPlayer[i].input.buttonFlags = gFifoInput[gNetFifoTail&255][i].buttonFlags;
         gPlayer[i].input.syncFlags.run = gFifoInput[gNetFifoTail&255][i].syncFlags.run;
@@ -1301,7 +1312,7 @@ void ProcessFrame(void)
             return;
         if (gDemo.bRecording)
             gDemo.Write(gFifoInput[(gNetFifoTail-1)&255]);
-        else if ((gGameOptions.nGameType == kGameTypeSinglePlayer) && (numplayers == 1)) // always use current global settings for player while in single-player
+        else if (!VanillaMode() && (gGameOptions.nGameType == kGameTypeSinglePlayer) && (numplayers == 1)) // always use current global settings for player while in single-player
         {
             gProfile[myconnectindex].nAutoAim = gAutoAim;
             gProfile[myconnectindex].nWeaponSwitch = gWeaponSwitch;
@@ -1387,7 +1398,7 @@ SWITCH switches[] = {
     { "level", 4, 2 },
     { "nodudes", 5, 1 },
     { "playback", 6, 1 },
-    //{ "record", 7, 1 },
+    { "record", 7, 1 },
     { "robust", 8, 0 },
     { "skill", 10, 1 },
     { "s", 11, 1 },
@@ -1422,6 +1433,7 @@ SWITCH switches[] = {
     { "profile", 67, 1 },
     { "configdir", 68, 1 },
     { "logdir", 69, 1 },
+    { "demodir", 70, 1 },
     { "screenshotdir", 71, 1 },
     { "setup", 37, 0 },
     { "nosetup", 38, 0 },
@@ -1482,9 +1494,7 @@ void PrintHelp(void)
         "-noautoload\tDisable loading from autoload directory\n"
         "-nodemo\t\tNo Demos\n"
         "-nodudes\tNo monsters\n"
-        "-playback [file]\tPlay a DOS demo\n"
         "-pname\t\tOverride player name setting from config file\n"
-        //"-record\t\tRecord demo\n"
         "-rff\t\tSpecify an RFF file for Blood game resources\n"
         "-server [players]\tStart a multiplayer server\n"
 #ifdef STARTUP_SETUP_WINDOW
@@ -1644,11 +1654,6 @@ void ParseOptions(void)
             gNetMode = NETWORK_CLIENT;
             strncpy(gNetAddress, OptArgv[0], sizeof(gNetAddress)-1);
             break;
-        case 6:
-            if (!OptArgc || !*OptArgv[0] || Bstrlen(OptArgv[0]) >= BMAX_PATH)
-                ThrowError("Invalid -playback path");
-            requestedDemo = OptArgv[0];
-            break;
         case 14:
             gDemo.noAim = true;
             gAutoAim = 0;
@@ -1699,15 +1704,21 @@ void ParseOptions(void)
         case 67:
         case 68:
         case 69:
+        case 70:
         case 71:
+        case 6:
+        case 7:
             if (OptArgc != 1 || !*OptArgv[0])
                 ThrowError("Expected a path after %s", OptFull);
             if (Bstrlen(OptArgv[0]) >= BMAX_PATH || *OptArgv[0] == '-')
                 ThrowError("Invalid path after %s", OptFull);
+            if (option == 6) g_appProfile.playback = OptArgv[0];
+            if (option == 7) g_appProfile.record = OptArgv[0];
             if (option == 9) g_appProfile.configArg = OptArgv[0];
             if (option == 67) g_appProfile.rootArg = OptArgv[0];
             if (option == 68) g_appProfile.configDirArg = OptArgv[0];
             if (option == 69) g_appProfile.logDirArg = OptArgv[0];
+            if (option == 70) g_appProfile.demoDirArg = OptArgv[0];
             if (option == 71) g_appProfile.shotDirArg = OptArgv[0];
             break;
         case 10:
@@ -1980,7 +1991,7 @@ int app_main(int argc, char const * const * argv)
     else
 #endif
         ParseOptions();
-    if (!g_appProfile.init(APPBASENAME, SetupFilename))
+    if (!g_appProfile.init(APPBASENAME, ".dem", SetupFilename))
         return 5;
     LOG_F(INFO, APPNAME " %s", s_buildRev);
     PrintBuildInfo();
@@ -2142,7 +2153,8 @@ int app_main(int argc, char const * const * argv)
     WeaponInit();
     LoadSaveSetup();
     LoadSavedInfo();
-    gDemo.LoadDemoInfo();
+    if (!g_appProfile.playback && !g_appProfile.record && !bNoDemo)
+        gDemo.LoadDemoInfo();
     LOG_F(INFO, "There are %d demo(s) in the loop", gDemo.nDemosFound);
     LOG_F(INFO, "Loading control setup");
     ctrlInit();
@@ -2206,14 +2218,15 @@ RESTART:
         goto RESTART;
     }
     UpdateNetworkMenus();
-    if (!gDemo.bRecording && gGameOptions.nGameType == kGameTypeSinglePlayer)
+    if (g_appProfile.record && !gDemo.Create(g_appProfile.record))
+        ThrowError("Cannot record demo: %s", g_appProfile.record);
+    if (g_appProfile.playback)
     {
-        // DOS checks its attract loop before the command-line fallback.
-        if (gDemo.nDemosFound > 0 && !bNoDemo)
-            gDemo.SetupPlayback(nullptr);
-        else if (requestedDemo && !bAddUserMap && !bUseInternalMap && !gDemo.SetupPlayback(requestedDemo))
-            ThrowError("Could not open DOS demo: %s", requestedDemo);
+        if (!gDemo.SetupPlayback(g_appProfile.playback))
+            ThrowError("Cannot play demo: %s", g_appProfile.playback);
     }
+    else if (!g_appProfile.record && gDemo.nDemosFound > 0 && !bNoDemo && gGameOptions.nGameType == kGameTypeSinglePlayer)
+        gDemo.SetupPlayback(nullptr);
     viewSetCrosshairColor(CrosshairColors.r, CrosshairColors.g, CrosshairColors.b);
     gQuitGame = 0;
     gRestartGame = 0;
@@ -2223,7 +2236,7 @@ RESTART:
         KB_FlushKeyboardQueue();
         keyFlushScans();
     }
-    else if (gDemo.bPlaying && !bAddUserMap && !bUseInternalMap && (!bNoDemo || requestedDemo))
+    else if (gDemo.bPlaying && !bAddUserMap && !bUseInternalMap && (!bNoDemo || g_appProfile.playback))
         gDemo.Playback();
     if (gDemo.nDemosFound > 0)
         gGameMenuMgr.Deactivate();
@@ -3141,8 +3154,8 @@ void LoadExtraArts(void)
 
 bool VanillaMode(void)
 {
-    // NotBlood reads and writes Blood 1.21 DEM files.
-    DemoRules const rules = gDemo.bPlaying || gDemo.bRecording ? DemoRules::Dos : DemoRules::NoDemo;
+    DemoRules const rules = gDemo.bPlaying || gDemo.bRecording
+        ? (gDemo.m_bLegacy ? DemoRules::Dos : DemoRules::Enhanced) : DemoRules::NoDemo;
     return UseVanillaRules(rules, gVanilla, gGameOptions.nGameType == kGameTypeSinglePlayer && numplayers == 1);
 }
 

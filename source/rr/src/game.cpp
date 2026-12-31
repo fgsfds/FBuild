@@ -8220,7 +8220,7 @@ int app_main(int argc, char const * const * argv)
 
     // This needs to happen afterwards, as G_CheckCommandLine() is where we set
     // up the command-line-provided search paths (duh).
-    if (!g_appProfile.init(APPBASENAME, g_setupFileName))
+    if (!g_appProfile.init(APPBASENAME, ".dmo", g_setupFileName))
         return 5;
     initprintf(HEAD2 " %s\n", s_buildRev);
     PrintBuildInfo();
@@ -8270,6 +8270,11 @@ int app_main(int argc, char const * const * argv)
 #endif
 
     G_LoadGroups(!g_noAutoLoad && !ud.setup.noautoload);
+    if (g_appProfile.dosRecording && !VanillaModeSupported())
+    {
+        LOG_F(ERROR, "This game has no DOS recording format. Use .edm.");
+        return 2;
+    }
     if (!G_SelectCampaignSaves())
         return 5;
 //    flushlogwindow = 1;
