@@ -6923,7 +6923,9 @@ static void P_ProcessWeapon(int playerNum)
                 {
                     if (NAM)
                     {
-                        (*weaponFrame)++;
+                        // DOS counts the firing tick only once in the sniper rifle's reload cycle.
+                        if (!Demo_IsLegacyPlayback())
+                            (*weaponFrame)++;
                         if (pPlayer->ammo_amount[GROW_WEAPON] <= 1)
                             (*weaponFrame) = 0;
                     }

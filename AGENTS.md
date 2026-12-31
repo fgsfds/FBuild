@@ -51,6 +51,7 @@ These notes cover changes since the upstream base `af094bfa6`. Use `git log --on
 - Duke Atomic playback processes the last complete input, including after rewind. Keep projectiles, blast damage, lean, underwater kicks and respawn positions in sync. Run all six reported recordings for #678 and #986.
 - Multiplayer switches disabled by a DOS demo have zero flags in solo and cooperative play. Check Duke E4L8 and all three switch modes. Deathmatch keeps the switches active.
 - Rednukem writes version 1.8 only for EDM recordings with periodic snapshots. A snapshot needs one change bit for every saved field. Keep reading 1.7 recordings from their initial state and inputs. Savegames and input-only recordings stay at 1.7. Check the first snapshot, both rewind paths and the final wall update in both force-field cases. Reserve the all-ones index for the end marker at both index widths.
+- In NAM demos, keep the 31-tick sniper firing interval and the airstrike bomb's scripted movement. Check right lean, wrapped angles and bottle debris as well.
 - Check both Redneck games after changing shared legacy playback. Cover friendly fire, projectile speeds, pickups and knockback. In Rides Again, check vehicles on land and water, including the random draws for pitch and debris. In the classic 1996 renderer, let the drawn sky strips determine whether Redneck thunder can advance the random stream. Test all three E2L5 routes.
 - Blood's native recorder must reserve an unused filename, preserve existing demos and store each input in 17 bytes. Check #508 and #964 separately from DOS playback. The damaged #964 attachment cannot recover its missing inputs.
 - Use vanilla mode for Blood DOS playback. Preserve the requested aim setting, the order of enemy decisions after losing a target and the vanilla collision behavior in crowded scenes. Keep non-vanilla gameplay unchanged.
@@ -152,7 +153,9 @@ python tests/demos/inspect_demo.py duke/custom/lean-right
 
 ### Recorded fast-forward results
 
-The first Windows x64 run after the fixes passed the original 1,109 Duke, Redneck, Blood and PowerSlave checks. The separate run for NAM, WWII GI, Caribbean and Nuclear Winter matched 974 of 997 checks. All 23 differences reproduced on a second FBuild run.
+The first Windows x64 run after the fixes passed the original 1,109 Duke, Redneck, Blood and PowerSlave checks. Before the game-specific fixes, NAM, WWII GI, Caribbean and Nuclear Winter matched 974 of 997 checks. All 23 differences reproduced on a second FBuild run.
+
+The expanded NAM suite passes all 287 checks, including the eight original regressions.
 
 Before the demo fixes, the Windows x64 `LTO=0` build recorded 350 matches, 670 length-only differences, 51 other state differences, nine RNG-only differences, 26 aborted playbacks and three recorder assertion failures across 1,109 checks. This historical run covered Duke, Redneck Rampage, Rides Again, PowerSlave and Blood. It includes repeat playbacks in sequences and batches. Compare current runs with the saved DOS data.
 

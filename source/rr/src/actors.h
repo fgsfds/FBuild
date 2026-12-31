@@ -177,6 +177,7 @@ typedef struct
     intptr_t *loadPtr;  // pointer to load time CON script, formerly actorLoadEventScrPtr or something
     uint32_t      flags;       // formerly SpriteFlags, ActorType
     int32_t       cacherange;  // formerly SpriteCache
+    int32_t       legacyMove;  // action used as a move by a DOS actor definition
 } tiledata_t;
 
 

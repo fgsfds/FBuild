@@ -53,6 +53,7 @@ Download the [Windows x64 release](https://github.com/fgsfds/FBuild/releases/lat
 
 - **Duke Nukem 3D** plays the final input in DOS demos. Projectile aim, explosions, water movement, multiplayer switches and respawns now follow the original game during playback.
 - **Rednukem recordings** play and rewind through snapshots. Older recordings with damaged snapshots replay from the original inputs.
+- **NAM** reproduces DOS airstrike movement, sniper rifle timing, leaning and sprite effects during demo playback.
 - **Redneck Rampage and Rides Again** follow DOS weapon, collision and pickup rules during playback. Hidden skies no longer trigger thunder in Redneck Rampage. Rides Again also reproduces vehicle movement and debris.
 - **Blood recording** picks an unused filename and preserves every command in new demos, including weapon changes and turns.
 - **Blood playback** in vanilla mode follows DOS aiming, enemy reactions and collisions in crowded areas. Regular gameplay keeps its existing behavior.

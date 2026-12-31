@@ -60,7 +60,7 @@ int32_t demo_reccnt_init = 0;
 
 bool Demo_IsLegacyPlayback(void)
 {
-    return ud.recstat == 2 && g_demo_legacy && (DUKE || RR) && !REALITY && !DEER;
+    return ud.recstat == 2 && g_demo_legacy && (DUKE || RR || NAM) && !REALITY && !DEER;
 }
 
 #pragma pack(push,1)
