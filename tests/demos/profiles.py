@@ -68,6 +68,19 @@ def check(binary_dir, data, work, port, mode):
     for path in legacy:
         path.write_bytes(b"quit\n")
     logfile = logs / (port + ".log")
+    if mode in ("remembered", "explicit", "missing"):
+        campaign = "Previous.ini"
+        shutil.copyfile(work / "BLOOD.INI", work / campaign)
+        previous = "Missing.ini" if mode == "missing" else campaign
+        config.write_text(config.read_text().replace("[Setup]", f'[Setup]\nLastINI = "{previous}"'))
+        if mode == "explicit":
+            args.extend(["-ini", "BLOOD.INI"])
+        live.launch(work, args + ["-listgames"], live.environment(), timeout=12)
+        report = (work / "stdout.txt").read_text(errors="replace").lower()
+        expected = campaign.lower() if mode == "remembered" else "blood.ini"
+        if not any(line.startswith("* ") and line.endswith(expected) for line in report.splitlines()):
+            raise AssertionError(f"Expected {expected}: {report[-400:]}")
+        return
     if mode in ("listgames", "diagnostics"):
         before = [p.read_bytes() for p in (config, *scripts)]
         live.launch(work, args + ["-" + mode], live.environment(), timeout=12)
@@ -150,7 +163,11 @@ def main():
         for game in sorted(set(GAMES.values())):
             ports.stage(game, scratch / game)
         for port, game in GAMES.items():
-            for mode in ("portable", "cwd", "profile", "custom", "busy", "invalid", "locked", "safe", "listgames", "diagnostics"):
+            modes = ["portable", "cwd", "profile", "custom", "busy", "invalid", "locked", "safe",
+                     "listgames", "diagnostics"]
+            if game == "blood":
+                modes.extend(["remembered", "explicit", "missing"])
+            for mode in modes:
                 name = f"{port} {mode}"
                 try:
                     check(args.bin, scratch / game, scratch / name, port, mode)

@@ -1680,6 +1680,8 @@ int app_main(int argc, char const * const * argv)
         gMenuPicnum = 2046;
 
     levelLoadDefaults();
+    if (!bINIOverride && pINISelected && !g_appProfile.playback)
+        Bstrncpyz(g_lastIni, pINISelected->zName, BMAX_PATH);
 
     loaddefinitionsfile(BLOODWIDESCREENDEF);
     loaddefinitions_game(BLOODWIDESCREENDEF, FALSE);
@@ -2628,7 +2630,7 @@ INIDESCRIPTION gINIDescription[] = {
 
 void ScanINIFiles(void)
 {
-    ScanBloodINIs(gINIDescription, ARRAY_SSIZE(gINIDescription));
+    ScanBloodINIs(gINIDescription, ARRAY_SSIZE(gINIDescription), g_lastIni);
 }
 
 bool LoadArtFile(const char *pzFile)

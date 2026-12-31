@@ -36,6 +36,7 @@ static const char* defaultdeffilename = "exhumed.def";
 
 // g_grpNamePtr can ONLY point to a malloc'd block (length BMAX_PATH)
 char* g_grpNamePtr = NULL;
+char g_lastGroup[BMAX_PATH] = {};
 
 void clearGrpNamePtr(void)
 {
@@ -122,7 +123,7 @@ void G_ScanGroups(void)
 
     g_selectedGrp = NULL;
 
-    char const* const currentGrp = G_GrpFile();
+    char const* const currentGrp = !g_grpNamePtr && g_lastGroup[0] ? g_lastGroup : G_GrpFile();
 
     for (grpfile_t const* fg = foundgrps; fg; fg = fg->next)
     {
@@ -175,6 +176,8 @@ void G_LoadGroups(int32_t autoload)
     if ((i = G_LoadGrpDependencyChain(g_selectedGrp)) != -1)
     {
         grpfile = g_selectedGrp->filename;
+        if (!g_grpNamePtr)
+            Bstrncpyz(g_lastGroup, grpfile, sizeof(g_lastGroup));
 
         clearGrpNamePtr();
         g_grpNamePtr = dup_filename(grpfile);
