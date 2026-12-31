@@ -199,6 +199,10 @@ void CONTROL_SetAnalogAxisSensitivity(int32_t whichaxis, float axissens, control
 void CONTROL_SetAnalogAxisInvert(int32_t whichaxis, int32_t invert);
 
 void CONTROL_ScanForControllers(void);
+void CONTROL_UseStickCurves(bool enabled);
+bool CONTROL_GetControllerAxisIsTwinAxisStick(int32_t axis);
+void CONTROL_GetAxisHeatMap(int32_t axis, uint8_t *pixels, int32_t width, int32_t height,
+                            int32_t paletteBase, int32_t range, bool dither);
 
 //void CONTROL_PrintKeyMap(void);
 //void CONTROL_PrintControlFlag(int32_t which);

@@ -1224,7 +1224,9 @@ int32_t polymost_voxdraw(voxmodel_t *m, tspriteptr_t const tspr)
         glFrontFace(GL_CCW);
 
     buildgl_setEnabled(GL_CULL_FACE);
-    glCullFace(GL_BACK);
+    // Reflecting just one axis reverses the winding order.
+    int const mirrorMode = videoGetMirrorMode();
+    glCullFace(mirrorMode == 1 || mirrorMode == 2 ? GL_FRONT : GL_BACK);
 
     float pc[4];
 

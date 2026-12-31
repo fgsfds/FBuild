@@ -56,7 +56,15 @@ extern int32_t startwin_run(void);
 extern bool startwin_isopen(void);
 
 // video
-extern int32_t r_rotatespriteinterp;
+extern int32_t r_rotatespriteinterp, r_rotatespriteinterpquantize;
+extern bool g_realtimeHudInterpolation;
+extern int32_t r_mirrormode, r_mirrorOverride;
+static inline int videoGetMirrorMode(void)
+{
+    return r_mirrorOverride >= 0 ? r_mirrorOverride : r_mirrormode;
+}
+void videoMirrorTile(uint8_t *pixels, int width, int height);
+void videoMirrorDrawing(void);
 extern int32_t r_usenewaspect, newaspect_enable;
 extern int32_t r_fpgrouscan;
 extern int32_t setaspect_new_use_dimen;

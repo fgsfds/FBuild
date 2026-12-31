@@ -30,6 +30,11 @@ typedef struct      s_prlight {
     struct          {
         unsigned int    emitshadow  : 1;
         unsigned int    negative    : 1;
+#ifdef _WIN32
+        // Keep the Windows engine's four-byte flag groups even for game
+        // objects built with -mno-ms-bitfields.
+        unsigned int                : 30;
+#endif
     }               publicflags;
     // internal members
     float           proj[16];
@@ -40,6 +45,9 @@ typedef struct      s_prlight {
         unsigned int    active      : 1;
         unsigned int    invalidate  : 1;
         unsigned int    isinview    : 1;
+#ifdef _WIN32
+        unsigned int                : 29;
+#endif
     }               flags;
     uint32_t        lightmap;
     _prplanelist*   planelist;

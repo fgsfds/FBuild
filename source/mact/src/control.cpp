@@ -468,30 +468,86 @@ static int controllerDigitizeAxis(int axis)
 
 static inline int32_t joydist(int x, int y) { return ksqrt(x * x + y * y); }
 
-static void controlUpdateAxisState(int index, ControlInfo *const info)
+// Only games opting into stick curves interpret saturation as an exponent.
+static bool useStickCurves;
+
+void CONTROL_UseStickCurves(bool enabled)
 {
-    int const  in  = joystick.pAxis[index];
-    auto &     a   = joyAxes[index];
+    useStickCurves = enabled;
+}
+
+void JOYSTICK_SetSnapZone(int32_t axis, uint16_t snap)
+{
+    if ((unsigned)axis < MAXJOYAXES)
+        joyAxes[axis].snapzone = snap;
+}
+
+bool CONTROL_GetControllerAxisIsTwinAxisStick(int32_t axis)
+{
+    // Some controllers expose a final unpaired trigger or have only one axis.
+    return CONTROL_JoystickEnabled && axis >= 0 && (axis | 1) < min(joystick.numAxes, MAXJOYAXES)
+        && (axis <= CONTROLLER_AXIS_LEFTY || (joystick.isGameController && axis <= CONTROLLER_AXIS_RIGHTY));
+}
+
+static inline float joydist(vec2f_t stick) { return sqrtf(stick.x * stick.x + stick.y * stick.y); }
+
+static inline vec2f_t controlCalDeadzone(const vec2f_t fInput, const vec2f_t fDead)
+{
+    const float fMagnitude = min(joydist(fInput), 1.f);
+
+    vec2f_t fOut = {0.f, 0.f};
+    if (fDead.x < fMagnitude)
+        fOut.x = fInput.x * ((fMagnitude - fDead.x) / (1.f - fDead.x) * fMagnitude);
+    if (fDead.y < fMagnitude)
+        fOut.y = fInput.y * ((fMagnitude - fDead.y) / (1.f - fDead.y) * fMagnitude);
+    return fOut;
+}
+
+static inline vec2f_t controlCalSlopedScaledAxialDeadzone(const vec2f_t fInput, const vec2f_t fSnap)
+{
+    const vec2f_t fAbs = {fabsf(fInput.x), fabsf(fInput.y)};
+    const vec2f_t fDead = {fSnap.x * fAbs.y, fSnap.y * fAbs.x}; // deadzone uses opposite axis as input
+
+    vec2f_t fOut = {0.f, 0.f};
+    if (fDead.x < fAbs.x)
+        fOut.x = (fAbs.x - fDead.x) / (1.f - fDead.x) * copysignf(1.f, fInput.x);
+    if (fDead.y < fAbs.y)
+        fOut.y = (fAbs.y - fDead.y) / (1.f - fDead.y) * copysignf(1.f, fInput.y);
+    return fOut;
+}
+
+static inline vec2f_t controlCalExpo(const vec2f_t fInput, const vec2f_t fExpo)
+{
+    const float fMagnitude = joydist(fInput);
+
+    vec2f_t fOut = {0.f, 0.f};
+    if (fMagnitude == 0.f)
+        return fOut;
+
+    const vec2f_t fInputExpo = {fInput.x * powf(fMagnitude, fExpo.x), fInput.y * powf(fMagnitude, fExpo.y)};
+    fOut.x = fInputExpo.x / fMagnitude;
+    fOut.y = fInputExpo.y / fMagnitude;
+    return fOut;
+}
+
+static inline vec2f_t controlCalAxisState(vec2f_t fInput, vec2f_t fDead, vec2f_t fSnap, vec2f_t fExpo, const bool bTwoAxis)
+{
+    fInput = controlCalDeadzone(fInput, fDead); // radial deadzone
+    if (bTwoAxis && ((fSnap.x > 0.f) || (fSnap.y > 0.f))) // apply only if either stick has a snap value
+        fInput = controlCalSlopedScaledAxialDeadzone(fInput, fSnap); // sloped scaled axial deadzone
+    fInput = controlCalExpo(fInput, fExpo); // exponent using stick magnitude
+    return fInput;
+}
+
+static inline void controlTransformToAxis(int index, int input, ControlInfo* const info)
+{
+    auto& a = joyAxes[index];
     auto const out = &a.axis;
 
     a.last = a.axis;
     *out = {};
 
-    int axisScaled10k = klabs(in * 10000 / 32767);
-
-    if (axisScaled10k >= a.saturation)
-        out->analog = 32767 * ksgn(in);
-    else
-    {
-        // this assumes there are two sticks comprised of axes 0 and 1, and 2 and 3... because when isGameController is true, there are
-        if (index <= CONTROLLER_AXIS_LEFTY || (joystick.isGameController && (index <= CONTROLLER_AXIS_RIGHTY)))
-            axisScaled10k = min(10000, joydist(joystick.pAxis[index & ~1], joystick.pAxis[index | 1]) * 10000 / 32767);
-
-        if (axisScaled10k < a.deadzone)
-            out->analog = 0;
-        else
-            out->analog = in * (axisScaled10k - a.deadzone) / a.saturation;
-    }
+    a.axis.analog = min(max(input, -MAXSCALEDCONTROLVALUE), MAXSCALEDCONTROLVALUE);
 
     if (controllerDigitizeAxis(index))
         CONTROL_LastSeenInput = LastSeenInput::Joystick;
@@ -512,6 +568,83 @@ static void controlUpdateAxisState(int index, ControlInfo *const info)
     }
 }
 
+static void controlUpdateAxisState(int index, ControlInfo *const info)
+{
+    int const in = joystick.pAxis[index];
+    auto const &a = joyAxes[index];
+    int value;
+    int axisScaled10k = klabs(in * 10000 / 32767);
+
+    if (axisScaled10k >= a.saturation)
+        value = 32767 * ksgn(in);
+    else
+    {
+        // this assumes there are two sticks comprised of axes 0 and 1, and 2 and 3... because when isGameController is true, there are
+        if (CONTROL_GetControllerAxisIsTwinAxisStick(index))
+            axisScaled10k = min(10000, joydist(joystick.pAxis[index & ~1], joystick.pAxis[index | 1]) * 10000 / 32767);
+
+        if (axisScaled10k < a.deadzone)
+            value = 0;
+        else
+            value = in * (axisScaled10k - a.deadzone) / a.saturation;
+    }
+
+    controlTransformToAxis(index, value, info);
+}
+
+struct StickCurve
+{
+    vec2f_t dead = {}, snap = {}, expo = {};
+    bool paired;
+
+    explicit StickCurve(int axis) : paired(CONTROL_GetControllerAxisIsTwinAxisStick(axis))
+    {
+        auto readAxis = [](int i, float &d, float &s, float &e) {
+            auto const &a = joyAxes[i];
+            d = min(fix16_to_float(a.deadzone << 1), 0.99f);
+            s = min(fix16_to_float(a.snapzone), 0.5f);
+            e = fix16_to_float(a.saturation << 3);
+        };
+        readAxis(axis, dead.x, snap.x, expo.x);
+        if (paired)
+            readAxis(axis ^ 1, dead.y, snap.y, expo.y);
+    }
+
+    vec2f_t apply(vec2f_t stick) const
+    {
+        return controlCalAxisState(stick, dead, snap, expo, paired);
+    }
+};
+
+void CONTROL_GetAxisHeatMap(int32_t axis, uint8_t *pixels, int32_t width, int32_t height,
+                            int32_t paletteBase, int32_t range, bool dither)
+{
+    if (!pixels || width < 2 || height < 2 || axis < 0 || axis >= min(joystick.numAxes, MAXJOYAXES)
+        || (unsigned)paletteBase > 255 || range < 2 || range > 255 - paletteBase)
+        return;
+
+    StickCurve const curve(axis);
+    bool const rotate = !curve.paired || (axis & 1);
+    auto out = pixels;
+    for (int y = curve.paired ? height - 1 : 0; y >= 0; --y)
+    {
+        for (int x = width - 1; x >= 0; --x)
+        {
+            float const u = (2.f / width) * x - 1.f;
+            float const v = (2.f / height) * y - 1.f;
+            vec2f_t const input = { rotate ? u : v, curve.paired ? (rotate ? v : u) : 0.f };
+            float const value = fabsf(curve.apply(input).x);
+            int color = value >= 1.f ? range : int((1.f - powf(2.f, -10.f * value)) * range);
+            if (curve.paired && dither && color > 0 && (x & 1) == (y & 1))
+                --color;
+            *out++ = uint8_t(paletteBase + color);
+        }
+    }
+    if (!curve.paired)
+        for (int y = 1; y < height; ++y)
+            Bmemcpy(pixels + y * width, pixels, width);
+}
+
 static void controlPollDevices(ControlInfo *const info)
 {
     memset(info, 0, sizeof(ControlInfo));
@@ -522,8 +655,23 @@ static void controlPollDevices(ControlInfo *const info)
 
     if (CONTROL_JoystickEnabled)
     {
-        for (int i=joystick.numAxes-1; i>=0; i--)
-            controlUpdateAxisState(i, info);
+        int const count = min(joystick.numAxes, MAXJOYAXES);
+        if (useStickCurves)
+        {
+            constexpr float norm = 1.f / 32767.f;
+            auto readAxis = [=](int i) { return max(joystick.pAxis[i] * norm, -1.f); };
+            for (int i = 0; i < count; ++i)
+            {
+                StickCurve const curve(i);
+                auto const stick = curve.apply({ readAxis(i), curve.paired ? readAxis(i + 1) : 0.f });
+                controlTransformToAxis(i, int(stick.x / norm), info);
+                if (curve.paired)
+                    controlTransformToAxis(++i, int(stick.y / norm), info);
+            }
+        }
+        else
+            for (int i = count - 1; i >= 0; --i)
+                controlUpdateAxisState(i, info);
     }
 
     controlUpdateButtonStates();
