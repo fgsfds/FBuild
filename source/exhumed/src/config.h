@@ -99,6 +99,7 @@ enum {
 	gamefunc_AutoRun,
     gamefunc_Map_Follow_Mode,
 	gamefunc_Third_Person_View,
+	gamefunc_Last_Weapon,
 	kMaxGameFunctions
 };
 

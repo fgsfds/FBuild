@@ -99,6 +99,7 @@ char gamefunctions[NUMGAMEFUNCTIONS][MAXGAMEFUNCLEN] =
    "Show_Console",
    "Quick_Save",
    "Quick_Load",
+   "Alt_Weapon",
    };
 
 #ifdef __SETUP__
@@ -165,6 +166,7 @@ const char keydefaults[NUMGAMEFUNCTIONS*2][MAXGAMEFUNCLEN] =
    "`", "",
    "F6", "",
    "F9", "",
+   "V", "",
    };
 
 const char oldkeydefaults[NUMGAMEFUNCTIONS*2][MAXGAMEFUNCLEN] =
@@ -229,6 +231,7 @@ const char oldkeydefaults[NUMGAMEFUNCTIONS*2][MAXGAMEFUNCLEN] =
    "`", "",
    "F6", "",
    "F9", "",
+   "V", "",
    };
 
 static const char * mousedefaults[MAXMOUSEBUTTONS] =

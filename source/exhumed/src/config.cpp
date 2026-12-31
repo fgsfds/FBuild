@@ -87,6 +87,7 @@ const char gamefunctions[kMaxGameFunctions][kMaxGameFuncLen] =
     "AutoRun",
     "Map_Follow_Mode",
 	"Third_Person_View",
+    "Last_Weapon",
 };
 
 const char keydefaults[kMaxGameFunctions * 2][kMaxGameFuncLen] =
@@ -135,6 +136,7 @@ const char keydefaults[kMaxGameFunctions * 2][kMaxGameFuncLen] =
     "CapLck", "",
     "F", "",
 	"F7", "",
+    "Q", "",
 };
 
 const char oldkeydefaults[kMaxGameFunctions * 2][kMaxGameFuncLen] =
@@ -183,6 +185,7 @@ const char oldkeydefaults[kMaxGameFunctions * 2][kMaxGameFuncLen] =
     "CapLck", "",
     "F", "",
 	"F7", "",
+    "Q", "",
 };
 
 static const char *mousedefaults[MAXMOUSEBUTTONS] =
@@ -301,6 +304,7 @@ void SetupGameButtons()
     CONTROL_DefineFlag(gamefunc_Previous_Weapon,        kFalse);
     CONTROL_DefineFlag(gamefunc_AutoRun,                kFalse);
     CONTROL_DefineFlag(gamefunc_Map_Follow_Mode,        kFalse);
+    CONTROL_DefineFlag(gamefunc_Last_Weapon,            kFalse);
     CONTROL_DefineFlag(gamefunc_Third_Person_View,      kFalse);
 }
 
