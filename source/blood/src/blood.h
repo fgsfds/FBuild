@@ -26,21 +26,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "resource.h"
 #include "db.h"
 
-struct INIDESCRIPTION {
-    const char *pzName;
-    const char *pzFilename;
-    const char **pzArts;
-    int nArts;
-};
-
-struct INICHAIN {
-    INICHAIN *pNext;
-    char zName[BMAX_PATH];
-    INIDESCRIPTION *pDescription;
-};
-
-extern INICHAIN *pINIChain;
-extern INICHAIN const*pINISelected;
+#include "campaign.h"
 
 enum INPUT_MODE {
     INPUT_MODE_0 = 0,

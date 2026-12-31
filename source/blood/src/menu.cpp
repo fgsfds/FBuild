@@ -2733,65 +2733,17 @@ static void UpdateSaveGameItemText(int slot, bool empty = false)
     items[slot]->at37 = empty;
 }
 
-class SavePrompt : public CGameMenuItemYesNoQuit
+void OnSaveDeleted(int slot)
 {
-    CGameMenu menu;
-    CGameMenuItemTitle title;
-    char question[64] = {};
-    CGameMenuItemText text;
-
-public:
-    explicit SavePrompt(const char *heading)
-        : CGameMenuItemYesNoQuit("[Y/N]", 0, 20, 110, 280, 1, 0),
-          title(heading, 1, 160, 20, 2038), text(question, 0, 160, 100, 1)
+    restoreGameDifficulty[slot] = 2;
+    Bstrcpy(strRestoreGameStrings[slot], slot == kQuickSaveSlot ? "Quicksave: -" : "<Empty>");
+    if (slot == kQuickSaveSlot)
     {
-        extern CGameMenuItemQAV itemBloodQAV;
-        menu.Add(&title, false);
-        menu.Add(&text, false);
-        menu.Add(this, true);
-        menu.Add(&itemBloodQAV, false);
+        itemLoadGameQuick.bEnable = 0;
+        menuLoadGame.SetFocusItem(&itemLoadGame1);
     }
-
-    void Ask(const char *action, int slot)
-    {
-        Bsnprintf(question, sizeof(question), "%s \"%s\"?", action, strRestoreGameStrings[slot]);
-        gGameMenuMgr.Push(&menu, -1);
-    }
-};
-
-class DeleteSavePrompt : public SavePrompt
-{
-public:
-    int slot;
-    DeleteSavePrompt() : SavePrompt("DELETE") {}
-
-    bool Event(CGameMenuEvent &event) override
-    {
-        if (event.at0 == kMenuEventKey && event.at2 == sc_Y)
-        {
-            if (!DeleteSaveSlot(slot))
-                viewSetMessage("Could not delete saved game");
-            else if (slot == kQuickSaveSlot)
-            {
-                itemLoadGameQuick.bEnable = 0;
-                menuLoadGame.SetFocusItem(&itemLoadGame1);
-            }
-            else
-                UpdateSaveGameItemText(slot, true);
-            return true;
-        }
-        return event.at0 == kMenuEventEscape || (event.at0 == kMenuEventKey && event.at2 == sc_N);
-    }
-};
-
-void ConfirmDeleteSave(int slot)
-{
-    if ((unsigned)slot >= kSaveSlotCount || !gSaveGameOptions[slot].zLevelName[0])
-        return;
-
-    static DeleteSavePrompt prompt;
-    prompt.slot = slot;
-    prompt.Ask("Delete", slot);
+    else
+        UpdateSaveGameItemText(slot, true);
 }
 
 static void SaveSlot(int slot, char const *name)

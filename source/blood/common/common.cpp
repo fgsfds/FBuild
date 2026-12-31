@@ -147,16 +147,32 @@ void G_ExtInit(void)
         Paths_UseProfile(APPNAME, APPBASENAME);
 }
 
-static int32_t G_TryLoadingGrp(char const * const grpfile)
+static void G_LoadMainGroup()
 {
-    int32_t i;
+    auto const *name = G_GrpFile();
+    int group = initgroupfile(name);
+    char adjacent[BMAX_PATH];
+    if (group < 0 && !g_grpNamePtr)
+    {
+        // A launcher may keep the writable profile and game data in a
+        // different working directory. Look up just our own runtime pack.
+        char *directory = Bgetappdir();
+        if (directory && (unsigned)Bsnprintf(adjacent, sizeof(adjacent), "%s/%s", directory, name) < sizeof(adjacent))
+        {
+            int const previous = pathsearchmode;
+            pathsearchmode = 1;
+            group = initgroupfile(adjacent);
+            pathsearchmode = previous;
+            if (group >= 0)
+                name = adjacent;
+        }
+        Xfree(directory);
+    }
 
-    if ((i = initgroupfile(grpfile)) == -1)
-        LOG_F(WARNING, "Could not find main data file \"%s\"!", grpfile);
+    if (group < 0)
+        LOG_F(WARNING, "Could not find main data file \"%s\"!", name);
     else
-        LOG_F(INFO, "Using \"%s\" as main game data file.", grpfile);
-
-    return i;
+        LOG_F(INFO, "Using \"%s\" as main game data file.", name);
 }
 
 void G_LoadGroups(int32_t autoload)
@@ -170,16 +186,10 @@ void G_LoadGroups(int32_t autoload)
             Bstrcpy(TEXCACHEFILE, path);
 #endif
     }
-    const char *grpfile = G_GrpFile();
-    G_TryLoadingGrp(grpfile);
+    G_LoadMainGroup();
 
     if (autoload)
-    {
         G_LoadGroupsInDir("autoload");
-
-        //if (i != -1)
-        //    G_DoAutoload(grpfile);
-    }
 
     if (buildvfs_has_moddir())
     {
@@ -202,6 +212,9 @@ void G_LoadGroups(int32_t autoload)
     }
 
     loaddefinitions_game(BLOODWIDESCREENDEF, TRUE);
+#ifdef BLOOD_EXTRA_DEF
+    loaddefinitions_game(BLOOD_EXTRA_DEF, TRUE);
+#endif
     loaddefinitions_game(G_DefFile(), TRUE);
 
     struct strllist *s;
@@ -417,6 +430,10 @@ void G_LoadGroupsInDir(const char *dirname)
 
         for (rec=fnlist.findfiles; rec; rec=rec->next)
         {
+            // Each executable loads its own runtime pack explicitly. A mod
+            // directory can also be the directory containing both ports.
+            if (!Bstrcasecmp(rec->name, "nblood.pk3") || !Bstrcasecmp(rec->name, "notblood.pk3"))
+                continue;
             if ((unsigned)Bsnprintf(buf, sizeof(buf), "%s/%s", dirname, rec->name) >= sizeof(buf))
                 continue;
             LOG_F(INFO, "Using group file \"%s\".", buf);

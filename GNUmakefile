@@ -23,8 +23,11 @@ endef
 define expandobjs
 $$(addprefix $$($$(call parent,$1)_obj)/,$$(addsuffix .$$o,$$(basename $$($1_objs) $$($1_rsrc_objs) $$($1_gen_objs))))
 endef
+define sourcepath
+$(if $(and $($1_shared),$(wildcard $($1_shared)/$2)),$($1_shared),$($1_src))/$2
+endef
 define expandsrcs
-$(addprefix $($(call parent,$1)_src)/,$($1_objs)) $(addprefix $($(call parent,$1)_rsrc)/,$($1_rsrc_objs)) $(addprefix $($(call parent,$1)_obj)/,$($1_gen_objs))
+$(foreach file,$($1_objs),$(call sourcepath,$(call parent,$1),$(file))) $(addprefix $($(call parent,$1)_rsrc)/,$($1_rsrc_objs)) $(addprefix $($(call parent,$1)_obj)/,$($1_gen_objs))
 endef
 define expanddeps
 $(strip $1 $(foreach j,$1,$(call $0,$($j_deps))))
@@ -359,7 +362,8 @@ blood_src := $(blood_root)/src
 blood_rsrc := $(blood_root)/rsrc
 blood_obj := $(obj)/$(blood)
 
-blood_cflags := -I$(blood_src)
+blood_shared := $(blood_root)/common
+blood_cflags := -I$(blood_src) -I$(blood_shared)
 
 blood_game_deps := audiolib mact libsmackerdec
 
@@ -401,6 +405,8 @@ blood_game_objs := \
 	barf.cpp \
 	callback.cpp \
 	choke.cpp \
+	campaign.cpp \
+	savemenu.cpp \
 	common.cpp \
 	config.cpp \
 	controls.cpp \
@@ -453,7 +459,7 @@ ifeq ($(NOONE_EXTENSIONS),1)
     blood_game_objs += nnextstr.cpp
     blood_game_objs += nnextcitem.cpp
     blood_game_objs += nnextslaser.cpp
-    blood_game_objs += nnextcdud.cpp
+    blood_game_objs += nnextcdud.cpp cdudfile.cpp
     blood_game_objs += aicdud.cpp
     blood_game_objs += aipatrol.cpp
 endif
@@ -836,6 +842,14 @@ $$($1_obj)/%.$$o: $$($1_src)/%.cpp | $$($1_obj)
 	$$(COMPILE_STATUS)
 	$$(call MKDIR,$$(dir $$@))
 	$$(RECIPE_IF) $$(COMPILER_CXX) $$($1_cflags) -c $$< -o $$@ $$(RECIPE_RESULT_COMPILE)
+
+# Shared implementations still use the target's game headers and object directory.
+ifneq (,$($1_shared))
+$$($1_obj)/%.$$o: $$($1_shared)/%.cpp | $$($1_obj)
+	$$(COMPILE_STATUS)
+	$$(call MKDIR,$$(dir $$@))
+	$$(RECIPE_IF) $$(COMPILER_CXX) $$($1_cflags) -c $$< -o $$@ $$(RECIPE_RESULT_COMPILE)
+endif
 
 $$($1_obj)/%.$$o: $$($1_obj)/%.c | $$($1_obj)
 	$$(COMPILE_STATUS)
