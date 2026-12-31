@@ -53,6 +53,7 @@ Download the [Windows x64 release](https://github.com/fgsfds/FBuild/releases/lat
 
 - **Duke Nukem 3D** plays the final input in DOS demos. Projectile aim, explosions, water movement, multiplayer switches and respawns now follow the original game during playback.
 - **Rednukem recordings** play and rewind through snapshots. Older recordings with damaged snapshots replay from the original inputs.
+- **Nuclear Winter** no longer treats E2L7 scenery as Duke Nukem 64 characters, keeping the demo in sync.
 - **NAM** reproduces DOS airstrike movement, sniper rifle timing, leaning and sprite effects during demo playback.
 - **WWII GI** demos use the original Colt firing pattern, lean angles and debris behavior.
 - **Redneck Rampage and Rides Again** follow DOS weapon, collision and pickup rules during playback. Hidden skies no longer trigger thunder in Redneck Rampage. Rides Again also reproduces vehicle movement and debris.

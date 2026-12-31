@@ -2550,6 +2550,12 @@ rrbloodpool_fallthrough:
             changespritestat(newSprite, STAT_MISC);
             break;
 
+        case DN64TILE3821__STATIC:
+        case DN64TILE3805__STATIC:
+        case DN64TILE3797__STATIC:
+            // DOS add-ons such as Nuclear Winter reuse these Duke 64 tile numbers for scenery.
+            if (!REALITY) goto default_case;
+            fallthrough__;
         case PODFEM1__STATIC:
             if (RR) goto default_case;
             if (!REALITY)
@@ -2557,9 +2563,6 @@ rrbloodpool_fallthrough:
             fallthrough__;
         case FEM5__STATIC:
         case FEM6__STATIC:
-        case DN64TILE3821__STATIC:
-        case DN64TILE3805__STATIC:
-        case DN64TILE3797__STATIC:
             if (REALITY)
             {
                 if (pSprite->picnum == PODFEM1)
