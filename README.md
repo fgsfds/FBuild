@@ -17,6 +17,18 @@ Download the [Windows x64 release](https://github.com/fgsfds/FBuild/releases/lat
 
 Extract `notblood_win64_*.zip` and run `notblood.exe` to play [NotBlood](https://github.com/clipmove/NotBlood). Keep `notblood.pk3` beside it. You can install it on its own or alongside NBlood. Both can use the same Blood game files. For multiplayer, use the same port and a compatible version on every machine.
 
+### Launch options
+
+Run any port with `-help` to list shared and game-specific options. Use one dash and a separate value. Quote paths containing spaces. Unknown options, missing values and conflicting modes exit with code 2.
+
+```text
+rednukem -nosetup -nologo -nodemo -game_dir "D:\Games\Redneck Rampage" -grp "My Addon.grp"
+nblood -ini BLOOD.INI -episode 1 -level 2 -skill 2
+pcexhumed -cfg "My settings.cfg" -playback run.vcr
+```
+
+Legacy aliases are removed. Use `-nologo` to skip intros and `-nodemo` to skip automatic demos. Use `-grp`, `-path`, `-def` and `-defmodule` for extra archives, search paths, definitions and definition modules. Rednukem also accepts `-con` and `-conmodule`. Episode and level numbers start at 1.
+
 ### Controls and screenshots
 
 **Q** recalls the last weapon. **V** selects an alternate weapon where supported, including Blood’s explosives. **X** uses alternate fire where available. Rednukem’s Quick Kick moves to **Z**. Clear an existing key assignment before reusing that key. Keyboard setup offers modern and classic defaults.
@@ -64,7 +76,7 @@ NBlood also recognizes its earlier enhanced recordings by their header.
 
 - **Game detection.** FBuild searches all Steam libraries, even when Windows has no installation path on record. It recognizes more editions of Duke Nukem 3D, both Redneck Rampage games, both Witchaven games, and the DOS files bundled with Blood: Fresh Supply, Blood: Refreshed Supply and PowerSlave.
 - **Windows launchers.** NBlood, Rednukem and PCExhumed show filenames without folder paths. Same-named files remain independently selectable. NotBlood keeps its original launcher with Quick Start.
-- **Startup options.** NBlood, NotBlood, Rednukem and PCExhumed honor `-nosetup` on the first run. Rednukem respects `-quick` and `-nologo` in both Redneck games. Its new `-nodemo` option skips automatic demos that could crash on missing maps. You can still play a demo explicitly.
+- **Startup options.** NBlood, NotBlood, Rednukem and PCExhumed honor `-nosetup` on the first run. Use `-nologo` to skip startup sequences. The `-nodemo` option skips automatic demos that could crash on missing maps. You can still play a demo explicitly.
 
 ### Saves and profiles
 

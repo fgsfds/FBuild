@@ -96,6 +96,8 @@ unsigned int nMaxAlloc = 0x4000000;
 
 bool bCustomName = false;
 char bAddUserMap = false;
+static int bUseInternalE, bUseInternalL;
+static bool bUseInternalMap;
 bool bNoDemo = false;
 bool bQuickStart = false;
 bool bNoAutoLoad = false;
@@ -1189,28 +1191,19 @@ void ProcessFrame(void)
 }
 
 SWITCH switches[] = {
-    { "?", 0, 0 },
-    { "help", 0, 0 },
     { "broadcast", 1, 0 },
     { "map", 2, 1 },
-    { "masterslave", 3, 0 },
-    //{ "net", 4, 1 },
-    { "nodudes", 5, 1 },
+    { "nomonsters", 5, 0 },
+    { "level", 4, 1 },
+    { "episode", 72, 1 },
     { "playback", 6, 1 },
     { "record", 7, 1 },
     { "robust", 8, 0 },
     { "skill", 10, 1 },
-    //{ "nocd", 11, 0 },
-    //{ "8250", 12, 0 },
     { "ini", 13, 1 },
     { "noaim", 14, 0 },
-    //{ "f", 15, 1 },
-    { "control", 16, 1 },
-    { "vector", 17, 1 },
-    { "quick", 18, 0 },
-    //{ "getopt", 19, 1 },
-    //{ "auto", 20, 1 },
-    { "pname", 21, 1 },
+    { "nologo", 18, 0 },
+    { "name", 21, 1 },
     { "noresend", 22, 0 },
     { "silentaim", 23, 0 },
     { "nodemo", 25, 0 },
@@ -1221,11 +1214,10 @@ SWITCH switches[] = {
     { "maxalloc", 29, 1 },
 #endif
     { "server", 30, 1 },
-    { "client", 31, 1 },
+    { "connect", 31, 1 },
     { "noautoload", 32, 0 },
     { "portable", 33, 0 },
     { "cachesize", 34, 1 },
-    { "g", 35, 1 },
     { "grp", 35, 1 },
     { "game_dir", 36, 1 },
     { "cfg", 9, 1 },
@@ -1237,84 +1229,13 @@ SWITCH switches[] = {
     { "setup", 37, 0 },
     { "nosetup", 38, 0 },
     { "port", 39, 1 },
-    { "h", 40, 1 },
-    { "mh", 41, 1 },
-    { "j", 42, 1 },
-    { "c", 43, 1 },
-    { "conf", 43, 1 },
-    { "noconsole", 43, 0 },
+    { "def", 40, 1 },
+    { "defmodule", 41, 1 },
+    { "path", 42, 1 },
     { "noinstancechecking", 43, 0 },
-    { "s", 44, 1 },
     { "savedir", 45, 1 },
     { NULL, 0, 0 }
 };
-
-void PrintHelp(void)
-{
-    char tempbuf[128];
-    static char const s[] = "Usage: " APPBASENAME " [files] [options]\n"
-        "Example: " APPBASENAME " -portable -cfg myconfig.cfg -map nukeland.map\n\n"
-        "Files can be of type [grp|zip|map|def]\n"
-        "\n"
-        "-art [file.art]\tSpecify an art base file name\n"
-        "-cachesize #\tSet cache size in kB\n"
-        FBUILD_PROFILE_HELP
-        "-client [host]\tConnect to a multiplayer game\n"
-        "-savedir [dir]\tStore saved games in a separate directory\n"
-        "-game_dir [dir]\tSpecify game data directory\n"
-        "-g [file.grp]\tLoad additional game data\n"
-        "-h [file.def]\tLoad an alternate definitions file\n"
-        "-ini [file.ini]\tSpecify an INI file name (default is blood.ini)\n"
-        "-j [dir]\t\tAdd a directory to " APPNAME "'s search list\n"
-        "-map [file.map]\tLoad an external map file\n"
-        "-mh [file.def]\tInclude an additional definitions module\n"
-        "-noautoload\tDisable loading from autoload directory\n"
-        "-nodemo\t\tNo Demos\n"
-        "-nodudes\tNo monsters\n"
-        "-pname\t\tOverride player name setting from config file\n"
-        "-rff\t\tSpecify an RFF file for Blood game resources\n"
-        "-s\t\tStart game on difficulty level; Range:0..4; Default:2;\n\n"
-        "-server [players]\tStart a multiplayer server\n"
-#ifdef STARTUP_SETUP_WINDOW
-        "-setup/nosetup\tEnable or disable startup window\n"
-#endif
-        "-skill\t\tSet player handicap; Range:0..4; Default:2; (NOT difficulty level.)\n"
-        "-snd\t\tSpecify an RFF Sound file name\n"
-        ;
-#ifdef WM_MSGBOX_WINDOW
-    Bsnprintf(tempbuf, sizeof(tempbuf), APPNAME " %s", s_buildRev);
-    wm_msgbox(tempbuf, s);
-#else
-    LOG_F(INFO, "%s", s);
-#endif
-#if 0
-    puts("Blood Command-line Options:");
-    // NUKE-TODO:
-    puts("-?            This help");
-    //puts("-8250         Enforce obsolete UART I/O");
-    //puts("-auto         Automatic Network start. Implies -quick");
-    //puts("-getopt       Use network game options from file.  Implies -auto");
-    puts("-broadcast    Set network to broadcast packet mode");
-    puts("-masterslave  Set network to master/slave packet mode");
-    //puts("-net          Net mode game");
-    //puts("-noaim        Disable auto-aiming");
-    //puts("-nocd         Disable CD audio");
-    puts("-nodudes      No monsters");
-    puts("-nodemo       No Demos");
-    puts("-robust       Robust network sync checking");
-    puts("-skill        Set player handicap; Range:0..4; Default:2; (NOT difficulty level.)");
-    puts("-quick        Skip Intro screens and get right to the game");
-    puts("-pname        Override player name setting from config file");
-    puts("-map          Specify a user map");
-    puts("-playback     Play back a demo");
-    puts("-record       Record a demo");
-    puts("-art          Specify an art base file name");
-    puts("-snd          Specify an RFF Sound file name");
-    puts("-RFF          Specify an RFF file for Blood game resources");
-    puts("-ini          Specify an INI file name (default is blood.ini)");
-#endif
-    exit(0);
-}
 
 void ParseOptions(void)
 {
@@ -1336,8 +1257,7 @@ void ParseOptions(void)
             break;
 #endif
         case 0:
-            PrintHelp();
-            break;
+            return;
         //case 19:
         //    byte_148eec = 1;
         //case 20:
@@ -1365,7 +1285,7 @@ void ParseOptions(void)
         case 21:
             if (OptArgc < 1)
                 ThrowError("Missing argument");
-            strcpy(gPName, OptArgv[0]);
+            Bstrncpyz(gPName, OptArgv[0], sizeof(gPName));
             bCustomName = 1;
             break;
         case 2:
@@ -1377,14 +1297,14 @@ void ParseOptions(void)
             bAddUserMap = 1;
             bNoDemo = 1;
             break;
-        case 3:
-            gPacketMode = PACKETMODE_2;
-            break;
         case 4:
-            //if (OptArgc < 1)
-            //    ThrowError("Missing argument");
-            //if (gGameOptions.nGameType == kGameTypeSinglePlayer)
-            //    gGameOptions.nGameType = kGameTypeBloodBath;
+        case 72:
+            if (option == 4)
+                bUseInternalL = ClipRange(atoi(OptArgv[0]), 1, kMaxLevels)-1;
+            else
+                bUseInternalE = ClipRange(atoi(OptArgv[0]), 1, kMaxEpisodes)-1;
+            bUseInternalMap = 1;
+            bNoDemo = 1;
             break;
         case 30:
             if (OptArgc < 1)
@@ -1465,51 +1385,6 @@ void ParseOptions(void)
             if (option == 70) g_appProfile.demoDirArg = OptArgv[0];
             if (option == 71) g_appProfile.shotDirArg = OptArgv[0];
             break;
-        case 10:
-            if (OptArgc < 1)
-                ThrowError("Missing argument");
-            gSkill = ClipRange(strtoul(OptArgv[0], NULL, 0), 0, 4);
-            break;
-        case 15:
-            break;
-        case -2:
-        {
-            const char *k = PathExtension(OptFull);
-            if (k)
-            {
-                if (!Bstrcasecmp(k, ".map"))
-                {
-                    if (Bstrlen(OptFull) >= sizeof(gUserMapFilename))
-                        ThrowError("Path too long: %s", OptFull);
-                    Bstrcpy(gUserMapFilename, OptFull);
-                    bAddUserMap = 1;
-                    bNoDemo = 1;
-                }
-                else if (!Bstrcasecmp(k, ".grp") || !Bstrcasecmp(k, ".zip") || !Bstrcasecmp(k, ".pk3") || !Bstrcasecmp(k, ".pk4"))
-                {
-                    G_AddGroup(OptFull);
-                }
-                else if (!Bstrcasecmp(k, ".def"))
-                {
-                    clearDefNamePtr();
-                    g_defNamePtr = dup_filename(OptFull);
-                    LOG_F(INFO, "Using DEF file \"%s\".", g_defNamePtr);
-                    continue;
-                }
-            }
-            else
-            {
-                if (Bstrlen(OptFull) >= sizeof(gUserMapFilename))
-                    ThrowError("Path too long: %s", OptFull);
-                Bstrcpy(gUserMapFilename, OptFull);
-                bAddUserMap = 1;
-                bNoDemo = 1;
-            }
-            break;
-        }
-        case 11:
-            //bNoCDAudio = 1;
-            break;
         case 32:
             LOG_F(INFO, "Autoload disabled");
             bNoAutoLoad = true;
@@ -1521,7 +1396,7 @@ void ParseOptions(void)
         {
             if (OptArgc < 1)
                 ThrowError("Missing argument");
-            uint32_t j = strtoul(OptArgv[0], NULL, 0);
+            uint32_t j = atoi(OptArgv[0]);
             MAXCACHE1DSIZE = j<<10;
             LOG_F(INFO, "Cache size: %dkB", j);
             break;
@@ -1566,16 +1441,16 @@ void ParseOptions(void)
                 ThrowError("Missing argument");
             G_AddPath(OptArgv[0]);
             break;
-        case 43: // conf, noconsole
+        case 43: // noinstancechecking
             break;
         case 45:
             if (OptArgc < 1 || !G_SetSaveDir(OptArgv[0]))
                 ThrowError("Invalid or inaccessible -savedir directory");
             break;
-        case 44:
+        case 10:
             if (OptArgc < 1)
                 ThrowError("Missing argument");
-            gSkill = ClipRange(strtoul(OptArgv[0], NULL, 0), 0, 4);
+            gSkill = ClipRange(atoi(OptArgv[0]), 0, 4);
             gGameOptions.nDifficulty = gSkill;
             gGameOptions.nDifficultyQuantity = gSkill;
             gGameOptions.nDifficultyHealth = gSkill;
@@ -1606,6 +1481,31 @@ static int32_t check_filename_casing(void)
 
 int app_main(int argc, char const * const * argv)
 {
+    static constexpr LaunchOption options[] = {
+        { "episode", "<number>", "Select an episode (one-based)" },
+        { "skill", "<number>", "Set difficulty" },
+        { "broadcast", "", "" },
+        { "robust", "", "" },
+        { "ini", "<file>", "Select campaign" },
+        { "noaim", "", "Disable auto-aim" },
+        { "name", "<name>", "Set player name" },
+        { "noresend", "", "" },
+        { "silentaim", "", "" },
+        { "art", "<prefix>", "Set the tile file prefix" },
+        { "snd", "<file>", "Select the sound RFF" },
+        { "rff", "<file>", "Select the game RFF" },
+        { "server", "<number>", "Host a game for this many players" },
+        { "connect", "<host>", "Connect to a server" },
+        { "port", "<number>", "Set network port" },
+#ifdef USE_QHEAP
+        { "maxalloc", "<number>", "Set heap size" },
+#endif
+        { nullptr, nullptr, nullptr }
+    };
+    int const result = CheckLaunchArguments(APPBASENAME, argc, argv, options);
+    if (result >= 0)
+        return result;
+
     char buffer[BMAX_PATH];
     margc = argc;
     margv = argv;
@@ -1734,8 +1634,8 @@ int app_main(int argc, char const * const * argv)
     LOG_F(INFO, "Loading tiles");
     if (pUserTiles)
     {
-        strcpy(buffer,pUserTiles);
-        strcat(buffer,"%03i.ART");
+        if ((unsigned)Bsnprintf(buffer, sizeof(buffer), "%s%%03i.ART", pUserTiles) >= sizeof(buffer))
+            ThrowError("ART prefix too long: %s", pUserTiles);
         if (!tileInit(0,buffer))
         {
             vfsReportAssetError(buffer, "missing or invalid custom art set");
@@ -1809,6 +1709,13 @@ int app_main(int argc, char const * const * argv)
         levelAddUserMap(gUserMapFilename);
         gStartNewGame = 1;
     }
+    if (bUseInternalMap)
+    {
+        bUseInternalE = ClipRange(bUseInternalE, 0, gEpisodeCount-1);
+        bUseInternalL = ClipRange(bUseInternalL, 0, gEpisodeInfo[bUseInternalE].nLevels-1);
+        levelSetupOptions(bUseInternalE, bUseInternalL);
+        levelRestart();
+    }
     SetupMenus();
     videoSetViewableArea(0, 0, xdim - 1, ydim - 1);
 
@@ -1858,7 +1765,7 @@ RESTART:
         gDemo.Playback();
     if (gDemo.nDemosFound > 0)
         gGameMenuMgr.Deactivate();
-    if (!bAddUserMap && !gGameStarted)
+    if (!bAddUserMap && !bUseInternalMap && !gGameStarted)
     {
         gGameMenuMgr.Push(&menuMain, -1);
         if (gGameOptions.nGameType != kGameTypeSinglePlayer)

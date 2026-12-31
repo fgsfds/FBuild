@@ -31,66 +31,23 @@ char const * const *margv;
 const char *OptArgv[16];
 int OptArgc;
 const char *OptFull;
-#ifdef _WIN32
-static const char SwitchChars[] = "-/";
-#else
-static const char SwitchChars[] = "-";
-#endif
 
+// The shared launch validator has already checked option names and arity.
+// Values are separate arguments, including absolute Unix paths.
 int GetOptions(SWITCH *switches)
 {
-    static const char *pChar = NULL;
-    static int OptIndex = 1;
-    if (!pChar)
+    static int index = 1;
+    if (index >= margc)
+        return kOptEnd;
+    OptFull = margv[index++];
+    for (auto opt = switches; opt->name; ++opt)
     {
-        if (OptIndex >= margc)
-            return kOptEnd;
-        pChar = margv[OptIndex++];
-        if (!pChar)
-            return kOptEnd;
+        if (OptFull[0] != '-' || Bstrcasecmp(OptFull + 1, opt->name))
+            continue;
+        OptArgc = 0;
+        while (OptArgc < opt->nArgs && index < margc)
+            OptArgv[OptArgc++] = margv[index++];
+        return opt->nID;
     }
-    OptFull = pChar;
-    if (!strchr(SwitchChars, *pChar))
-    {
-        pChar = NULL;
-        return kOptFull;
-    }
-    pChar++;
-    int i;
-    int nID;
-    for (i = 0; true; i++)
-    {
-        if (!switches[i].name)
-            return kOptInvalid;
-        int nLength = strlen(switches[i].name);
-        if (!Bstrncasecmp(pChar, switches[i].name, nLength) && (pChar[nLength]=='=' || pChar[nLength]==0))
-        {
-            pChar += nLength;
-            if (*pChar=='=')
-            {
-                pChar++;
-            }
-            else
-            {
-                pChar = NULL;
-            }
-            break;
-        }
-    }
-    nID = switches[i].nID;
-    OptArgc = 0;
-    while (OptArgc < switches[i].nArgs)
-    {
-        if (!pChar)
-        {
-            if (OptIndex >= margc)
-                break;
-            pChar = margv[OptIndex++];
-            if (strchr(SwitchChars, *pChar) != 0)
-                break;
-        }
-        OptArgv[OptArgc++] = pChar;
-        pChar = NULL;
-    }
-    return nID;
+    return kOptInvalid;
 }

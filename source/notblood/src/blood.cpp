@@ -1394,28 +1394,20 @@ void ProcessFrame(void)
 }
 
 SWITCH switches[] = {
-    { "?", 0, 0 },
-    { "help", 0, 0 },
     { "broadcast", 1, 0 },
     { "map", 2, 1 },
-    { "masterslave", 3, 0 },
-    { "level", 4, 2 },
-    { "nodudes", 5, 1 },
+    { "nomonsters", 5, 0 },
+    { "level", 4, 1 },
+    { "episode", 72, 1 },
     { "playback", 6, 1 },
     { "record", 7, 1 },
     { "robust", 8, 0 },
     { "skill", 10, 1 },
-    { "s", 11, 1 },
-    //{ "8250", 12, 0 },
     { "ini", 13, 1 },
     { "noaim", 14, 0 },
-    //{ "f", 15, 1 },
-    { "control", 16, 1 },
-    { "vector", 17, 1 },
-    { "quick", 18, 0 },
-    //{ "getopt", 19, 1 },
+    { "nologo", 18, 0 },
     { "auto", 20, 0 },
-    { "pname", 21, 1 },
+    { "name", 21, 1 },
     { "noresend", 22, 0 },
     { "silentaim", 23, 0 },
     { "nodemo", 25, 0 },
@@ -1426,11 +1418,10 @@ SWITCH switches[] = {
     { "maxalloc", 29, 1 },
 #endif
     { "server", 30, 1 },
-    { "client", 31, 1 },
+    { "connect", 31, 1 },
     { "noautoload", 32, 0 },
     { "portable", 33, 0 },
     { "cachesize", 34, 1 },
-    { "g", 35, 1 },
     { "grp", 35, 1 },
     { "game_dir", 36, 1 },
     { "cfg", 9, 1 },
@@ -1442,12 +1433,9 @@ SWITCH switches[] = {
     { "setup", 37, 0 },
     { "nosetup", 38, 0 },
     { "port", 39, 1 },
-    { "h", 40, 1 },
-    { "mh", 41, 1 },
-    { "j", 42, 1 },
-    { "c", 43, 1 },
-    { "conf", 43, 1 },
-    { "noconsole", 43, 0 },
+    { "def", 40, 1 },
+    { "defmodule", 41, 1 },
+    { "path", 42, 1 },
     { "noinstancechecking", 43, 0 },
     { "savedir", 66, 1 },
     { "mp_mode", 45, 1 },
@@ -1473,104 +1461,6 @@ SWITCH switches[] = {
     { "chatpipe", 65, 1 },
     { NULL, 0, 0 }
 };
-
-void PrintHelp(void)
-{
-    char tempbuf[128];
-    static char const s[] = "Usage: " APPBASENAME " [files] [options]\n"
-        "Example: " APPBASENAME " -portable -cfg myconfig.cfg -map nukeland.map\n\n"
-        "Files can be of type [grp|zip|map|def]\n"
-        "\n"
-        "-art [file.art]\tSpecify an art base file name\n"
-        "-auto\t\tAutomatic Network start. Implies -quick\n"
-        "-cachesize #\tSet cache size in kB\n"
-        FBUILD_PROFILE_HELP
-        "-client [host]\tConnect to a multiplayer game\n"
-        "-game_dir [dir]\tSpecify game data directory\n"
-        "-savedir [dir]\tStore saved games here\n"
-        "-g [file.grp]\tLoad additional game data\n"
-        "-h [file.def]\tLoad an alternate definitions file\n"
-        "-ini [file.ini]\tSpecify an INI file name (default is blood.ini)\n"
-        "-j [dir]\t\tAdd a directory to " APPNAME "'s search list\n"
-        "-map [file.map]\tLoad an external map file\n"
-        "-level [E M]\tLoad an internal map (e.g: 1 3)\n"
-        "-mh [file.def]\tInclude an additional definitions module\n"
-        "-noautoload\tDisable loading from autoload directory\n"
-        "-nodemo\t\tNo Demos\n"
-        "-nodudes\tNo monsters\n"
-        "-pname\t\tOverride player name setting from config file\n"
-        "-rff\t\tSpecify an RFF file for Blood game resources\n"
-        "-server [players]\tStart a multiplayer server\n"
-#ifdef STARTUP_SETUP_WINDOW
-        "-setup/nosetup\tEnable or disable startup window\n"
-#endif
-        "-skill [0-4]\tSet player handicap; Range:0..4; Default:2; (NOT difficulty level.)\n"
-        "-snd\t\tSpecify an RFF Sound file name\n"
-        ;
-    static char const s_extras[] = "Usage: " APPBASENAME " [files] [options]\n"
-        "Example: " APPBASENAME " -portable -cfg myconfig.cfg -map nukeland.map\n\n"
-        "Files can be of type [grp|zip|map|def]\n"
-        "\n"
-        "-mp_mode [0-2]\tSet game mode for multiplayer (0: co-op, 1: bloodbath, 2: teams)\n"
-        "-mp_score [1-255]\tSet score/lives limit for multiplayer\n"
-        "-mp_time [1-60]\tSet the time length for multiplayer\n"
-        "-mp_noexit\tDisables the exit button for multiplayer\n"
-        "-mp_noflag\tRemoves the flag for multiplayer teams mode\n"
-        "-mp_level [E M]\tSet level for multiplayer (e.g: 1 3)\n"
-        "-mp_diff [0-4]\tSet difficulty for multiplayer (0-4)\n"
-        "-mp_dudes [0-2]\tSet monster settings for multiplayer (0: none, 1: spawn, 2: respawn)\n"
-        "-mp_weaps [0-3]\tSet weapon settings for multiplayer (0: don't respawn, 1: permanent, 2: respawn, 3: respawn with markers)\n"
-        "-mp_items [0-2]\tSet item settings for multiplayer (0: don't respawn, 1: respawn, 2: respawn with markers)\n"
-        "-mp_spawn [0-2]\tSet the spawn location logic for multiplayer (0: random, 1: smart random, 2: distance)\n"
-        "-mp_protect [0-3]\tSet the spawn protect length for multiplayer\n"
-        "-mp_secwind [0-1]\tSet second wind logic for multiplayer\n"
-        "-mp_chaseview\tEnable chase view mode for multiplayer\n"
-        "-mp_holstering\tEnable holstering for multiplayer\n"
-        "-mp_spectating\tEnable spectating for multiplayer\n"
-        "-mp_map [map]\tSet user map path for multiplayer (e.g: filename.map)\n"
-        "-mp_mapclient [map]\tOverride user map for multiplayer clients (e.g: filename.map)\n"
-        "-netretry\t\tReattempts client connection automatically (hold down escape to end loop)\n"
-        "-clientport\tSets the local port used for network binding for clients\n"
-#if defined(_WIN32) // Windows only
-        "-chatpipe [0-1]\tSet the chatpipe functionality\n"
-#endif
-        ;
-#ifdef WM_MSGBOX_WINDOW
-    Bsnprintf(tempbuf, sizeof(tempbuf), APPNAME " %s", s_buildRev);
-    wm_msgbox(tempbuf, s);
-    wm_msgbox(tempbuf, s_extras);
-#else
-    LOG_F(INFO, "%s", s);
-    LOG_F(INFO, "%s", s_extras);
-#endif
-#if 0
-    puts("Blood Command-line Options:");
-    // NUKE-TODO:
-    puts("-?            This help");
-    //puts("-8250         Enforce obsolete UART I/O");
-    puts("-auto         Automatic Network start. Implies -quick");
-    //puts("-getopt       Use network game options from file.  Implies -auto");
-    puts("-broadcast    Set network to broadcast packet mode");
-    puts("-masterslave  Set network to master/slave packet mode");
-    //puts("-net          Net mode game");
-    //puts("-noaim        Disable auto-aiming");
-    //puts("-nocd         Disable CD audio");
-    puts("-nodudes      No monsters");
-    puts("-nodemo       No Demos");
-    puts("-robust       Robust network sync checking");
-    puts("-skill        Set player handicap; Range:0..4; Default:2; (NOT difficulty level.)");
-    puts("-quick        Skip Intro screens and get right to the game");
-    puts("-pname        Override player name setting from config file");
-    puts("-map          Specify a user map");
-    puts("-playback     Play back a demo");
-    puts("-record       Record a demo");
-    puts("-art          Specify an art base file name");
-    puts("-snd          Specify an RFF Sound file name");
-    puts("-RFF          Specify an RFF file for Blood game resources");
-    puts("-ini          Specify an INI file name (default is blood.ini)");
-#endif
-    exit(0);
-}
 
 static void SetUserMap(const char *name)
 {
@@ -1602,8 +1492,7 @@ void ParseOptions(void)
             break;
 #endif
         case 0:
-            PrintHelp();
-            break;
+            return;
         //case 19:
         //    byte_148eec = 1;
         case 20: // auto
@@ -1635,14 +1524,12 @@ void ParseOptions(void)
             bAddUserMap = 1;
             bNoDemo = 1;
             break;
-        case 3:
-            gPacketMode = PACKETMODE_2;
-            break;
         case 4:
-            if (OptArgc < 2)
-                ThrowError("Missing argument");
-            bUseInternalE = ClipRange(atoi(OptArgv[0]), 1, kMaxEpisodes)-1;
-            bUseInternalL = ClipRange(atoi(OptArgv[1]), 1, kMaxLevels)-1;
+        case 72:
+            if (option == 4)
+                bUseInternalL = ClipRange(atoi(OptArgv[0]), 1, kMaxLevels)-1;
+            else
+                bUseInternalE = ClipRange(atoi(OptArgv[0]), 1, kMaxEpisodes)-1;
             bUseInternalMap = 1;
             bNoDemo = 1;
             break;
@@ -1728,45 +1615,7 @@ void ParseOptions(void)
         case 10:
             if (OptArgc < 1)
                 ThrowError("Missing argument");
-            gSkill = ClipRange(strtoul(OptArgv[0], NULL, 0), 0, 4);
-            break;
-        case 15:
-            break;
-        case -2:
-        {
-            const char *k = PathExtension(OptFull);
-            if (k)
-            {
-                if (!Bstrcasecmp(k, ".map"))
-                {
-                    SetUserMap(OptFull);
-                    bAddUserMap = 1;
-                    bNoDemo = 1;
-                }
-                else if (!Bstrcasecmp(k, ".grp") || !Bstrcasecmp(k, ".zip") || !Bstrcasecmp(k, ".pk3") || !Bstrcasecmp(k, ".pk4"))
-                {
-                    G_AddGroup(OptFull);
-                }
-                else if (!Bstrcasecmp(k, ".def"))
-                {
-                    clearDefNamePtr();
-                    g_defNamePtr = dup_filename(OptFull);
-                    LOG_F(INFO, "Using DEF file \"%s\".", g_defNamePtr);
-                    continue;
-                }
-            }
-            else
-            {
-                SetUserMap(OptFull);
-                bAddUserMap = 1;
-                bNoDemo = 1;
-            }
-            break;
-        }
-        case 11:
-            if (OptArgc < 1)
-                ThrowError("Missing argument");
-            gSkill = ClipRange(strtoul(OptArgv[0], NULL, 0), 0, 4);
+            gSkill = ClipRange(atoi(OptArgv[0]), 0, 4);
             gGameOptions.nDifficulty = gSkill;
             gGameOptions.nEnemyQuantity = gSkill;
             gGameOptions.nEnemyHealth = gSkill;
@@ -1782,7 +1631,7 @@ void ParseOptions(void)
         {
             if (OptArgc < 1)
                 ThrowError("Missing argument");
-            uint32_t j = strtoul(OptArgv[0], NULL, 0);
+            uint32_t j = atoi(OptArgv[0]);
             MAXCACHE1DSIZE = j<<10;
             LOG_F(INFO, "Cache size: %dkB", j);
             break;
@@ -1828,7 +1677,7 @@ void ParseOptions(void)
                 ThrowError("Missing argument");
             G_AddPath(OptArgv[0]);
             break;
-        case 43: // conf, noconsole
+        case 43: // noinstancechecking
             break;
         case 45: // mp_mode
             if (OptArgc < 1)
@@ -1946,6 +1795,60 @@ static int32_t check_filename_casing(void)
 
 int app_main(int argc, char const * const * argv)
 {
+    static constexpr LaunchOption options[] = {
+        { "episode", "<number>", "Select an episode (one-based)" },
+        { "skill", "<number>", "Set difficulty" },
+        { "broadcast", "", "" },
+        { "robust", "", "" },
+        { "ini", "<file>", "Select campaign" },
+        { "noaim", "", "Disable auto-aim" },
+        { "name", "<name>", "Set player name" },
+        { "noresend", "", "" },
+        { "silentaim", "", "" },
+        { "art", "<prefix>", "Set the tile file prefix" },
+        { "snd", "<file>", "Select the sound RFF" },
+        { "rff", "<file>", "Select the game RFF" },
+        { "server", "<number>", "Host a game for this many players" },
+        { "connect", "<host>", "Connect to a server" },
+        { "port", "<number>", "Set network port" },
+        { "auto", "", "" },
+        { "mp_mode", "<number>", "" },
+        { "mp_score", "<number>", "" },
+        { "mp_time", "<number>", "" },
+        { "mp_noexit", "", "" },
+        { "mp_noflag", "", "" },
+        { "mp_level", "<number> <number>", "Set multiplayer episode and level" },
+        { "mp_diff", "<number>", "" },
+        { "mp_dudes", "<number>", "" },
+        { "mp_weaps", "<number>", "" },
+        { "mp_items", "<number>", "" },
+        { "mp_spawn", "<number>", "" },
+        { "mp_protect", "<number>", "" },
+        { "mp_secwind", "<number>", "" },
+        { "mp_chaseview", "", "" },
+        { "mp_holstering", "", "" },
+        { "mp_spectating", "", "" },
+        { "mp_map", "<file>", "" },
+        { "mp_mapclient", "<file>", "" },
+        { "netretry", "", "" },
+        { "clientport", "<number>", "" },
+        { "chatpipe", "<path>", "" },
+#ifdef USE_QHEAP
+        { "maxalloc", "<number>", "Set heap size" },
+#endif
+        { nullptr, nullptr, nullptr }
+    };
+    // Explorer can start NotBlood by dropping one mod directory on the executable.
+    bool const droppedDir =
+#ifdef _WIN32
+        argc == 2 && argv[1][0] != '-' && Bstrlen(argv[1]) < sizeof(g_modDir) && buildvfs_isdir(argv[1]);
+#else
+        false;
+#endif
+    int const result = droppedDir ? -1 : CheckLaunchArguments(APPBASENAME, argc, argv, options);
+    if (result >= 0)
+        return result;
+
     char buffer[BMAX_PATH];
     margc = argc;
     margv = argv;
@@ -1983,17 +1886,12 @@ int app_main(int argc, char const * const * argv)
     wm_setapptitle(APPNAME);
 
     memcpy(&gGameOptions, &gSingleGameOptions, sizeof(GAMEOPTIONS));
-#if defined(_WIN32)
-    bool const droppedDir = argc == 2 && argv[1][0] != '-' && buildvfs_isdir(argv[1]);
     if (droppedDir)
     {
-        if (Bstrlen(argv[1]) >= sizeof(g_modDir))
-            ThrowError("Invalid game directory");
         Bstrcpy(g_modDir, argv[1]);
         G_AddPath(g_modDir);
     }
     else
-#endif
         ParseOptions();
     if (!g_appProfile.init(APPBASENAME, ".dem", SetupFilename))
         return 5;
@@ -2100,8 +1998,8 @@ int app_main(int argc, char const * const * argv)
     LOG_F(INFO, "Loading tiles");
     if (pUserTiles)
     {
-        strcpy(buffer,pUserTiles);
-        strcat(buffer,"%03i.ART");
+        if ((unsigned)Bsnprintf(buffer, sizeof(buffer), "%s%%03i.ART", pUserTiles) >= sizeof(buffer))
+            ThrowError("ART prefix too long: %s", pUserTiles);
         if (!tileInit(0,buffer))
         {
             vfsReportAssetError(buffer, "missing or invalid custom art set");

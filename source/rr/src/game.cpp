@@ -8167,6 +8167,50 @@ static bool G_SelectCampaignSaves()
 
 int app_main(int argc, char const * const * argv)
 {
+    static constexpr LaunchOption options[] = {
+        { "episode", "<number>", "Select an episode (one-based)" },
+        { "skill", "<number>", "Set difficulty" },
+        { "addon", "<number>", "Select an expansion by number" },
+        { "nam", "", "Select NAM" },
+        { "napalm", "", "Select Napalm" },
+        { "gamegrp", "<file>", "Select the main game archive" },
+        { "con", "<file>", "Select a CON script" },
+        { "conmodule", "<file>", "Load an additional CON module" },
+        { "rts", "<file>", "Select a sound bank" },
+        { "name", "<name>", "Set player name" },
+        { "port", "<number>", "Set network port" },
+        { "nosound", "", "Disable sound" },
+        { "nomusic", "", "Disable music" },
+        { "playerai", "", "Enable simulated player AI" },
+        { "coop", "<number>", "" },
+        { "players", "<number>", "Set simulated player count" },
+        { "respawn", "<mode>", "enemies, items, inventory or all" },
+        { "weaponorder", "<digits>", "Set weapon preference (up to ten digits)" },
+        { "coords", "", "Show coordinates" },
+        { "condebug", "<number>", "Set CON debugging level" },
+        { "nocontroller", "", "" },
+        { "rotatesprite-no-widescreen", "", "" },
+#ifndef NETCODE_DISABLE
+        { "server", "", "Host a network game" },
+        { "connect", "<host>", "Connect to a server" },
+        { "password", "<password>", "Server password" },
+#endif
+#ifdef _WIN32
+        { "nodinput", "", "Disable DirectInput" },
+        { "noxinput", "", "Disable XInput" },
+#endif
+#ifdef HAVE_CLIPSHAPE_FEATURE
+        { "clipmap", "<file>", "Add a clip map" },
+#endif
+#if defined(RENDERTYPEWIN) && defined(USE_OPENGL)
+        { "forcegl", "", "Force OpenGL" },
+#endif
+        { nullptr, nullptr, nullptr }
+    };
+    int const result = CheckLaunchArguments(APPBASENAME, argc, argv, options);
+    if (result >= 0)
+        return result;
+
 #ifndef NETCODE_DISABLE
     if (enet_initialize() != 0)
         initprintf("An error occurred while initializing ENet.\n");

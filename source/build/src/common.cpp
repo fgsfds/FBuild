@@ -530,6 +530,117 @@ static void Steam_VisitLibraries(const char *filename, Visitor visit)
 
 AppProfile g_appProfile;
 
+static constexpr LaunchOption commonOptions[] = {
+    { "help", "", "Show usage and exit" },
+    { "setup", "", "Show the launcher" },
+    { "nosetup", "", "Bypass the launcher, including on first run" },
+    { "nologo", "", "Skip startup logos and movies" },
+    { "nodemo", "", "Skip automatic demos, allow explicit playback" },
+    { "playback", "<file>", "Play a demo" },
+    { "record", "<file>", "Record a DOS demo or an enhanced .edm" },
+    { "profile", "<dir>", "Use a custom profile root" },
+    { "portable", "", "Use the executable directory for the profile" },
+    { "cfg", "<file>", "Use a custom configuration file" },
+    { "configdir", "<dir>", "Set the configuration directory" },
+    { "savedir", "<dir>", "Set the save directory" },
+    { "logdir", "<dir>", "Set the log directory" },
+    { "demodir", "<dir>", "Set the demo directory" },
+    { "screenshotdir", "<dir>", "Set the screenshot directory" },
+    { "game_dir", "<dir>", "Select the game or mod directory" },
+    { "path", "<dir>", "Add a search directory" },
+    { "grp", "<file>", "Load an additional archive" },
+    { "def", "<file>", "Select a definitions file" },
+    { "defmodule", "<file>", "Load an additional definitions module" },
+    { "map", "<file>", "Start a user map" },
+    { "level", "<number>", "Start a level (one-based)" },
+    { "nomonsters", "", "Disable enemies" },
+    { "noautoload", "", "Disable automatic add-on loading" },
+    { "cachesize", "<number>", "Set cache size in KiB" },
+    { "noinstancechecking", "", "Allow another running instance" },
+    { nullptr, nullptr, nullptr }
+};
+
+int CheckLaunchArguments(const char *port, int argc, char const *const *argv, LaunchOption const *extra)
+{
+    auto error = [port](const char *reason, const char *option)
+    {
+        fprintf(stderr, "%s: %s %s. Use -help for usage.\\n", port, reason, option);
+        return 2;
+    };
+    auto find = [](LaunchOption const *list, const char *name)
+    {
+        while (list->name && Bstrcasecmp(list->name, name))
+            ++list;
+        return list;
+    };
+    auto print = [](LaunchOption const *list)
+    {
+        for (; list->name; ++list)
+            printf("  -%-19s %-19s %s\\n", list->name, list->arguments, list->description);
+    };
+    const char *chosen[4] = {};
+    bool episode = false;
+    for (int i = 1; i < argc; ++i)
+    {
+        auto const arg = argv[i];
+        if (!Bstrcasecmp(arg, "-help"))
+        {
+            printf("Usage: %s [options]\\n\\nCommon options\\n", port);
+            print(commonOptions);
+            printf("\\n%s options\\n", port);
+            print(extra);
+            return 0;
+        }
+        if (*arg != '-')
+            return error("unexpected argument", arg);
+        auto opt = find(commonOptions, arg + 1);
+        if (!opt->name)
+            opt = find(extra, arg + 1);
+        if (!opt->name)
+            return error("unknown option", arg);
+
+        auto is = [opt](const char *name) { return !Bstrcmp(opt->name, name); };
+        int const group = is("setup") || is("nosetup") ? 0 : is("profile") || is("portable") ? 1 :
+                          is("record") || is("playback") ? 2 : is("map") || is("level") ? 3 : -1;
+        if (group >= 0)
+        {
+            if (chosen[group])
+                return error("conflicting or repeated option", arg);
+            chosen[group] = arg;
+        }
+        episode |= is("episode");
+        if (episode && chosen[3] && !Bstrcasecmp(chosen[3], "-map"))
+            return error("cannot combine -episode with", "-map");
+        if (chosen[2] && !Bstrcasecmp(chosen[2], "-playback") && (chosen[3] || episode))
+            return error("cannot select a level or map with", "-playback");
+
+        for (auto p = opt->arguments; *p; ++p)
+        {
+            if (*p != '<')
+                continue;
+            if (++i >= argc || !argv[i][0] || argv[i][0] == '-')
+                return error("missing value for", arg);
+            if (Bstrlen(argv[i]) >= BMAX_PATH)
+                return error("value too long for", arg);
+            if (is("weaponorder") && (Bstrlen(argv[i]) > 10 || strspn(argv[i], "0123456789") != Bstrlen(argv[i])))
+                return error("invalid weapon order for", arg);
+            if (is("respawn") && Bstrcasecmp(argv[i], "all") && Bstrcasecmp(argv[i], "enemies") &&
+                Bstrcasecmp(argv[i], "items") && Bstrcasecmp(argv[i], "inventory"))
+                return error("invalid respawn mode for", arg);
+            if (!Bstrncmp(p, "<number>", 8))
+            {
+                char *end = nullptr;
+                long const value = strtol(argv[i], &end, 10);
+                if (*end || value < 0 || value >= INT32_MAX ||
+                    ((is("episode") || is("level") || is("cachesize")) && !value) ||
+                    (is("cachesize") && value > (INT32_MAX >> 10)) || (is("port") && value > 65535))
+                    return error("invalid number for", arg);
+            }
+        }
+    }
+    return -1;
+}
+
 const char **AppProfile::option(const char *name)
 {
     if (!Bstrcasecmp(name, "demodir")) return &demoDirArg;
