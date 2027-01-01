@@ -8,7 +8,7 @@ FBuild is an AI-assisted fork of NBlood. NBlood, NotBlood, Rednukem and PCExhume
 - For changes to mod loading, consult the [ordered resource implementation plan](./docs/ordered-resources-plan.md). It describes proposed behavior. Use [resource loading order](./docs/resources.md) for current behavior.
 - Keep original game data, existing saves, mods and launchers working. Keep profile paths independent of the working directory. Never delete `output/` wholesale. It can contain user saves.
 - Keep DOS-compatible demos on vanilla rules and enhanced EDMs on enhanced rules. Preserve intentional differences such as Rides Again vehicle behavior in sprite slot zero.
-- See the [player guide](./README.md), [issue triage](./docs/NBlood-triage.md) and [code review](./docs/review.md) for context.
+- See the [player guide](./README.md), [NBlood issue triage](./docs/NBlood-triage.md), [EDuke32 issues and upstream branch review](./docs/EDuke32-review.md) and [code review](./docs/review.md) for context.
 
 ## Verification and delivery
 
