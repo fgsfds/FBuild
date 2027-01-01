@@ -34,6 +34,8 @@ extern int32_t voting,vote_map,vote_episode;
 extern palette_t CrosshairColors;
 void G_SetupFilenameBasedMusic(char *nameBuf, const char *fileName, int levelNum);
 int G_EnterLevel(int gameMode);
+bool RT_WriteLevelStart(FILE *file);
+void RT_ReadLevelStart(int file);
 int G_FindLevelByFile(const char *fileName);
 void G_CacheMapData(void);
 void G_FreeMapState(int levelNum);

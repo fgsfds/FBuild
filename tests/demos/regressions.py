@@ -22,15 +22,23 @@ def check(data, work, case):
     if case in ("rr", "ra"):
         data = work / "redneck"
         ports.stage(case, data)
+    if case == "duke64":
+        data = work / "rom"
+        data.mkdir()
+        live.link_or_copy(kit.LOCAL / "duke64" / "duke.n64", data / "duke.n64")
     args = ports.runtime(data, work, "rednukem")
     config = ports.CONFIG.format(width=640, height=480)
     env = live.environment(CC_REGRESSION=case)
+    if case == "duke64":
+        # Duke 64 requires OpenGL. Keep the window on the private desktop.
+        env.pop("SDL_VIDEODRIVER")
+        config = config.replace("ScreenBPP = 8", "ScreenBPP = 32")
     ports.write_config(work, "rednukem", config)
     args += ["-nodemo"]
     if case.startswith("297-"):
         args += ["-addon", "3" if case == "297-vaca" else "2"]
     else:
-        group = {"rr": "REDNECK.GRP", "ra": "REDNECK.GRP"}
+        group = {"rr": "REDNECK.GRP", "ra": "REDNECK.GRP", "duke64": "duke.n64"}
         args += ["-gamegrp", group.get(case, "DUKE3D.GRP")]
     if case == "223":
         def art(width, color):
@@ -66,7 +74,12 @@ def main():
     with (report / "runner.log").open("w", encoding="utf-8") as log, tempfile.TemporaryDirectory(dir=report) as tmp:
         data = Path(tmp) / "duke"
         ports.stage("duke", data)
-        for case in CASES:
+        cases = CASES
+        if (kit.LOCAL / "duke64" / "duke.n64").is_file():
+            cases += ("duke64",)
+        else:
+            print("SKIP duke64 (missing local/duke64/duke.n64)", file=log)
+        for case in cases:
             work = Path(tmp) / case
             try:
                 check(data, work, case)

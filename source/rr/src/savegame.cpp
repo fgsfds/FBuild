@@ -479,7 +479,9 @@ int32_t G_LoadPlayer(savebrief_t & sv)
 
     else
     {
-        if (RR && headspritestat[106] >= 0)
+        if (REALITY)
+            RT_ReadLevelStart(fil);
+        else if (RR && headspritestat[106] >= 0)
         {
             // J. Cluck's stores the switch frame, but not the plant flag.
             g_chickenPlant = 0;
@@ -646,7 +648,8 @@ int32_t G_SavePlayer(savebrief_t & sv, bool isAutoSave)
             polymer_resetlights();
 #endif
 
-        if (sv_saveandmakesnapshot(fil, sv.name, 0, 0, 0, 0, isAutoSave) || !output.commit(replace))
+        if (sv_saveandmakesnapshot(fil, sv.name, 0, 0, 0, 0, isAutoSave)
+            || (REALITY && !RT_WriteLevelStart(fil)) || !output.commit(replace))
         {
             G_AddUserQuote("Could not write save file.");
             goto saveproblem;

@@ -16,6 +16,8 @@ Use an MSYS2 MINGW64 build environment on Windows. If the runner reports stale s
 
 Run `python tests/demos/build.py ports` and then `python tests/demos/regressions.py` on Windows with the local Duke, Caribbean, Nuclear Winter, Redneck Rampage and Rides Again data. The [observer](../tests/demos/engine/regressions.h) checks first-person weapons in both camera views and both switch states across saves in J. Cluck’s.
 
+For Duke 64, put a US ROM in `tests/demos/local/duke64/duke.n64`. The harness reports a skip if the file is absent. It uses OpenGL on the isolated desktop to check repeated level retries after loading a save.
+
 ## Local demo regression tests
 
 Use [tests/demos](../tests/demos/README.md) from the repo root. **Run and validate demos locally in FBuild fast-forward mode only.** Treat the saved DOS expectations as verified and authoritative. Skip DOS playback, including for failures. When specifically asked to author and verify new demos in DOS, establish their references there before their first FBuild run. Keep the suite out of GitHub Actions, ordinary builds and publication. The runner records differences and continues through the remaining cases.

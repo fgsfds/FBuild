@@ -142,6 +142,35 @@
             }
         }
     }
+    else if (!strcmp(test, "duke64"))
+    {
+        check(REALITY, "wrong ROM");
+        G_NewGame(0, 1, 2);
+        check(!G_EnterLevel(MODE_GAME), "Gun Crazy");
+        auto *p = g_player[0].ps;
+        // Carry equipment into the next map and discard subsequent pickups on retry.
+        p->ammo_amount[PISTOL_WEAPON] = 37;
+        p->gotweapon |= 1 << SHOTGUN_WEAPON;
+        p->curr_weapon = SHOTGUN_WEAPON;
+        p->ammo_amount[SHOTGUN_WEAPON] = 9;
+        p->inv_amount[GET_SHIELD] = 41;
+        p->last_extra = 73;
+        rt_levelnum = 3;
+        check(!G_EnterLevel(MODE_EOL), "Duke 64 transition");
+        p->ammo_amount[PISTOL_WEAPON] = 5;
+        savebrief_t sv("Retry");
+        check(!G_SavePlayer(sv, false), "Duke 64 save");
+        check(!G_EnterLevel(MODE_GAME) && !G_LoadPlayer(sv), "Duke 64 load");
+        for (int retry = 0; retry < 2; ++retry)
+        {
+            p->inv_amount[GET_SHIELD] = 0;
+            p->ammo_amount[SHOTGUN_WEAPON] = 1;
+            check(!G_EnterLevel(MODE_RESTART), "Duke 64 restart");
+            check(p->ammo_amount[PISTOL_WEAPON] == 37 && p->ammo_amount[SHOTGUN_WEAPON] == 9 &&
+                  (p->gotweapon & (1 << SHOTGUN_WEAPON)) && p->curr_weapon == SHOTGUN_WEAPON &&
+                  p->inv_amount[GET_SHIELD] == 41 && sprite[p->i].extra == 73, "wrong retry inventory");
+        }
+    }
     else
         check(false, "unknown case");
     puts("Regression passed");

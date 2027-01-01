@@ -2389,6 +2389,65 @@ void G_SetupFilenameBasedMusic(char *nameBuf, const char *fileName, int levelNum
     realloc_copy(&g_mapInfo[levelNum].musicfn, "dethtoll.mid");
 }
 
+// Only single-player Duke 64 retries use the inventory from level entry.
+// Keep the snapshot separate from the live player and the EDM data layout.
+struct LevelStart64
+{
+    uint32_t weapons;
+    int16_t ammo[MAX_WEAPONS], inventory[GET_MAX];
+    int16_t weapon, subweapon, icon, health;
+};
+static LevelStart64 levelStart64;
+static int startLevel64 = -1;
+
+static void RT_LevelStart(DukePlayer_t *p, int gameMode)
+{
+    if (g_netServer || ud.multimode != 1 || (gameMode & MODE_DEMO))
+        return;
+
+    auto &start = levelStart64;
+    if ((gameMode & MODE_RESTART) && startLevel64 == rt_levelnum)
+    {
+        p->gotweapon = start.weapons;
+        Bmemcpy(p->ammo_amount, start.ammo, sizeof(start.ammo));
+        Bmemcpy(p->inv_amount, start.inventory, sizeof(start.inventory));
+        p->curr_weapon = p->dn64_372 = start.weapon;
+        p->kickback_pic = start.weapon == PISTOL_WEAPON ? 5 : 0;
+        p->subweapon = start.subweapon;
+        p->inven_icon = start.icon;
+        p->last_extra = sprite[p->i].extra = start.health;
+        return;
+    }
+
+    startLevel64 = rt_levelnum;
+    start.weapons = p->gotweapon;
+    Bmemcpy(start.ammo, p->ammo_amount, sizeof(start.ammo));
+    Bmemcpy(start.inventory, p->inv_amount, sizeof(start.inventory));
+    start.weapon = p->curr_weapon;
+    start.subweapon = p->subweapon;
+    start.icon = p->inven_icon;
+    start.health = sprite[p->i].extra;
+}
+
+// Optional save-only trailer. Old saves have no entry inventory and retain
+// their pistol restart instead of inheriting a previous session's equipment.
+bool RT_WriteLevelStart(FILE *file)
+{
+    return startLevel64 != rt_levelnum || ud.multimode != 1 || g_netServer ||
+           (fwrite("D64S", 1, 4, file) == 4 && fwrite(&levelStart64, sizeof(levelStart64), 1, file) == 1);
+}
+
+void RT_ReadLevelStart(int file)
+{
+    startLevel64 = -1;
+    char tag[4];
+    if (kread(file, tag, 4) == 4 && !Bmemcmp(tag, "D64S", 4)
+        && kread(file, &levelStart64, sizeof(levelStart64)) == sizeof(levelStart64)
+        && (unsigned)levelStart64.weapon < MAX_WEAPONS && (unsigned)levelStart64.icon < ICON_MAX
+        && levelStart64.health > 0)
+        startLevel64 = rt_levelnum;
+}
+
 int G_EnterLevel(int gameMode)
 {
     int32_t i, mii;
@@ -2633,7 +2692,8 @@ int G_EnterLevel(int gameMode)
         }
     }
 
-    //PREMAP.C - replace near the my's at the end of the file
+    if (REALITY)
+        RT_LevelStart(pPlayer, gameMode);
 
     Net_NotifyNewGame();
     Net_ResetPrediction();
