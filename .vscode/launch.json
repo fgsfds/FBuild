@@ -5,61 +5,67 @@
             "name": "Debug Rednukem",
             "type": "cppdbg",
             "request": "launch",
-            "linux": {
-                "program": "${workspaceRoot}/rednukem",
-            },
+            "preLaunchTask": "Build Rednukem Debug",
+            "program": "${workspaceFolder}/output/rednukem",
             "windows": {
-                "program": "${workspaceRoot}/rednukem.exe",
+                "program": "${workspaceFolder}/output/rednukem.exe"
             },
-            "cwd": "${workspaceRoot}",
+            "cwd": "${workspaceFolder}/output"
         },
         {
             "name": "Debug NBlood",
             "type": "cppdbg",
             "request": "launch",
-            "linux": {
-                "program": "${workspaceRoot}/nblood",
-            },
+            "preLaunchTask": "Build NBlood Debug",
+            "program": "${workspaceFolder}/output/nblood",
             "windows": {
-                "program": "${workspaceRoot}/nblood.exe",
+                "program": "${workspaceFolder}/output/nblood.exe"
             },
-            "cwd": "${workspaceRoot}",
+            "cwd": "${workspaceFolder}/output"
+        },
+        {
+            "name": "Debug NotBlood",
+            "type": "cppdbg",
+            "request": "launch",
+            "preLaunchTask": "Build NotBlood Debug",
+            "program": "${workspaceFolder}/output/notblood",
+            "windows": {
+                "program": "${workspaceFolder}/output/notblood.exe"
+            },
+            "cwd": "${workspaceFolder}/output"
         },
         {
             "name": "Debug PCExhumed",
             "type": "cppdbg",
             "request": "launch",
-            "linux": {
-                "program": "${workspaceRoot}/pcexhumed",
-            },
+            "preLaunchTask": "Build PCExhumed Debug",
+            "program": "${workspaceFolder}/output/pcexhumed",
             "windows": {
-                "program": "${workspaceRoot}/pcexhumed.exe",
+                "program": "${workspaceFolder}/output/pcexhumed.exe"
             },
-            "cwd": "${workspaceRoot}",
-        }
+            "cwd": "${workspaceFolder}/output"
+        },
         {
             "name": "Debug ETekwar",
             "type": "cppdbg",
             "request": "launch",
-            "linux": {
-                "program": "${workspaceRoot}/etekwar",
-            },
+            "preLaunchTask": "Build ETekwar Debug",
+            "program": "${workspaceFolder}/output/etekwar",
             "windows": {
-                "program": "${workspaceRoot}/etekwar.exe",
+                "program": "${workspaceFolder}/output/etekwar.exe"
             },
-            "cwd": "${workspaceRoot}",
+            "cwd": "${workspaceFolder}/output"
         },
         {
             "name": "Debug EWitchaven",
             "type": "cppdbg",
             "request": "launch",
-            "linux": {
-                "program": "${workspaceRoot}/ewitchaven",
-            },
+            "preLaunchTask": "Build EWitchaven Debug",
+            "program": "${workspaceFolder}/output/ewitchaven",
             "windows": {
-                "program": "${workspaceRoot}/ewitchaven.exe",
+                "program": "${workspaceFolder}/output/ewitchaven.exe"
             },
-            "cwd": "${workspaceRoot}",
+            "cwd": "${workspaceFolder}/output"
         }
     ]
 }

@@ -146,6 +146,19 @@ NBlood also recognizes its earlier enhanced recordings by their header.
 - Windows x64 and Linux builds cover NBlood, NotBlood, Rednukem, PCExhumed and the experimental Witchaven and TekWar ports. Releases include the four Windows x64 ports listed above.
 - The standalone EDuke32, VoidSW and KenBuild programs and bundled editors have been removed. Steam game discovery still works without Steamworks.
 
+## Building from source
+
+Run GNU Make from the repository root. The default build produces NBlood, NotBlood, Rednukem and PCExhumed. Add `witchaven tekwar` to the `all` target to build the two experimental ports as well.
+
+| Platform | Prerequisites | Build all six |
+| --- | --- | --- |
+| Windows x64 | MSYS2 MINGW64 with Git, GNU Make and the x86_64 GCC toolchain | `make -j4 all witchaven tekwar SDLCONFIG= LTO=0` |
+| Ubuntu | `sudo apt install build-essential libflac-dev libvpx-dev libgtk2.0-dev libsdl2-dev` | `make -j4 all witchaven tekwar` |
+
+Run the executables from `output/`. Make copies each port’s PK3 there and stores intermediate files in `output/obj/`. For a single game, replace `all witchaven tekwar` with [its Make target](AGENTS.md#find-the-right-code). VS Code’s debug configurations build the selected port and launch it from `output/`. Start VS Code with Make, GCC and GDB on your `PATH`.
+
+`make clean` removes the executables for your platform, the copied PK3 files and build intermediates. It leaves your settings, saves, recordings and other game data in `output/` intact. Keep personal files outside `output/obj/`.
+
 ## Credits and licenses
 
 See the [original contributors](AUTHORS.md), [NotBlood credits](source/notblood/AUTHORS.md), [Build license](package/common/buildlic.txt) and [GNU GPL v2](package/common/gpl-2.0.txt).

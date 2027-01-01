@@ -4,14 +4,14 @@ FBuild is an AI-assisted fork of NBlood. It shares one Build engine across six e
 
 ## Find the right code
 
-| Make target | Executable | Game code | Coverage |
-| --- | --- | --- | --- |
-| `blood` | `nblood` | `source/blood/src` | Blood and Cryptic Passage, DOS compatibility |
-| `notblood` | `notblood` | `source/notblood/src` | Blood and Cryptic Passage, enhanced gameplay and multiplayer |
-| `rr` | `rednukem` | `source/rr` | Duke Nukem 3D and expansions, Duke Nukem 64, NAM, WWII GI, Redneck Rampage, Route 66 and Rides Again |
-| `exhumed` | `pcexhumed` | `source/exhumed` | PowerSlave / Exhumed |
-| `witchaven` | `ewitchaven` | `source/witchaven` | Witchaven I and II, experimental |
-| `tekwar` | `etekwar` | `source/tekwar` | TekWar, experimental |
+| Make target | Executable | Runtime archive | Game code | Coverage |
+| --- | --- | --- | --- | --- |
+| `blood` | `nblood` | `nblood.pk3` | `source/blood/src` | Blood and Cryptic Passage, DOS compatibility |
+| `notblood` | `notblood` | `notblood.pk3` | `source/notblood/src` | Blood and Cryptic Passage, enhanced gameplay and multiplayer |
+| `rr` | `rednukem` | `dn64widescreen.pk3` | `source/rr` | Duke Nukem 3D and expansions, Duke Nukem 64, NAM, WWII GI, Redneck Rampage, Route 66 and Rides Again |
+| `exhumed` | `pcexhumed` | `pcexhumed.pk3` | `source/exhumed` | PowerSlave / Exhumed |
+| `witchaven` | `ewitchaven` | None | `source/witchaven` | Witchaven I and II, experimental |
+| `tekwar` | `etekwar` | None | `source/tekwar` | TekWar, experimental |
 
 - Start in `source/build` for shared engine, filesystem, platform and rendering changes. Audio and input code also live in `source/audiolib` and `source/mact`.
 - Both Blood targets compile `source/blood/common` separately against their own headers. Keep compatible code there and keep divergent game rules, serialization, demos, network and menus in each port. Preserve the Windows NotBlood packing flags for shared structs and saves. See the [upstream credits](source/notblood/AUTHORS.md).
@@ -54,7 +54,7 @@ These notes cover changes since the upstream base `af094bfa6`. Use `git log --on
 ### Demo compatibility
 
 - Use [the shared mode policy](source/build/include/vanilla.h) and each port’s `VanillaMode()` for simulation changes. Keep file I/O, playback controls, attract screens and save protection tied to actual recording or playback. Never write a demo override back to the profile.
-- A DOS Blood DEM, Rednukem DMO or PowerSlave VCR forces vanilla rules. A native NBlood DEM or Rednukem EDM forces enhanced rules. NBlood’s DEM formats have different header signatures. NotBlood and PCExhumed record DOS formats. Apply the same rules to playback, recording, rewind and initialization.
+- DOS Blood DEM, Rednukem DMO and PowerSlave VCR files force vanilla rules. Each released port records and replays its own enhanced EDM format. Use `-record <file>` and `-playback <file>`. Keep the original Blood formats recognizable by header. Check the active rules during initialization, recording, playback and rewind, then verify that the saved preference is restored.
 - Ordinary single-player games use **Options → Game Setup → Vanilla Mode**. The Blood ports store `VanillaMode` in Game Options. Both nonzero legacy NotBlood values enable the same DOS rules. Rednukem and PCExhumed save `cl_vanilla` in the profile. The setting does not override live multiplayer rules or apply to Duke Nukem 64.
 
 - Duke Atomic playback processes the last complete input, including after rewind. Keep projectiles, blast damage, lean, underwater kicks and respawn positions in sync. Run all six reported recordings for #678 and #986.
@@ -64,9 +64,9 @@ These notes cover changes since the upstream base `af094bfa6`. Use `git log --on
 - In NAM demos, keep the 31-tick sniper firing interval and the airstrike bomb's scripted movement. Check right lean, wrapped angles and bottle debris as well.
 - In WWII GI demos, the Colt fires one bullet per shot unless the CON supplies its own burst count. Check right lean, wrapped angles and breakable objects.
 - Check both Redneck games after changing shared legacy playback. Cover friendly fire, projectile speeds, pickups and knockback. In Rides Again, check vehicles on land and water, including the random draws for pitch and debris. In the classic 1996 renderer, let the drawn sky strips determine whether Redneck thunder can advance the random stream. Test all three E2L5 routes.
-- Blood's native recorder must reserve an unused filename, preserve existing demos and store each input in 17 bytes. Check #508 and #964 separately from DOS playback. In the mixed DEM playlist, switch from DOS to native and back without leaking the weapon setting from one file to the next. The damaged #964 attachment cannot recover its missing inputs.
+- NBlood uses 17 bytes per EDM input, NotBlood uses 20 and DOS Blood uses 22. Preserve existing files and reserve unused names. Check #508 and #964 separately from DOS playback. In the mixed playlist, switch from DOS to enhanced and back without leaking weapon settings. The damaged #964 attachment cannot recover its missing inputs.
 - Test DOS Blood playback separately in NBlood and NotBlood. Preserve the requested aim setting, the order of enemy decisions after losing a target and the vanilla collision behavior in crowded scenes. Check that NotBlood writes a DOS DEM with vanilla disabled in the profile and restores the preference after closing it. Keep non-vanilla gameplay unchanged.
-- In PCExhumed, preserve accumulated turns until the next game tick. The #965 recorder check covers turns between updates and verifies the recorded headings.
+- In PCExhumed, preserve accumulated turns until the next game tick. Check #965 with both VCR and EDM. VCR uses coarse look axes. EDM retains both fixed-point axes and writes one input per update. Check one-shot actions during catch-up, cycling while firing, unavailable weapons and the death camera.
 - Check PowerSlave enemy decisions, reused animations, grenade timing and the sector after a fatal fall. The #425 retail demo must acquire the Power Key at tick 1,871 and match the full random stream for all 4,302 updates.
 
 ## Build and smoke test
@@ -88,7 +88,14 @@ make -j2 witchaven tekwar
 
 Build just the affected target during iteration, for example `make notblood SDLCONFIG= LTO=0` on Windows or `make notblood` on Linux. Rebuild all six after shared changes. Use separate build trees when comparing compiler flags.
 
-The Build workflow runs exactly two jobs. Both compile all six ports.
+### Build output
+
+- GNU Make writes executables to `output/` and object files, dependency files, generated sources and linker intermediates to `output/obj/`. The default `all` target builds the four released ports. The short targets in the table above and direct binary names such as `make rednukem.exe` on Windows still work.
+- Keep the tracked PK3 files at the repository root. Make copies the archive listed for each port beside its executable. Use the copies in `output/` for packaging and runtime checks.
+- Before rebuilding, use `make clean` for all ports or a target such as `make cleanrr` for one port. Clean only build products. The default Windows profile can live beside the executables, so deleting `output/` can destroy saves and settings.
+- VS Code builds the selected port with `RELEASE=0` and separate objects in `output/obj/debug/`. Start it with GNU Make, GCC and GDB available on `PATH`. On Windows use the MSYS2 MINGW64 environment. The Visual Studio solution puts its intermediates and static libraries under `output/obj/msvc/`. Use separate checkouts for concurrent builds that share executable names.
+
+The Build workflow runs exactly two jobs. Both compile all six ports, check the output files and PK3 hashes, and verify that `make clean` preserves settings and saves.
 
 | Job | Purpose |
 | --- | --- |

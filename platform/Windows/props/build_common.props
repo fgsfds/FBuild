@@ -2,7 +2,12 @@
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ImportGroup Label="PropertySheets" />
   <PropertyGroup Label="UserMacros" />
-  <PropertyGroup />
+  <PropertyGroup>
+    <FBuildOutput>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '..', '..', 'output'))</FBuildOutput>
+    <IntDir>$(FBuildOutput)obj\msvc\$(Platform)\$(Configuration)\$(MSBuildProjectName)\</IntDir>
+    <OutDir>$(FBuildOutput)</OutDir>
+    <OutDir Condition="'$(ConfigurationType)' == 'StaticLibrary'">$(IntDir)lib\</OutDir>
+  </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>
       <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;WIN32;RENDERTYPESDL=1;MIXERTYPESDL=1;SDL_USEFOLDER;SDL_TARGET=2;USE_OPENGL=1;POLYMER=1;STARTUP_WINDOW;USE_LIBVPX;HAVE_VORBIS;HAVE_XMP;USE_MIMALLOC;MI_USE_RTLGENRANDOM;MI_SHOW_ERRORS;MI_TRACK_ASAN;NOONE_EXTENSIONS=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -14,5 +19,10 @@
       <AdditionalDependencies>Shlwapi.lib;Comctl32.lib;version.lib;Imm32.lib;libvpx.a;dxguid.lib;dsound.lib;winmm.lib;ws2_32.lib;libSDL2main.a;libSDL2.a;libcompat-to-msvc.a;kernel32.lib;user32.lib;gdi32.lib;winspool.lib;comdlg32.lib;advapi32.lib;shell32.lib;ole32.lib;oleaut32.lib;SetupAPI.Lib;uuid.lib;odbc32.lib;odbccp32.lib;psapi.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
-  <ItemGroup />
+  <Target Name="CopyFBuildArchive" AfterTargets="Build" Condition="'$(FBuildArchive)' != ''">
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\..\..\$(FBuildArchive)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="CleanFBuildArchive" AfterTargets="Clean" Condition="'$(FBuildArchive)' != '' and '$(OutDir)' == '$(FBuildOutput)'">
+    <Delete Files="$(OutDir)$(FBuildArchive)" />
+  </Target>
 </Project>

@@ -46,8 +46,6 @@
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup>
-    <OutDir>$(SolutionDir)Build\$(ProjectName)\$(Platform)\$(Configuration)\</OutDir>
-    <IntDir>$(Platform)\Build\$(ProjectName)\$(Configuration)\</IntDir>
     <CustomBuildBeforeTargets>BuildGenerateSources</CustomBuildBeforeTargets>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)'=='Debug'">
@@ -277,9 +275,9 @@
   <ItemGroup>
     <CustomBuild Include="..\..\source\build\src\polymost1Frag.glsl">
       <FileType>Document</FileType>
-      <Command>echo char const *%(Filename) = R^"shader( &gt; $(IntermediateOutputPath)%(Filename)%(Extension).cpp
-type %(Identity) &gt;&gt; $(IntermediateOutputPath)%(Filename)%(Extension).cpp
-echo )shader^"; &gt;&gt; $(IntermediateOutputPath)%(Filename)%(Extension).cpp</Command>
+      <Command>echo char const *%(Filename) = R^"shader( &gt; "$(IntermediateOutputPath)%(Filename)%(Extension).cpp"
+type "%(Identity)" &gt;&gt; "$(IntermediateOutputPath)%(Filename)%(Extension).cpp"
+echo )shader^"; &gt;&gt; "$(IntermediateOutputPath)%(Filename)%(Extension).cpp"</Command>
       <Message>Compiling shader to $(IntermediateOutputPath)%(Filename)%(Extension).cpp</Message>
       <Inputs>%(Identity)</Inputs>
       <Outputs>$(IntermediateOutputPath)%(Filename)%(Extension).cpp</Outputs>
@@ -287,9 +285,9 @@ echo )shader^"; &gt;&gt; $(IntermediateOutputPath)%(Filename)%(Extension).cpp</C
     <ClCompile Include="$(IntermediateOutputPath)\polymost1Frag.glsl.cpp" Filter="Source Files/Generated" />
     <CustomBuild Include="..\..\source\build\src\polymost1Vert.glsl">
       <FileType>Document</FileType>
-      <Command>echo char const *%(Filename) = R^"shader( &gt; $(IntermediateOutputPath)%(Filename)%(Extension).cpp
-type %(Identity) &gt;&gt; $(IntermediateOutputPath)%(Filename)%(Extension).cpp
-echo )shader^"; &gt;&gt; $(IntermediateOutputPath)%(Filename)%(Extension).cpp</Command>
+      <Command>echo char const *%(Filename) = R^"shader( &gt; "$(IntermediateOutputPath)%(Filename)%(Extension).cpp"
+type "%(Identity)" &gt;&gt; "$(IntermediateOutputPath)%(Filename)%(Extension).cpp"
+echo )shader^"; &gt;&gt; "$(IntermediateOutputPath)%(Filename)%(Extension).cpp"</Command>
       <Message>Compiling shader to $(IntermediateOutputPath)%(Filename)%(Extension).cpp</Message>
       <Inputs>%(Identity)</Inputs>
       <Outputs>$(IntermediateOutputPath)%(Filename)%(Extension).cpp</Outputs>

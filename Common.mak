@@ -73,6 +73,9 @@ endef
 define MKDIR
     mkdir -p $1
 endef
+define COPY
+    cp -f "$1" "$2"
+endef
 define RM
     rm -f $(filter-out / *,$1)
 endef
@@ -95,6 +98,9 @@ ifeq (0,$(HAVE_SH))
     endef
     define MKDIR
         if not exist $(subst /,\,$1) mkdir $(subst /,\,$1)
+    endef
+    define COPY
+        copy /Y "$(subst /,\,$1)" "$(subst /,\,$2)" $(DONT_PRINT)
     endef
     define RM
         del /f /q $(subst /,\,$(filter-out / *,$1)) $(DONT_PRINT_STDERR) $(DONT_FAIL)

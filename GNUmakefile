@@ -11,7 +11,11 @@ o := o
 
 ### Directories
 source := source
-obj := obj
+output := output
+obj := $(output)/obj
+ifeq ($(RELEASE),0)
+    obj := $(obj)/debug
+endif
 
 ### Functions
 # Some of this still needs work--"getfiltered" takes a list of files and strips the paths off of them,
@@ -372,6 +376,7 @@ ifneq (0,$(NETCODE))
 endif
 
 blood_game := nblood
+blood_pk3 := nblood.pk3
 
 ifneq (,$(APPBASENAME))
     blood_game := $(APPBASENAME)
@@ -468,7 +473,6 @@ blood_game_rsrc_objs :=
 blood_game_gen_objs :=
 
 blood_game_miscdeps :=
-blood_game_orderonlydeps :=
 
 
 ifeq ($(PLATFORM),WINDOWS)
@@ -501,11 +505,11 @@ ifeq ($(PLATFORM),WINDOWS)
     notblood_cflags += -mno-ms-bitfields
 endif
 notblood_game := notblood
+notblood_pk3 := notblood.pk3
 notblood_game_deps := $(blood_game_deps)
 notblood_game_objs := $(blood_game_objs) chatpipe.cpp weather.cpp
 notblood_game_rsrc_objs := $(blood_game_rsrc_objs)
 notblood_game_gen_objs := $(blood_game_gen_objs)
-notblood_game_orderonlydeps := start
 
 #### Redneck Rampage
 
@@ -530,6 +534,7 @@ ifneq (0,$(NETCODE))
 endif
 
 rr_game := rednukem
+rr_pk3 := dn64widescreen.pk3
 
 ifneq (,$(APPBASENAME))
     rr_game := $(APPBASENAME)
@@ -574,7 +579,6 @@ rr_game_rsrc_objs :=
 rr_game_gen_objs :=
 
 rr_game_miscdeps :=
-rr_game_orderonlydeps :=
 
 
 ifeq ($(PLATFORM),WINDOWS)
@@ -624,6 +628,7 @@ exhumed_cflags := -I$(exhumed_src)
 exhumed_game_deps := audiolib mact
 
 exhumed_game := pcexhumed
+exhumed_pk3 := pcexhumed.pk3
 
 
 exhumed_game_objs := \
@@ -797,11 +802,13 @@ ifneq (0,$(USE_MIMALLOC))
 endif
 
 components := $(games) $(libraries)
+binary_aliases := $(filter-out $(games),$(foreach game,$(games),$($(game)_game)$(EXESUFFIX)))
 
 ifeq ($(PRETTY_OUTPUT),1)
 .SILENT:
 endif
 .PHONY: \
+    $(games) $(binary_aliases) \
     $(addprefix clean,$(games)) \
     $(engine_obj)/rev.$o \
     all \
@@ -826,14 +833,20 @@ all: \
 start:
 	$(BUILD_STARTED)
 
-# On Linux, notblood is already the executable target. Avoid a self-dependency.
-game_aliases := $(foreach game,$(games),$(filter-out $($(game)_game)$(EXESUFFIX),$(game)))
-$(game_aliases): $$($$@_game)$(EXESUFFIX) | start
+$(games): $(output)/$$($$@_game)$(EXESUFFIX) | start
 	@$(call LL,$^)
+
+# Keep direct targets such as "make nblood.exe" and "make rednukem".
+$(binary_aliases): %: $(output)/%
+
+$(output)/%.pk3: %.pk3 | $(output)
+	$(call COPY,$<,$@)
 
 define BUILDRULE
 
-$$($1_$2)$$(EXESUFFIX): $$(foreach i,$(call getdeps,$1,$2),$$(call expandobjs,$$i)) $$($1_$2_miscdeps) | $$($1_$2_orderonlydeps)
+# Copy runtime data even for direct binary builds, without linking it into the executable.
+$(output)/$$($1_$2)$$(EXESUFFIX): $$(foreach i,$(call getdeps,$1,$2),$$(call expandobjs,$$i)) \
+        $$($1_$2_miscdeps) | $(output) $$(addprefix $(output)/,$$($1_pk3))
 	$$(LINK_STATUS)
 	$$(call MKDIR,"$$(obj)/$$($1_$2)_dump")
 	$$(RECIPE_IF) $$(LINKER) $$(call LF,$$(obj)/$$($1_$2)_dump) -o $$@ $$^ $$(GUI_LIBS) $$($1_$2_ldflags) $$(LIBDIRS) $$(LIBS) $$(RECIPE_RESULT_LINK)
@@ -903,8 +916,10 @@ $$($1_obj)/%.$$o: $$($1_rsrc)/%.c | $$($1_obj)
 	$$(RECIPE_IF) $$(COMPILER_C) $$($1_cflags) -c $$< -o $$@ $$(RECIPE_RESULT_COMPILE)
 
 $$($1_obj)/%_banner.c: $$($1_rsrc)/%.bmp | $$($1_obj)
+	gdk-pixbuf-csource --extern --struct --raw --name=startbanner_pixdata $$< > $$@.tmp
 	echo "#include \"gtkpixdata_shim.h\"" > $$@
-	gdk-pixbuf-csource --extern --struct --raw --name=startbanner_pixdata $$^ | sed 's/load_inc//' >> $$@
+	sed 's/load_inc//' $$@.tmp >> $$@
+	$$(call RM,$$@.tmp)
 
 endef
 
@@ -930,7 +945,10 @@ $(engine_obj)/rev.$o: $(engine_src)/rev.cpp | $(engine_obj)
 
 ### Directories
 
-$(foreach i,$(components),$($i_obj)):
+$(output):
+	$(call MKDIR,$@)
+
+$(foreach i,$(components),$($i_obj)): | $(output)
 	-$(call MKDIR,$@)
 
 ### Phonies
@@ -939,9 +957,9 @@ CLANG_GAME ?= blood
 clang-tools: $(filter %.c %.cpp,$(foreach i,$(call getdeps,$(CLANG_GAME),game),$(call expandsrcs,$i)))
 	echo $^ -- -x c++ $(CXXONLYFLAGS) $(COMPILERFLAGS) $(CWARNS) $(foreach i,$(CLANG_GAME) $(libraries),$($i_cflags))
 
-$(addprefix clean,$(games)):
-	-$(call RM,$($(subst clean,,$@)_game)$(EXESUFFIX))
-	-$(call RMDIR,$($(subst clean,,$@)_obj))
+$(addprefix clean,$(games)): clean%:
+	-$(call RM,$(addprefix $(output)/,$($*_game)$(EXESUFFIX) $($*_pk3)))
+	-$(call RMDIR,$($*_obj))
 
 clean: $(addprefix clean,$(games))
 	-$(call RMDIR,$(obj))

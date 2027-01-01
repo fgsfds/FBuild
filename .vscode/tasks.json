@@ -2,88 +2,78 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "type": "shell",
+            "type": "process",
             "label": "Build Rednukem Debug",
-            "linux": {
-                "command": "make rr RELEASE=0",
-                "details": "GNU Make for Linux"
-            },
+            "command": "make",
+            "args": ["-j4", "rr", "RELEASE=0"],
             "windows": {
-                "command": "mingw32-make.exe rr RELEASE=0",
-                "detail": "GNU Make with mingw32 for Windows"
+                "args": ["-j4", "rr", "RELEASE=0", "SDLCONFIG=", "LTO=0"]
             },
             "group": "build",
-            "problemMatcher": [],
+            "problemMatcher": "$gcc"
         },
         {
-            "type": "shell",
+            "type": "process",
             "label": "Build NBlood Debug",
-            "linux": {
-                "command": "make blood RELEASE=0",
-                "details": "GNU Make for Linux"
-            },
+            "command": "make",
+            "args": ["-j4", "blood", "RELEASE=0"],
             "windows": {
-                "command": "mingw32-make.exe blood RELEASE=0",
-                "detail": "GNU Make with mingw32 for Windows"
+                "args": ["-j4", "blood", "RELEASE=0", "SDLCONFIG=", "LTO=0"]
             },
             "group": "build",
-            "problemMatcher": [],
+            "problemMatcher": "$gcc"
         },
         {
-            "type": "shell",
+            "type": "process",
+            "label": "Build NotBlood Debug",
+            "command": "make",
+            "args": ["-j4", "notblood", "RELEASE=0"],
+            "windows": {
+                "args": ["-j4", "notblood", "RELEASE=0", "SDLCONFIG=", "LTO=0"]
+            },
+            "group": "build",
+            "problemMatcher": "$gcc"
+        },
+        {
+            "type": "process",
             "label": "Build PCExhumed Debug",
-            "linux": {
-                "command": "make exhumed RELEASE=0",
-                "details": "GNU Make for Linux"
-            },
+            "command": "make",
+            "args": ["-j4", "exhumed", "RELEASE=0"],
             "windows": {
-                "command": "mingw32-make.exe exhumed RELEASE=0",
-                "detail": "GNU Make with mingw32 for Windows"
+                "args": ["-j4", "exhumed", "RELEASE=0", "SDLCONFIG=", "LTO=0"]
             },
             "group": "build",
-            "problemMatcher": [],
+            "problemMatcher": "$gcc"
         },
         {
-            "type": "shell",
+            "type": "process",
             "label": "Build ETekwar Debug",
-            "linux": {
-                "command": "make tekwar RELEASE=0",
-                "details": "GNU Make for Linux"
-            },
+            "command": "make",
+            "args": ["-j4", "tekwar", "RELEASE=0"],
             "windows": {
-                "command": "mingw32-make.exe tekwar RELEASE=0",
-                "detail": "GNU Make with mingw32 for Windows"
+                "args": ["-j4", "tekwar", "RELEASE=0", "SDLCONFIG=", "LTO=0"]
             },
             "group": "build",
-            "problemMatcher": [],
+            "problemMatcher": "$gcc"
         },
         {
-            "type": "shell",
+            "type": "process",
             "label": "Build EWitchaven Debug",
-            "linux": {
-                "command": "make witchaven RELEASE=0",
-                "details": "GNU Make for Linux"
-            },
+            "command": "make",
+            "args": ["-j4", "witchaven", "RELEASE=0"],
             "windows": {
-                "command": "mingw32-make.exe witchaven RELEASE=0",
-                "detail": "GNU Make with mingw32 for Windows"
+                "args": ["-j4", "witchaven", "RELEASE=0", "SDLCONFIG=", "LTO=0"]
             },
             "group": "build",
-            "problemMatcher": [],
+            "problemMatcher": "$gcc"
         },
         {
-            "type": "shell",
+            "type": "process",
             "label": "Clean all",
-            "linux": {
-                "command": "make clean",
-                "details": "GNU Make for Linux"
-            },
-            "windows": {
-                "command": "mingw32-make.exe clean",
-                "detail": "GNU Make with mingw32 for Windows"
-            },
+            "command": "make",
+            "args": ["clean"],
             "group": "build",
-            "problemMatcher": [],
+            "problemMatcher": []
         }
     ]
 }
