@@ -41,6 +41,16 @@
         check(FindAddon(ADDON_DUKEDC) == &second, "D.C. preference");
         foundgrps = saved;
     }
+    else if (!strcmp(test, "256"))
+    {
+        check(g_noLogo, "nologo not active");
+        for (int attempt = 0; attempt < 2; ++attempt)
+        {
+            g_musicIndex = MUS_LOADING;
+            G_DisplayLogo();
+            check(g_musicIndex == MUS_INTRO, "title music skipped with logos");
+        }
+    }
     else
         check(false, "unknown case");
     puts("Regression passed");

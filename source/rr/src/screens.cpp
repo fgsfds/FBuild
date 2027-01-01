@@ -1720,7 +1720,11 @@ void G_DisplayLogo(void)
         videoClearScreen(0L);
         return;
     }
-    if (!g_noLogo /* && (!g_netServer && ud.multimode < 2) */)
+    // Skipping the movies still enters the title screen, including on return
+    // from a game. Redneck and Duke 64 handle their own music above.
+    if (g_noLogo)
+        S_PlaySpecialMusicOrNothing(MUS_INTRO);
+    else
     {
         if (VOLUMEALL)
         {

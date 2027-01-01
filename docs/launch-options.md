@@ -52,7 +52,7 @@ Use actual paths on your system. Run `-listgames` to inspect discovery. Both Red
 | `-help` | Yes | Yes | Yes | Yes | Print the options compiled into this executable and exit. |
 | `-setup` | Yes | Yes | Yes | Yes | Show the graphical launcher. |
 | `-nosetup` | Yes | Yes | Yes | Yes | Bypass the launcher, including on first run. |
-| `-nologo` | Yes | Yes | Yes | Yes | Skip startup logos and movies. |
+| `-nologo` | Yes | Yes | Yes | Yes | Skip startup logos and movies. Rednukem still selects Duke title music. |
 | `-nodemo` | Yes | Yes | Yes | Yes | Suppress automatic demos. Explicit playback still works. |
 | `-listgames` | Yes | Yes | Yes | Yes | Print discovered games or campaigns and exit. An asterisk marks the selection. |
 | `-diagnostics` | Yes | Yes | Yes | Yes | Include profile directories, display and audio details in the discovery report, then exit. |

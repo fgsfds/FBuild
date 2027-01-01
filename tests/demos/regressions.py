@@ -9,7 +9,7 @@ import kit
 import live
 import ports
 
-CASES = ("266", "297-vaca", "297-nwinter")
+CASES = ("266", "297-vaca", "297-nwinter", "256")
 
 
 def check(data, work, case):
