@@ -1372,7 +1372,21 @@ CGameMenuItemZCycle *pItemOptionsControlJoystickAxisDigitalNeg[MAXJOYAXES];
 CGameMenuItemSlider *pItemOptionsControlJoystickAxisDeadzone[MAXJOYAXES];
 CGameMenuItemSlider *pItemOptionsControlJoystickAxisSaturate[MAXJOYAXES];
 CGameMenuItemSlider *pItemOptionsControlJoystickAxisSnapZone[MAXJOYAXES];
-CGameMenuItemBitmap ItemOptionsControlJoystickAxisHeatmapPic(NULL, 3, 500, 290, kAxisHeatmapTile);
+struct AxisHeatmap : CGameMenuItemBitmap
+{
+    void Draw() override
+    {
+        // The menu uses 320x200 artwork with tall pixels. Anchor the graph
+        // beside the sliders, but scale both axes in square screen pixels.
+        if (!waloff[kAxisHeatmapTile] || tilesiz[kAxisHeatmapTile].x <= 0) return;
+        int const size = ydim / 5;
+        int const x = xdim / 2 + scale(90, ydim, 240);
+        int const y = scale(169, ydim, 200) - size / 2;
+        rotatesprite_fs(x << 16, y << 16, divscale16(size, tilesiz[kAxisHeatmapTile].x), 0,
+                        kAxisHeatmapTile, 0, 0, RS_TOPLEFT | RS_NOCLIP | RS_NOMASK);
+    }
+};
+static AxisHeatmap ItemOptionsControlJoystickAxisHeatmapPic;
 
 CGameMenuItemTitle itemOptionsControlJoystickMiscTitle("ADVANCED", 1, 160, 20, 2038);
 CGameMenuItemZBool itemOptionsControlJoystickMiscCrouchToggle("CROUCH TOGGLE:", 1, 18, 60, 280, gCrouchToggle, SetCrouchToggle, NULL, NULL);
@@ -4341,13 +4355,15 @@ void SetupJoystickAxesMenu(CGameMenuItemChain *pItem)
 
 inline void GenerateJoystickAxisHeatmap(const int nAxis)
 {
+    // An odd sample count includes zero deflection at the center.
+    constexpr int samples = 49;
     if (!waloff[kAxisHeatmapTile])
     {
-        tileAllocTile(kAxisHeatmapTile, 48, 48, 0, 0);
-        tileSetSize(kAxisHeatmapTile, 48, 48);
+        tileAllocTile(kAxisHeatmapTile, samples, samples, 0, 0);
+        tileSetSize(kAxisHeatmapTile, samples, samples);
     }
     dassert(waloff[kAxisHeatmapTile] != 0);
-    CONTROL_GetAxisHeatMap(nAxis, (uint8_t*)waloff[kAxisHeatmapTile], 48, 48, 0, 31, true);
+    CONTROL_GetAxisHeatMap(nAxis, (uint8_t*)waloff[kAxisHeatmapTile], samples, samples, 0, 31, true);
     tileInvalidate(kAxisHeatmapTile, -1, -1);
 }
 

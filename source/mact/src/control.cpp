@@ -641,8 +641,9 @@ void CONTROL_GetAxisHeatMap(int32_t axis, uint8_t *pixels, int32_t width, int32_
     {
         for (int x = width - 1; x >= 0; --x)
         {
-            float const u = (2.f / width) * x - 1.f;
-            float const v = (2.f / height) * y - 1.f;
+            // Sample pixel centers so opposite edges represent equal deflections.
+            float const u = (2.f * x + 1.f - width) / width;
+            float const v = (2.f * y + 1.f - height) / height;
             vec2f_t const input = { rotate ? u : v, curve.paired ? (rotate ? v : u) : 0.f };
             float const value = fabsf(curve.apply(input).x);
             int color = value >= 1.f ? range : int((1.f - powf(2.f, -10.f * value)) * range);
