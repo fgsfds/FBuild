@@ -49,6 +49,8 @@ Rednukem uses the same registrations across games. **Shareware** (`VOLUMEONE`) o
 | `quit` | ✓ | ✓ | ✓ | ✓ | ✓ | Limited | Exit the game. TekWar only closes the console. |
 | `exit` | ✓ | ✓ | ✓ | ✓ | ✓ | Limited | Same as `quit`, including the TekWar limitation. |
 
+In Rednukem, `bind mouse1 gamefunc_Fire` updates the single-click action in Mouse Setup. A script or `norepeat` binding takes over the button and appears as Custom. Use `unbind mouse1` to clear the command and the single-click action.
+
 ## Files and levels
 
 | Command | NBlood | NotBlood | Rednukem | PCExhumed | Witchaven | TekWar | Usage |

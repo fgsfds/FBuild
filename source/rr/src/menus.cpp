@@ -6055,7 +6055,8 @@ static int32_t M_RunMenu_Menu(Menu_t *cm, MenuMenu_t *menu, MenuEntry_t *current
                         const int32_t optiontexty = origin.y + y_upper + y - menu->scrollPos;
 
                         const vec2_t optiontextsize = Menu_Text(optiontextx, optiontexty + (height>>1), object->font,
-                            currentOption < 0 ? MenuCustom : currentOption < object->options->numOptions ? object->options->optionNames[currentOption] : NULL,
+                            (currentOption < 0 || (menu == &M_MOUSEBTNS && CONTROL_KeyIsBound(MAXBOUNDKEYS + MenuMouseDataIndex[e][0])))
+                                ? MenuCustom : currentOption < object->options->numOptions ? object->options->optionNames[currentOption] : NULL,
                             status, ydim_upper, ydim_lower);
 
                         if (entry->format->width > 0)

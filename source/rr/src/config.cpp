@@ -896,11 +896,10 @@ void CONFIG_WriteSetup(uint32_t flags)
     {
         for (dummy=0; dummy<MAXMOUSEBUTTONS; dummy++)
         {
-            if (CONFIG_FunctionNumToName(ud.config.MouseFunctions[dummy][0]))
-            {
-                Bsprintf(buf, "MouseButton%d", dummy);
-                SCRIPT_PutString(ud.config.scripthandle, "Controls", buf, CONFIG_FunctionNumToName(ud.config.MouseFunctions[dummy][0]));
-            }
+            // Persist an explicit unbind instead of restoring the old/default action.
+            auto const *action = CONFIG_FunctionNumToName(ud.config.MouseFunctions[dummy][0]);
+            Bsprintf(buf, "MouseButton%d", dummy);
+            SCRIPT_PutString(ud.config.scripthandle, "Controls", buf, action ? action : "");
 
             if (dummy >= (MAXMOUSEBUTTONS-2)) continue;
 

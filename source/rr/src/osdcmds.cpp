@@ -774,6 +774,13 @@ const char *const ConsoleButtons[] =
     "mwheeldn", "mouse5", "mouse6", "mouse7", "mouse8"
 };
 
+static void SetMouseAction(int button, int action)
+{
+    CONTROL_FreeMouseBind(button);
+    ud.config.MouseFunctions[button][0] = action;
+    CONTROL_MapButton(action, button, 0, controldevice_mouse);
+}
+
 static int osdcmd_bind(osdcmdptr_t parm)
 {
     if (parm->numparms==1 && !Bstrcasecmp(parm->parms[0],"showkeys"))
@@ -828,6 +835,8 @@ static int osdcmd_bind(osdcmdptr_t parm)
             if (CONTROL_KeyBinds[MAXBOUNDKEYS + i].cmdstr && CONTROL_KeyBinds[MAXBOUNDKEYS + i ].key)
                 OSD_Printf("%-9s %s\"%s\"\n", ConsoleButtons[i], CONTROL_KeyBinds[MAXBOUNDKEYS + i].repeat?"":"norepeat ",
                 CONTROL_KeyBinds[MAXBOUNDKEYS + i].cmdstr);
+            else if (auto *name = CONFIG_FunctionNumToName(ud.config.MouseFunctions[i][0]))
+                OSD_Printf("%-9s \"gamefunc_%s\"\n", ConsoleButtons[i], name);
             else OSD_Printf("%s is unbound\n", ConsoleButtons[i]);
             return OSDCMD_OK;
         }
@@ -838,7 +847,8 @@ static int osdcmd_bind(osdcmdptr_t parm)
         if (!Bstrcasecmp(parm->parms[j],"norepeat"))
         {
             repeat = 0;
-            j++;
+            if (++j == parm->numparms)
+                return OSDCMD_SHOWHELP;
         }
 
         Bstrcpy(tempbuf,parm->parms[j++]);
@@ -848,7 +858,14 @@ static int osdcmd_bind(osdcmdptr_t parm)
             Bstrcat(tempbuf,parm->parms[j++]);
         }
 
-        CONTROL_BindMouse(i, tempbuf, repeat, ConsoleButtons[i]);
+        // Simple actions use the same mapping as the menu. Scripts and
+        // norepeat commands need the console dispatcher.
+        int const action = repeat && !Bstrncasecmp(tempbuf, "gamefunc_", 9)
+            ? CONFIG_FunctionNameToNum(tempbuf + 9) : -1;
+        if (action >= 0)
+            SetMouseAction(i, action);
+        else
+            CONTROL_BindMouse(i, tempbuf, repeat, ConsoleButtons[i]);
 
         if (!OSD_ParsingScript())
             OSD_Printf("%s\n",parm->raw);
@@ -959,7 +976,7 @@ static int osdcmd_unbind(osdcmdptr_t parm)
     {
         if (!Bstrcasecmp(parm->parms[0], ConsoleButtons[i]))
         {
-            CONTROL_FreeMouseBind(i);
+            SetMouseAction(i, -1);
             OSD_Printf("unbound %s\n", ConsoleButtons[i]);
             return OSDCMD_OK;
         }

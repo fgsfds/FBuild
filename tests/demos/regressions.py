@@ -9,7 +9,7 @@ import kit
 import live
 import ports
 
-CASES = ("266", "297-vaca", "297-nwinter", "256")
+CASES = ("266", "297-vaca", "297-nwinter", "256", "187")
 
 
 def check(data, work, case):
@@ -27,6 +27,10 @@ def check(data, work, case):
     live.launch(work, args, live.environment(CC_REGRESSION=case), timeout=20)
     if b"Regression passed" not in (work / "stdout.txt").read_bytes():
         raise AssertionError(f"Observer did not run issue {case}")
+    if case == "187":
+        config = (work / "config" / "rednukem.cfg").read_text(errors="replace")
+        if 'MouseButton0 = ""' not in config:
+            raise AssertionError("Mouse unbind did not persist")
 
 
 def main():

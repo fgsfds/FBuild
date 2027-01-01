@@ -51,6 +51,26 @@
             check(g_musicIndex == MUS_INTRO, "title music skipped with logos");
         }
     }
+    else if (!strcmp(test, "187"))
+    {
+        auto &action = ud.config.MouseFunctions[0][0];
+        OSD_Dispatch("bind mouse1 gamefunc_Move_Forward");
+        check(action == gamefunc_Move_Forward && !CONTROL_KeyIsBound(MAXBOUNDKEYS), "hidden mouse override");
+        OSD_Dispatch("bind mouse1 gamefunc_Fire");
+        check(action == gamefunc_Fire, "menu mapping out of date");
+        OSD_Dispatch("unbind mouse1");
+        check(action == -1 && !CONTROL_KeyIsBound(MAXBOUNDKEYS), "old binding survived unbind");
+        OSD_Dispatch("bind mouse1 norepeat gamefunc_Fire");
+        check(CONTROL_KeyIsBound(MAXBOUNDKEYS) && !CONTROL_KeyBinds[MAXBOUNDKEYS].repeat, "lost norepeat");
+        OSD_Dispatch("bind mouse1 gamefunc_Jump");
+        check(action == gamefunc_Jump && !CONTROL_KeyIsBound(MAXBOUNDKEYS), "command still masks action");
+        OSD_Dispatch("bind mouse1 echo custom");
+        check(CONTROL_KeyIsBound(MAXBOUNDKEYS), "lost custom command");
+        OSD_Dispatch("unbind mouse1");
+        check(!CONTROL_KeyIsBound(MAXBOUNDKEYS) && action == -1, "stale mapping after custom bind");
+        ud.setup.usemouse = 1;
+        CONFIG_WriteSetup(0);
+    }
     else
         check(false, "unknown case");
     puts("Regression passed");
