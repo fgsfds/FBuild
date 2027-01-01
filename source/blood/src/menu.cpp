@@ -524,18 +524,18 @@ void PreDrawVideoModeMenu(CGameMenuItem *);
 CGameMenuItemTitle itemOptionsDisplayModeTitle("VIDEO MODE", 1, 160, 20, 2038);
 CGameMenuItemZCycle itemOptionsDisplayModeResolution("RESOLUTION:", 3, 66, 60, 180, 0, NULL, NULL, 0, 0, true);
 CGameMenuItemZCycle itemOptionsDisplayModeRenderer("RENDERER:", 3, 66, 70, 180, 0, NULL, pzRendererStrings, 2, 0);
-CGameMenuItemZCycle itemOptionsDisplayModeVSync("VSYNC:", 3, 66, 100, 180, 0, NULL, pzVSyncStrings, ARRAY_SSIZE(pzVSyncStrings), 0);
+CGameMenuItemZCycle itemOptionsDisplayModeVSync("VSYNC:", 3, 66, 90, 180, 0, NULL, pzVSyncStrings, ARRAY_SSIZE(pzVSyncStrings), 0);
 static DisplayOptions displayChoices;
 CGameMenuItemZCycle itemOptionsDisplayModeFrameLimit("FRAME LIMIT:", 3, 66, 110, 180, 0, NULL, NULL, 0, 0);
 CGameMenuItemZCycle itemOptionsDisplayModeMonitor("MONITOR:", 3, 66, 120, 180, 0, NULL, NULL, 0, 0);
 CGameMenuItemZCycle itemOptionsDisplayModeRefresh("MAX REFRESH:", 3, 66, 130, 180, 0, NULL, NULL, 0, 0);
-CGameMenuItemZCycle itemOptionsDisplayModeWindow("MODE:", 3, 66, 90, 180, 0, NULL, NULL, 0, 0);
-CGameMenuItemZCycle itemOptionsDisplayModeScale("CLASSIC SCALE:", 3, 66, 80, 180, 0, NULL, NULL, 0, 0);
+CGameMenuItemZCycle itemOptionsDisplayModeWindow("MODE:", 3, 66, 80, 180, 0, NULL, NULL, 0, 0);
+CGameMenuItemZCycle itemOptionsDisplayModeScale("CLASSIC SCALE:", 3, 66, 150, 180, 0, NULL, NULL, 0, 0);
 CGameMenuItemChain itemOptionsDisplayModeApply("APPLY CHANGES", 3, 66, 170, 180, 0, NULL, 0, SetVideoMode, 0);
 
 void PreDrawDisplayColor(CGameMenuItem *);
 
-CGameMenuItemTitle itemOptionsDisplayColorTitle("COLOR CORRECTION", 1, 160, 20, -1);
+CGameMenuItemTitle itemOptionsDisplayColorTitle("COLOR CORRECTION", 1, 160, 20, 2038);
 CGameMenuItemSliderFloat itemOptionsDisplayColorGamma("GAMMA:", 3, 66, 140, 180, &g_videoGamma, MIN_GAMMA, MAX_GAMMA, 0.1f, UpdateVideoColorMenu, -1, -1, kMenuSliderValue);
 CGameMenuItemSliderFloat itemOptionsDisplayColorContrast("CONTRAST:", 3, 66, 150, 180, &g_videoContrast, MIN_CONTRAST, MAX_CONTRAST, 0.05f, UpdateVideoColorMenu, -1, -1, kMenuSliderValue);
 CGameMenuItemSliderFloat itemOptionsDisplayColorSaturation("SATURATION:", 3, 66, 160, 180, &g_videoSaturation, MIN_SATURATION, MAX_SATURATION, 0.05f, UpdateVideoColorMenu, -1, -1, kMenuSliderValue);
@@ -678,13 +678,11 @@ void UpdatePlayerName(CGameMenuItemZEdit *pItem, CGameMenuEvent *pEvent);
 CGameMenuItemTitle itemOptionsPlayerTitle("PLAYER SETUP", 1, 160, 20, 2038);
 CGameMenuItemZEdit itemOptionsPlayerName("PLAYER NAME:", 3, 66, 60, 180, szPlayerName, MAXPLAYERNAME, 0, UpdatePlayerName, 0);
 
-#define JOYSTICKITEMSPERPAGE 16 // this must be an even value, as double tap inputs rely on odd index position
-#define MAXJOYSTICKBUTTONPAGES (max(1, (MAXJOYBUTTONSANDHATS*2 / JOYSTICKITEMSPERPAGE))) // we double all buttons/hats so each input can be bind for double tap
 
 CGameMenu menuOptionsControlKeyboard;
 CGameMenu menuOptionsControlMouse;
 CGameMenu menuOptionsControlMouseButtonAssignment;
-CGameMenu menuOptionsControlJoystickButtonAssignment[MAXJOYSTICKBUTTONPAGES];
+CGameMenu menuOptionsControlJoystickButtonAssignment;
 CGameMenu menuOptionsControlJoystickListAxes; // contains list of editable joystick axes
 CGameMenu menuOptionsControlJoystickAxis[MAXJOYAXES]; // options menu for each joystick axis
 CGameMenu menuOptionsControlJoystickMisc;
@@ -709,7 +707,7 @@ const char *pzTurnAccelerationStrings[] = {
 CGameMenuItemTitle itemOptionsControlTitle("CONTROL SETUP", 1, 160, 20, 2038);
 CGameMenuItemChain itemOptionsControlKeyboard("KEYBOARD SETUP", 1, 0, 60, 320, 1, &menuOptionsControlKeyboard, -1, NULL, 0);
 CGameMenuItemChain itemOptionsControlMouse("MOUSE SETUP", 1, 0, 80, 320, 1, &menuOptionsControlMouse, -1, SetupMouseMenu, 0);
-CGameMenuItemChain itemOptionsControlJoystickButtons("EDIT BUTTONS", 1, 0, 120, 320, 1, &menuOptionsControlJoystickButtonAssignment[0], -1, SetupJoystickButtonsMenu, 0);
+CGameMenuItemChain itemOptionsControlJoystickButtons("EDIT BUTTONS", 1, 0, 120, 320, 1, &menuOptionsControlJoystickButtonAssignment, -1, SetupJoystickButtonsMenu, 0);
 CGameMenuItemChain itemOptionsControlJoystickAxes("EDIT AXES", 1, 0, 140, 320, 1, &menuOptionsControlJoystickListAxes, -1, SetupJoystickAxesMenu, 0);
 CGameMenuItemChain itemOptionsControlJoystickMisc("ADVANCED", 1, 0, 160, 320, 1, &menuOptionsControlJoystickMisc, -1, NULL, 0);
 
@@ -816,8 +814,7 @@ const char *zJoystickAnalogue[] =
 };
 
 CGameMenuItemTitle itemJoyButtonsTitle("PAD BUTTONS", 1, 160, 20, 2038);
-CGameMenuItemZCycle *pItemOptionsControlJoyButton[MAXJOYSTICKBUTTONPAGES][JOYSTICKITEMSPERPAGE];
-CGameMenuItemChain *pItemOptionsControlJoyButtonNextPage[MAXJOYSTICKBUTTONPAGES];
+CGameMenuItemZCycle *pItemOptionsControlJoyButton[MAXJOYBUTTONSANDHATS * 2];
 
 char MenuJoyAxisNames[MAXJOYAXES][64] = {""};
 
@@ -919,6 +916,7 @@ void SetupDifficultyMenu(void)
     menuDifficulty.Add(&itemDifficulty5, false);
     menuDifficulty.Add(&itemDifficulty6, false);
     menuDifficulty.Add(&itemBloodQAV, false);
+    menuDifficulty.centerRows = true;
 
     menuDifficultyCustom.Add(&itemDifficultyCustomTitle, false);
     menuDifficultyCustom.Add(&sliderDifficultyCustomQuantity, true);
@@ -978,6 +976,7 @@ void SetupEpisodeMenu(void)
         itemUserMap.m_nY = nOffset+(height+8)*j;
     menuEpisode.Add(&itemUserMap, false);
     menuEpisode.Add(&itemBloodQAV, false);
+    menuEpisode.centerRows = true;
 
     menuUserMap.Add(&itemUserMapTitle, true);
     menuUserMap.Add(&itemUserMapList, true);
@@ -1004,6 +1003,7 @@ void SetupMainMenu(void)
     menuMain.Add(&itemMain6, false);
     menuMain.Add(&itemMain7, false);
     menuMain.Add(&itemBloodQAV, false);
+    menuMain.centerRows = true;
 
 #ifdef NETCODE_DISABLE
     itemMain2.bEnable = 0; // disable multiplayer menu item for non-netcode build
@@ -1032,6 +1032,7 @@ void SetupMainMenuWithSave(void)
     menuMainWithSave.Add(&itemMainSave7, false);
     menuMainWithSave.Add(&itemMainSave8, false);
     menuMainWithSave.Add(&itemBloodQAV, false);
+    menuMainWithSave.centerRows = true;
 }
 
 void SetupNetStartMenu(void)
@@ -1142,6 +1143,7 @@ void SetupParentalLockMenu(void)
     menuParentalLock.Add(&itemParentalLockToggle, true);
     menuParentalLock.Add(&itemParentalLockPassword, false);
     menuParentalLock.Add(&itemBloodQAV, false);
+    menuParentalLock.centerRows = true;
 }
 
 void SetupSorry3Menu(void)
@@ -1183,6 +1185,7 @@ void SetupOptionsMenu(void)
     menuOptions.Add(&itemOptionsChainControl, false);
     //menuOptions.Add(&itemOptionsChainOld, false);
     menuOptions.Add(&itemBloodQAV, false);
+    menuOptions.centerRows = true;
 
     menuOptionsGame.Add(&itemOptionsGameTitle, false);
     menuOptionsGame.Add(&itemOptionsGameBoolShowPlayerNames, true);
@@ -1201,6 +1204,7 @@ void SetupOptionsMenu(void)
 
     //menuOptionsGame.Add(&itemOptionsGameChainParentalLock, false);
     menuOptionsGame.Add(&itemBloodQAV, false);
+    menuOptionsGame.centerRows = true;
     itemOptionsGameBoolShowPlayerNames.at20 = gShowPlayerNames;
     itemOptionsGameShowWeapons.m_nFocus = gShowWeapon;
     itemOptionsGameBoolSlopeTilting.at20 = gSlopeTilting;
@@ -1233,6 +1237,7 @@ void SetupOptionsMenu(void)
     itemOptionsDisplayBoolMessages.m_nY = 120;
     hud.Add(&itemOptionsDisplayBoolMessages, false);
     hud.Add(&itemBloodQAV, false);
+    hud.centerRows = true;
 
     itemOptionsDisplayColor.m_nY = 72;
     itemOptionsDisplayMode.m_nY = 84;
@@ -1255,6 +1260,7 @@ void SetupOptionsMenu(void)
     menuOptionsDisplay.Add(&itemOptionsDisplayPolymost, false);
 #endif
     menuOptionsDisplay.Add(&itemBloodQAV, false);
+    menuOptionsDisplay.centerRows = true;
     itemOptionsDisplayBoolVoxels.at20 = usevoxels;
     itemOptionsDisplayBoolCrosshair.at20 = gAimReticle;
     itemOptionsDisplayBoolCenterHoriz.at20 = gCenterHoriz;
@@ -1312,6 +1318,7 @@ void SetupOptionsMenu(void)
     itemOptionsDisplayModeScale.pPreDrawCallback = PreDrawVideoModeMenu;
     menuOptionsDisplayMode.Add(&itemOptionsDisplayModeApply, false);
     menuOptionsDisplayMode.Add(&itemBloodQAV, false);
+    menuOptionsDisplayMode.centerRows = true;
 
 #ifdef USE_OPENGL
     itemOptionsDisplayModeRenderer.pPreDrawCallback = PreDrawVideoModeMenu;
@@ -1324,6 +1331,7 @@ void SetupOptionsMenu(void)
     menuOptionsDisplayColor.Add(&itemOptionsDisplayColorVisibility, false);
     menuOptionsDisplayColor.Add(&itemOptionsDisplayColorReset, false);
     menuOptionsDisplayColor.Add(&itemBloodQAV, false);
+    menuOptionsDisplayColor.centerRows = true;
 
     itemOptionsDisplayColorContrast.pPreDrawCallback = PreDrawDisplayColor;
     itemOptionsDisplayColorSaturation.pPreDrawCallback = PreDrawDisplayColor;
@@ -1342,6 +1350,7 @@ void SetupOptionsMenu(void)
     menuOptionsDisplayPolymost.Add(&itemOptionsDisplayPolymostDeliriumBlur, false);
     menuOptionsDisplayPolymost.Add(&itemOptionsDisplayPolymostYShearing, false);
     menuOptionsDisplayPolymost.Add(&itemBloodQAV, false);
+    menuOptionsDisplayPolymost.centerRows = true;
 
     itemOptionsDisplayPolymostTexQuality.pPreDrawCallback = PreDrawDisplayPolymost;
     itemOptionsDisplayPolymostPreloadCache.pPreDrawCallback = PreDrawDisplayPolymost;
@@ -1376,6 +1385,7 @@ void SetupOptionsMenu(void)
     itemOptionsSoundApplyChanges.m_nY = 150;
     devices.Add(&itemOptionsSoundApplyChanges, false);
     devices.Add(&itemBloodQAV, false);
+    devices.centerRows = true;
     itemOptionsSoundApplyChanges.pPreDrawCallback = PreDrawSound;
     menuOptionsSound.Add(&deviceLink, false);
     itemOptionsSoundSoundToggle.m_nY = 45;
@@ -1386,6 +1396,7 @@ void SetupOptionsMenu(void)
     itemOptionsSoundCDToggle.m_nY = 105;
     itemMuteUnfocused.m_nY = 117;
     menuOptionsSound.Add(&itemBloodQAV, false);
+    menuOptionsSound.centerRows = true;
 
     menuOptionsSoundSF2.Add(&itemOptionsSoundSF2Title, true);
     menuOptionsSoundSF2.Add(&itemOptionsSoundSF2FS, true);
@@ -1393,6 +1404,7 @@ void SetupOptionsMenu(void)
     menuOptionsPlayer.Add(&itemOptionsPlayerTitle, false);
     menuOptionsPlayer.Add(&itemOptionsPlayerName, true);
     menuOptionsPlayer.Add(&itemBloodQAV, false);
+    menuOptionsPlayer.centerRows = true;
 }
 
 void SetupControlsMenu(void)
@@ -1416,8 +1428,10 @@ void SetupControlsMenu(void)
     }, 0);
     controller.Add(&resetPad, false);
     controller.Add(&itemBloodQAV, false);
+    controller.centerRows = true;
     menuOptionsControl.Add(&controllerLink, false);
     menuOptionsControl.Add(&itemBloodQAV, false);
+    menuOptionsControl.centerRows = true;
 
     menuOptionsControlKeyboard.Add(&itemOptionsControlKeyboardTitle, false);
     menuOptionsControlKeyboard.Add(&itemOptionsControlKeyboardSliderTurnSpeed, true);
@@ -1426,6 +1440,7 @@ void SetupControlsMenu(void)
     menuOptionsControlKeyboard.Add(&itemOptionsControlKeyboardReset, false);
     menuOptionsControlKeyboard.Add(&itemOptionsControlKeyboardResetClassic, false);
     menuOptionsControlKeyboard.Add(&itemBloodQAV, false);
+    menuOptionsControlKeyboard.centerRows = true;
 
     itemOptionsControlKeyboardSliderTurnSpeed.nValue = gTurnSpeed;
     itemOptionsControlKeyboardCycleTurnAcceleration.m_nFocus = gTurnAcceleration;
@@ -1447,6 +1462,7 @@ void SetupControlsMenu(void)
     }, 0);
     menuOptionsControlMouse.Add(&resetMouse, false);
     menuOptionsControlMouse.Add(&itemBloodQAV, false);
+    menuOptionsControlMouse.centerRows = true;
 
     itemOptionsControlMouseVerticalAim.pPreDrawCallback = PreDrawControlMouse;
 
@@ -1460,6 +1476,7 @@ void SetupControlsMenu(void)
         y += 10;
     }
     menuOptionsControlMouseButtonAssignment.Add(&itemBloodQAV, false);
+    menuOptionsControlMouseButtonAssignment.centerRows = true;
 }
 
 void SetupJoystickMenu(void)
@@ -1485,6 +1502,7 @@ void SetupJoystickMenu(void)
     menuOptionsControlJoystickMisc.Add(&itemOptionsControlJoystickMiscCenterView, true);
     menuOptionsControlJoystickMisc.Add(&itemOptionsControlJoystickMiscRumble, false);
     menuOptionsControlJoystickMisc.Add(&itemBloodQAV, false);
+    menuOptionsControlJoystickMisc.centerRows = true;
 
     itemOptionsControlJoystickMiscCenterView.at20 = gCenterViewOnDrop;
     itemOptionsControlJoystickMiscRumble.at20 = gSetup.joystickrumble;
@@ -1526,29 +1544,18 @@ void SetupJoystickMenu(void)
     }
     else
     {
-        i = 0;
-        for (int nPage = 0; nPage < MAXJOYSTICKBUTTONPAGES; nPage++) // create lists of joystick button items
+        auto &buttons = menuOptionsControlJoystickButtonAssignment;
+        static_assert(MAXJOYBUTTONSANDHATS * 2 + 2 <= kMaxGameMenuItems, "Controller menu capacity");
+        buttons.visibleRows = 15;
+        buttons.Add(&itemJoyButtonsTitle, false);
+        for (int button = 0; button < nMaxJoyButtons; ++button)
         {
-            y = 35;
-            menuOptionsControlJoystickButtonAssignment[nPage].Add(&itemJoyButtonsTitle, false);
-            for (int nButton = 0; nButton < JOYSTICKITEMSPERPAGE; nButton++) // populate button list
-            {
-                pItemOptionsControlJoyButton[nPage][nButton] = new CGameMenuItemZCycle(MenuJoyButtonNames[i], 3, 66, y, 180, 0, SetJoyButton, pzGamefuncsStrings, NUMGAMEFUNCTIONS+1, 0, true);
-                dassert(pItemOptionsControlJoyButton[nPage][nButton] != NULL);
-                menuOptionsControlJoystickButtonAssignment[nPage].Add(pItemOptionsControlJoyButton[nPage][nButton], nButton == 0);
-                y += 9;
-                i++;
-                if (i >= nMaxJoyButtons) // if we've reached the total number of buttons, stop populating list
-                    break;
-            }
-            if (i < nMaxJoyButtons) // if we still have more buttons to list, add next page menu item at bottom of page
-            {
-                pItemOptionsControlJoyButtonNextPage[nPage] = new CGameMenuItemChain("NEXT PAGE", 3, 0, 182, 320, 1, &menuOptionsControlJoystickButtonAssignment[nPage+1], -1, NULL, 0);
-                dassert(pItemOptionsControlJoyButtonNextPage[nPage] != NULL);
-                menuOptionsControlJoystickButtonAssignment[nPage].Add(pItemOptionsControlJoyButtonNextPage[nPage], false);
-            }
-            menuOptionsControlJoystickButtonAssignment[nPage].Add(&itemBloodQAV, false);
+            auto &item = pItemOptionsControlJoyButton[button];
+            item = new CGameMenuItemZCycle(MenuJoyButtonNames[button], 3, 66, 0, 180, 0, SetJoyButton,
+                pzGamefuncsStrings, NUMGAMEFUNCTIONS+1, 0, true);
+            buttons.Add(item, button == 0);
         }
+        buttons.Add(&itemBloodQAV, false);
     }
 
     if (nMaxJoyAxes <= 0) // joystick has no axes, disable axis menu
@@ -1571,6 +1578,7 @@ void SetupJoystickMenu(void)
         y += bUseBigFont ? 20 : 10;
     }
     menuOptionsControlJoystickListAxes.Add(&itemBloodQAV, false);
+    menuOptionsControlJoystickListAxes.centerRows = true;
 
     for (int nAxis = 0; nAxis < nMaxJoyAxes; nAxis++) // create settings for each listed joystick axis
     {
@@ -1615,10 +1623,10 @@ void SetupMenus(void)
 {
     menuDrawPrompt = [](const char *message) {
         CGameMenuItemTitle title("CONFIRM", 1, 160, 20, 2038);
-        CGameMenuItemText question(message, 0, 160, 100, 1), choice("[Y/N]", 0, 160, 110, 1);
+        CGameMenuItemText question(message, 0, 160, 100, 1);
         title.Draw();
         question.Draw();
-        choice.Draw();
+        viewDrawText(0, "[Y/N]", 160, 110, 0, 8, 1, true);
     };
     // prepare gamefuncs and keys
     pzGamefuncsStrings[0] = MenuGameFuncNone;
@@ -2418,28 +2426,20 @@ void SetupMouseMenu(CGameMenuItemChain *pItem)
 void SetupJoystickButtonsMenu(CGameMenuItemChain *pItem)
 {
     UNREFERENCED_PARAMETER(pItem);
-    const int nMaxJoyButtons = (joystick.numButtons * 2) + ((joystick.numHats > 0) * 4);
-    for (int nPage = 0; nPage < MAXJOYSTICKBUTTONPAGES; nPage++) // go through each axis and setup binds
+    // Each button contributes adjacent single and double tap rows.
+    int button = 0;
+    for (auto item : pItemOptionsControlJoyButton)
     {
-        for (int nButton = 0; nButton < JOYSTICKITEMSPERPAGE; nButton++)
-        {
-            if (nButton >= nMaxJoyButtons) // reached end of button list
-                return;
-            const char bDoubleTap = nButton & 1;
-            const int nJoyButton = ((nPage * JOYSTICKITEMSPERPAGE)>>1) + (nButton>>1); // we halve the button index because button lists are listed in pairs of single tap/double tap inputs
-            auto pButton = pItemOptionsControlJoyButton[nPage][nButton];
-            if (!pButton)
-                break;
-            pButton->m_nFocus = 0;
-            for (int j = 0; j < NUMGAMEFUNCTIONS+1; j++)
+        if (!item) break;
+        int const function = JoystickFunctions[button / 2][button % 2];
+        item->m_nFocus = 0;
+        for (int j = 0; j <= NUMGAMEFUNCTIONS; ++j)
+            if (function == nGamefuncsValues[j])
             {
-                if (JoystickFunctions[nJoyButton][bDoubleTap] == nGamefuncsValues[j])
-                {
-                    pButton->m_nFocus = j;
-                    break;
-                }
+                item->m_nFocus = j;
+                break;
             }
-        }
+        ++button;
     }
 }
 
@@ -2638,20 +2638,17 @@ void SetMouseButton(CGameMenuItemZCycle *pItem)
 
 void SetJoyButton(CGameMenuItemZCycle *pItem)
 {
-    for (int nPage = 0; nPage < MAXJOYSTICKBUTTONPAGES; nPage++) // find selected menu item used for this bind
+    int button = 0;
+    for (auto item : pItemOptionsControlJoyButton)
     {
-        for (int nButton = 0; nButton < JOYSTICKITEMSPERPAGE; nButton++)
+        if (!item) break;
+        if (item == pItem)
         {
-            if (pItem == pItemOptionsControlJoyButton[nPage][nButton]) // found menu item, now bind function to joystick button
-            {
-                const char bDoubleTap = nButton & 1;
-                const int nJoyButton = ((nPage * JOYSTICKITEMSPERPAGE)>>1) + (nButton>>1); // we halve the button index because button lists are listed in pairs of single tap/double tap inputs
-                int nFunc = nGamefuncsValues[pItem->m_nFocus];
-                MenuAssignButton(JoystickFunctions, nJoyButton, bDoubleTap, nFunc, false);
-                SetupJoystickButtonsMenu(nullptr);
-                return;
-            }
+            MenuAssignButton(JoystickFunctions, button / 2, button % 2, nGamefuncsValues[item->m_nFocus], false);
+            SetupJoystickButtonsMenu(nullptr);
+            return;
         }
+        ++button;
     }
 }
 
@@ -2682,18 +2679,21 @@ void SetupNetworkMenu(void)
     menuNetwork.Add(&itemNetworkHost, true);
     menuNetwork.Add(&itemNetworkJoin, false);
     menuNetwork.Add(&itemBloodQAV, false);
+    menuNetwork.centerRows = true;
 
     menuNetworkHost.Add(&itemNetworkHostTitle, false);
     menuNetworkHost.Add(&itemNetworkHostPlayerNum, true);
     menuNetworkHost.Add(&itemNetworkHostPort, false);
     menuNetworkHost.Add(&itemNetworkHostHost, false);
     menuNetworkHost.Add(&itemBloodQAV, false);
+    menuNetworkHost.centerRows = true;
 
     menuNetworkJoin.Add(&itemNetworkJoinTitle, false);
     menuNetworkJoin.Add(&itemNetworkJoinAddress, true);
     menuNetworkJoin.Add(&itemNetworkJoinPort, false);
     menuNetworkJoin.Add(&itemNetworkJoinJoin, false);
     menuNetworkJoin.Add(&itemBloodQAV, false);
+    menuNetworkJoin.centerRows = true;
 }
 
 void SetupNetworkHostMenu(CGameMenuItemChain *pItem)

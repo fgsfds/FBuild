@@ -431,6 +431,8 @@ public:
     int at8;
     char atc;
     CGameMenuItem *pItemList[kMaxGameMenuItems]; // atd
+    bool centerRows = false;
+    int visibleRows = 0, firstRow = 1;
     CGameMenu();
     CGameMenu(int);
     ~CGameMenu();

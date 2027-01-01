@@ -38,6 +38,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "qav.h"
 #include "resource.h"
 #include "view.h"
+#include "../../blood/common/menulayout.h"
 
 CMenuTextMgr gMenuTextMgr;
 CGameMenuMgr gGameMenuMgr;
@@ -52,7 +53,7 @@ CMenuTextMgr::CMenuTextMgr()
 
 void CMenuTextMgr::DrawText(const char *pString, int nFont, int x, int y, int nShade, int nPalette, bool shadow )
 {
-    viewDrawText(nFont, pString, x, y, nShade, nPalette, 0, shadow);
+    viewDrawText(nFont, pString, x, y, nShade, nPalette, 0, shadow || nFont == 3);
 }
 
 void CMenuTextMgr::GetFontInfo(int nFont, const char *pString, int *pXSize, int *pYSize)
@@ -394,10 +395,15 @@ void CGameMenu::InitializeItems(CGameMenuEvent &event)
 
 void CGameMenu::Draw(void)
 {
+    if (centerRows)
+        CenterMenuRows(*this);
+    if (visibleRows)
+        ScrollMenuRows(*this);
     char bFocused = 0; // don't draw multiple tooltips when more than two items are focused
     for (int i = 0; i < m_nItems; i++)
     {
-        if (pItemList[i]->pPreDrawCallback)
+        if (HiddenMenuRow(*this, i)) continue;
+        if (!centerRows && pItemList[i]->pPreDrawCallback)
             pItemList[i]->pPreDrawCallback(pItemList[i]);
         const bool bEnableBak = pItemList[i]->bEnable;
         pItemList[i]->bEnable = pItemList[i]->bEnable && !(gNetPlayers > 1 && pItemList[i]->bDisableForNet) && !(gGameOptions.bPermaDeath && pItemList[i]->bDisableForPermaDeath); // turn off any menu items that should not be accessible during multiplayer/permadeath
@@ -407,7 +413,7 @@ void CGameMenu::Draw(void)
             if (!bFocused && (i == m_nFocus) && (pItemList[i]->tooltip_pzTextUpper != NULL))
             {
                 const bool twoLines = pItemList[i]->tooltip_pzTextLower != NULL;
-                const int height = twoLines ? 170 : 175;
+                const int height = twoLines ? 175 : 185;
                 int width;
                 gMenuTextMgr.GetFontInfo(3, pItemList[i]->tooltip_pzTextUpper, &width, NULL);
                 viewDrawText(3, pItemList[i]->tooltip_pzTextUpper, (320/2)+2-(width/2), height, 0, 8, 0, true);
@@ -443,6 +449,13 @@ bool CGameMenu::Event(CGameMenuEvent &event)
         FocusNextItem();
         if (!CanSelectItem(m_nFocus)) return event.at0 == kMenuEventEscape;
         if (event.at0 == kMenuEventEnter || event.at0 == kMenuEventSpace) return false;
+    }
+    if (visibleRows && (event.at0 == kMenuEventTop || event.at0 == kMenuEventBottom)
+        && event.at2 != sc_Home && event.at2 != sc_End)
+    {
+        int const step = event.at0 == kMenuEventTop ? -visibleRows : visibleRows;
+        SetFocusItem(clamp(m_nFocus + step, 1, m_nItems - 2));
+        return false;
     }
     return pItemList[m_nFocus]->Event(event);
 }
@@ -739,7 +752,12 @@ void CGameMenuItemTitle::Draw(void)
         int height;
         gMenuTextMgr.GetFontInfo(m_nFont, NULL, NULL, &height);
         if (at20 >= 0)
-            rotatesprite(320<<15, m_nY<<16, 65536, 0, at20, -128, 0, 78, 0, 0, xdim-1, ydim-1);
+        {
+            int width;
+            gMenuTextMgr.GetFontInfo(m_nFont, m_pzText, &width, nullptr);
+            int const zoom = max(65536, divscale16(width + 12, max(1, int(tilesiz[at20].x))));
+            rotatesprite(320<<15, m_nY<<16, zoom, 0, at20, -128, 0, 78, 0, 0, xdim-1, ydim-1);
+        }
         viewDrawText(m_nFont, m_pzText, m_nX, m_nY-height/2, -128, 0, 1, false);
     }
 }
@@ -1132,7 +1150,7 @@ void CGameMenuItemKeyList::Draw(void)
                 buffer[j] = ' ';
         }
         shade = k == nFocus && pMenu->IsFocusItem(this) ? 32-((int)totalclock&63) : 24;
-        viewDrawText(3, buffer, m_nX, y, shade, 0, 0, false);
+        viewDrawText(3, buffer, m_nX, y, shade, 0, 0, true);
         for (int j = 0; j < 2; ++j)
         {
             int const key = KeyboardKeys[k][j];
@@ -1142,7 +1160,7 @@ void CGameMenuItemKeyList::Draw(void)
             char text[40];
             Bsnprintf(text, sizeof(text), selected ? "[%s]" : "%s", label);
             gMenuTextMgr.GetFontInfo(m_nFont, text, &width, 0);
-            viewDrawText(m_nFont, text, m_nX + m_nWidth - (2-j)*70 + (70-width)/2, y, selected ? shade : 24, 0, 0, false);
+            viewDrawText(m_nFont, text, m_nX + m_nWidth - (2-j)*70 + (70-width)/2, y, selected ? shade : 24, 0, 0, true);
         }
         int mx = m_nX<<16;
         int my = y<<16;
@@ -1180,6 +1198,8 @@ void CGameMenuItemKeyList::Draw(void)
         gMenuTextMgr.GetFontInfo(m_nFont, buffer3, &width, 0);
         viewDrawText(3, buffer3, (320/2)+2-(width/2), 185, 0, 8, 0, true);
     }
+    else
+        DrawBindingHint(bScan ? "Press a key or Esc to cancel" : "Enter: Bind   Del: Clear   Esc: Back");
     nTopDelta += nNewFocus-nFocus;
     nFocus = nNewFocus;
     if (bClick)
@@ -2259,6 +2279,7 @@ CGameMenuItemZCycleSelect::CGameMenuItemZCycleSelect(const char *pzText, int nFo
 
 void CGameMenuItemZCycleSelect::Draw(void)
 {
+    DrawBindingHint("Enter: Assign   Esc: Back");
     int height;
     int shade;
     gMenuTextMgr.GetFontInfo(m_nFont, NULL, NULL, &height);
@@ -2273,11 +2294,11 @@ void CGameMenuItemZCycleSelect::Draw(void)
             shade = 32;
             if (pMenu->IsFocusItem(this))
                 shade = 32-((int)totalclock&63);
-            viewDrawText(3, m_pzStrings[k], m_nX, y, shade, 0, 0, false);
+            viewDrawText(3, m_pzStrings[k], m_nX, y, shade, 0, 0, true);
         }
         else
         {
-            viewDrawText(3, m_pzStrings[k], m_nX, y, 24, 0, 0, false);
+            viewDrawText(3, m_pzStrings[k], m_nX, y, 24, 0, 0, true);
         }
         int mx = m_nX<<16;
         int my = y<<16;
@@ -2335,44 +2356,14 @@ bool CGameMenuItemZCycleSelect::Event(CGameMenuEvent &event)
             m_nTopDelta++;
         return false;
     case kMenuEventTop:
-        if (event.at2 == sc_Tab || m_nFocus == 0)
-        {
-            pMenu->FocusPrevItem();
-            return false;
-        }
-        if (m_nTopDelta == 0)
-        {
-            m_nFocus -= 16;
-            if (m_nFocus < 0)
-                m_nFocus = 0;
-            return false;
-        }
-        for (int i = m_nTopDelta; i > 0 && m_nFocus > 0; i--)
-        {
-            m_nFocus--;
-            if (m_nTopDelta > 0)
-                m_nTopDelta--;
-        }
-        return false;
     case kMenuEventBottom:
-        if (event.at2 == sc_Tab || m_nFocus == m_nItems-1)
-        {
-            pMenu->FocusNextItem();
-            return false;
-        }
-        if (m_nTopDelta+1 >= m_nRows)
-        {
-            m_nFocus += 16;
-            if (m_nFocus >= m_nItems)
-                m_nFocus = m_nItems-1;
-            return false;
-        }
-        while (m_nTopDelta +1 < m_nRows)
-        {
-            m_nFocus++;
-            m_nTopDelta++;
-        }
+    {
+        int const step = event.at0 == kMenuEventTop ? -m_nRows : m_nRows;
+        m_nFocus = event.at2 == sc_Home ? 0 : event.at2 == sc_End ? m_nItems - 1 :
+            clamp(m_nFocus + step, 0, m_nItems - 1);
+        m_nTopDelta = m_nFocus - clamp(m_nFocus - m_nTopDelta, 0, max(0, m_nItems - m_nRows));
         return false;
+    }
     case kMenuEventEnter:
         if (m_pCallback)
             m_pCallback(this);
@@ -2473,6 +2464,8 @@ CGameMenuItemZCycle::~CGameMenuItemZCycle()
 
 void CGameMenuItemZCycle::Draw(void)
 {
+    if (m_bMenu && m_nFont == 3 && pMenu->IsFocusItem(this))
+        DrawBindingHint("Enter: Assign   Esc: Back");
     int width = 0, height = 0;
     int shade = bEnable ? 32 : 48;
     int pal = bEnable ? 0 : 5;
@@ -2504,7 +2497,7 @@ void CGameMenuItemZCycle::Draw(void)
         default:
             break;
         }
-        gMenuTextMgr.DrawText(m_pzText, m_nFont, x, y, shade, pal, false);
+        gMenuTextMgr.DrawText(m_pzText, m_nFont, x, y, shade, pal, m_bMenu);
     }
     const char *pzText;
     if (!m_nItems)
@@ -2513,7 +2506,7 @@ void CGameMenuItemZCycle::Draw(void)
         pzText = m_pzStrings[m_nFocus];
     dassert(pzText != NULL);
     gMenuTextMgr.GetFontInfo(m_nFont, pzText, &width, NULL);
-    gMenuTextMgr.DrawText(pzText, m_nFont, m_nX + m_nWidth - 1 - width, y, shade, pal, false);
+    gMenuTextMgr.DrawText(pzText, m_nFont, m_nX + m_nWidth - 1 - width, y, shade, pal, m_bMenu);
     if (bEnable && MOUSEACTIVECONDITIONAL(!gGameMenuMgr.MouseOutsideBounds(&gGameMenuMgr.m_mousepos, x<<16, y<<16, m_nWidth<<16, height<<16)))
     {
         if (MOUSEWATCHPOINTCONDITIONAL(!gGameMenuMgr.MouseOutsideBounds(&gGameMenuMgr.m_prevmousepos, x<<16, y<<16, m_nWidth<<16, height<<16)))
@@ -2677,9 +2670,6 @@ CGameMenuItemYesNoQuit::CGameMenuItemYesNoQuit(const char *a1, int a2, int a3, i
 void CGameMenuItemYesNoQuit::Draw(void)
 {
     if (!m_pzText) return;
-    int shade = 32;
-    if (pMenu->IsFocusItem(this))
-        shade = 32-((int)totalclock&63);
     int width;
     int x = m_nX;
     switch (at20)
@@ -2696,7 +2686,7 @@ void CGameMenuItemYesNoQuit::Draw(void)
     default:
         break;
     }
-    gMenuTextMgr.DrawText(m_pzText, m_nFont, x, m_nY, shade, 0, true);
+    gMenuTextMgr.DrawText(m_pzText, m_nFont, x, m_nY, 0, 8, true);
 
     int const mx = gGameMenuMgr.m_mousepos.x >> 16;
     int const my = gGameMenuMgr.m_mousepos.y >> 16;
@@ -2951,7 +2941,7 @@ void CGameMenuFileSelect::Draw(void)
                 if (0 <= thisr && thisr < maxRows)
                 {
                     gMenuTextMgr.GetFontInfo(m_nFont, tempbuf, &width, &height);
-                    viewDrawText(m_nFont, tempbuf, thisx, thisy, bSelected ? 32-((int)totalclock&63) : 32, 0, 0, 0);
+                    viewDrawText(m_nFont, tempbuf, thisx, thisy, bSelected ? 32-((int)totalclock&63) : 32, 0, 0, m_nFont == 3);
                     int mx = thisx<<16;
                     int my = thisy<<16;
                     int mw = width<<16;
