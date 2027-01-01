@@ -74,6 +74,7 @@ typedef struct internalgrpinfo_t {
     int32_t const dependency;
     char const *scriptname;
     void(*postprocessing)(int32_t);
+    addon_t addon = ADDON_NONE;
 } internalgrpinfo_t;
 
 typedef struct grpinfo_t {
@@ -99,6 +100,7 @@ extern grpfile_t *foundgrps;
 extern grpinfo_t *listgrps;
 
 extern grpfile_t * FindGroup(int32_t crcval);
+extern grpfile_t * FindAddon(int addon);
 
 int32_t ScanGroups(char *worldTourGrp);
 void FreeGroups(void);

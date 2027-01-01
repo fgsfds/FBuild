@@ -32,6 +32,8 @@ pcexhumed -nosetup -gamegrp STUFF.DAT -level 2 -record run.edm
 | WWII GI | `rednukem` | `-gamegrp WW2GI.GRP` | DMO / EDM |
 | PowerSlave / Exhumed | `pcexhumed` | `-gamegrp STUFF.DAT` | VCR / EDM |
 
+Rednukem accepts recognized releases of each expansion with `-addon`. If several versions are present, it prefers the edition previously selected by number. To select a specific archive, use `-gamegrp VACATION.GRP` or another exact filename. See [expansion checks](EDuke32-review.md#local-reproductions-and-controls-3).
+
 Use actual paths on your system. Run `-listgames` to inspect discovery. Both Redneck games use the same archive name. Use an absolute path to register its parent before scanning. The [scanner helper](../source/build/include/pathutil.h) then selects by basename, so check the resulting game with `-listgames` if another copy is visible. For Route 66, use the literal script name `GAME66.CON` with the directory on the search path. See [resource order](resources.md) for discovery, load order and overrides. Demo columns describe format support, not the availability of a stock recording for every game. [Demo rules](../README.md#vanilla-mode-and-demos) depend on format.
 
 ## Reading the tables

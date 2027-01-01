@@ -9,14 +9,21 @@ import kit
 import live
 import ports
 
-CASES = ("266",)
+CASES = ("266", "297-vaca", "297-nwinter")
 
 
 def check(data, work, case):
     work.mkdir()
+    if case.startswith("297-"):
+        data = work / "addon"
+        ports.stage(case.split("-")[1], data)
     args = ports.runtime(data, work, "rednukem")
     ports.write_config(work, "rednukem", ports.CONFIG.format(width=640, height=480))
-    args += ["-gamegrp", "DUKE3D.GRP", "-nodemo"]
+    args += ["-nodemo"]
+    if case.startswith("297-"):
+        args += ["-addon", "3" if case == "297-vaca" else "2"]
+    else:
+        args += ["-gamegrp", "DUKE3D.GRP"]
     live.launch(work, args, live.environment(CC_REGRESSION=case), timeout=20)
     if b"Regression passed" not in (work / "stdout.txt").read_bytes():
         raise AssertionError(f"Observer did not run issue {case}")

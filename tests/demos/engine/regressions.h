@@ -21,6 +21,26 @@
         check(!strcmp(path, "C:/Games/Blood/"), "local drive");
 #endif
     }
+    else if (!strncmp(test, "297-", 4))
+    {
+        const char *expected = !strcmp(test, "297-vaca") ? "VACATION.GRP" : "NWINTER.GRP";
+        check(g_selectedGrp && !Bstrcasecmp(g_selectedGrp->filename, expected), "selected expansion");
+
+        // Exercise D.C. variants without requiring more licensed installations.
+        grpinfo_t alternate = {}, preferred = {};
+        alternate.crcval = DUKEDCPP_CRC;
+        preferred.crcval = DUKEDC_CRC;
+        grpfile_t first = {}, second = {};
+        first.type = &alternate;
+        second.type = &preferred;
+        auto *saved = foundgrps;
+        foundgrps = &first;
+        check(FindAddon(ADDON_DUKEDC) == &first, "alternate D.C.");
+        check(!FindAddon(ADDON_CARIBBEAN), "unrelated expansion");
+        first.next = &second;
+        check(FindAddon(ADDON_DUKEDC) == &second, "D.C. preference");
+        foundgrps = saved;
+    }
     else
         check(false, "unknown case");
     puts("Regression passed");

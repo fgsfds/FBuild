@@ -226,7 +226,6 @@ void G_SetupGlobalPsky(void)
 //////////
 
 static char g_rootDir[BMAX_PATH];
-static void G_LoadAddon(void);
 int32_t g_groupFileHandle;
 
 void G_ExtPreInit(int32_t, char const * const *)
@@ -298,7 +297,7 @@ void G_ScanGroups(void)
     bool const route66 = g_scriptNamePtr && !Bstrcasecmp(g_scriptNamePtr, "GAME66.CON");
     if (g_addonNum)
     {
-        G_LoadAddon();
+        g_selectedGrp = FindAddon(g_addonNum);
         if (!g_selectedGrp)
         {
             LOG_F(ERROR, "Requested expansion %d was not found.", g_addonNum);
@@ -499,31 +498,6 @@ void G_LoadGroups(int32_t autoload)
         CommandGrps = s;
     }
     pathsearchmode = bakpathsearchmode;
-}
-
-static void G_LoadAddon(void)
-{
-    int32_t crc = 0;  // compiler-happy
-
-    switch (g_addonNum)
-    {
-    case ADDON_DUKEDC:
-        crc = DUKEDC_CRC;
-        break;
-    case ADDON_NWINTER:
-        crc = DUKENW_CRC;
-        break;
-    case ADDON_CARIBBEAN:
-        crc = DUKECB_CRC;
-        break;
-    }
-
-    if (!crc) return;
-
-    grpfile_t const * const grp = FindGroup(crc);
-
-    if (grp)
-        g_selectedGrp = grp;
 }
 
 #ifndef EDUKE32_STANDALONE
