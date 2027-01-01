@@ -101,6 +101,22 @@
         artSetupMapArt("packed.map");
         check(!faketiledata[tile] && tilesiz[tile].x == 128, "dummy tile replaced");
     }
+    else if (!strcmp(test, "rr") || !strcmp(test, "ra"))
+    {
+        check(RR && !!RRRA == !strcmp(test, "ra"), "wrong Redneck game");
+        G_NewGame(RRRA ? 0 : 1, RRRA ? 1 : 2, 2);
+        check(!G_EnterLevel(MODE_GAME), "Redneck level");
+        auto *p = g_player[0].ps;
+
+        // #361. A first-person draw fills hudweap before drawing any tiles.
+        p->over_shoulder_on = 1;
+        hudweap.cur = 99;
+        P_DisplayWeapon();
+        check(hudweap.cur == 99, "third-person weapon");
+        p->over_shoulder_on = 0;
+        P_DisplayWeapon();
+        check(hudweap.cur == PISTOL_WEAPON, "first-person weapon missing");
+    }
     else
         check(false, "unknown case");
     puts("Regression passed");

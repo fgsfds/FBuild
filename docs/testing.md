@@ -12,6 +12,10 @@ Run commands from the repository root. See [build instructions](development.md#b
 
 Use an MSYS2 MINGW64 build environment on Windows. If the runner reports stale source or hooks, rebuild the private binaries. A blocked check tells you nothing about gameplay. Keep the original failure report when rerunning a subset.
 
+## Rednukem issue checks
+
+Run `python tests/demos/build.py ports` and then `python tests/demos/regressions.py` on Windows with the local Duke, Caribbean, Nuclear Winter, Redneck Rampage and Rides Again data. The [observer](../tests/demos/engine/regressions.h) checks first-person weapons in both camera views.
+
 ## Local demo regression tests
 
 Use [tests/demos](../tests/demos/README.md) from the repo root. **Run and validate demos locally in FBuild fast-forward mode only.** Treat the saved DOS expectations as verified and authoritative. Skip DOS playback, including for failures. When specifically asked to author and verify new demos in DOS, establish their references there before their first FBuild run. Keep the suite out of GitHub Actions, ordinary builds and publication. The runner records differences and continues through the remaining cases.

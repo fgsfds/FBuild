@@ -8,12 +8,12 @@ Strikethrough marks a resolution in the fork. Only **Passed** means the targeted
 
 | Evidence | Reports | Meaning |
 | --- | ---: | --- |
-| Passed | 9 | Current issue-specific regression evidence |
+| Passed | 10 | Current issue-specific regression evidence |
 | Source | 23 | Implemented, checked by source inspection |
 | Existing | 2 | Already available before the fork |
 | Partial | 6 | Some aspects remain open or differ intentionally |
 | Retest | 1 | Needs visual confirmation |
-| Open | 93 | No verified resolution |
+| Open | 92 | No verified resolution |
 
 ### What changed
 
@@ -21,6 +21,7 @@ Strikethrough marks a resolution in the fork. Only **Passed** means the targeted
 - #508 now honors the requested demo. #798 has mouse navigation and N11 has build and data instructions. #530 and #973 use `-path` after the command-line cleanup. Quicksaves appear only in Load. #1017 remains independent of quicksave isolation.
 - The original review included 114 unit tests, 2,724 offline checks, 56 profile checks and menu runs for all four released ports. The 59 issue checks made 124,003 observations. All 37 enhanced checks passed. Of 22 DOS comparisons, 20 passed and two selected a different file. Both Blood ports played the requested 262 inputs instead of the 823-input attract demo and matched the requested trace. No DOS reruns.
 - The #1005 follow-up adds 12 E4M3 controls across both Blood ports. Run `python tests/demos/run.py ports --issues 1005`. All 720 frames passed the movement checks on Windows x64. The offline audit now covers 2,736 checks.
+- Rednukem follow-up checks for #361 use the [private observer](testing.md#rednukem-issue-checks).
 - For priorities and validation limits see the [project review](review.md). Reproduce the exact [local checks](testing.md) before promoting source-only findings. To refresh this inventory, search each repository for open issues excluding PRs, compare IDs by repository, read changed reports, then recompute topic and impact counts.
 
 ## Severity and effort
@@ -50,7 +51,7 @@ Easy means a localized change or answer. Moderate usually involves several paths
 | [MIDI, sound devices and replacements](#midi-sound-devices-and-replacements-10) | 10 | 0 | 0 | 0 | 10 |
 | [Blood media, cutscenes and game assets](#blood-media-cutscenes-and-game-assets-5) | 5 | 0 | 0 | 0 | 5 |
 | [Input, controllers and window focus](#input-controllers-and-window-focus-8) | 8 | 1 | 2 | 0 | 5 |
-| [Skill, menus and gameplay options](#skill-menus-and-gameplay-options-9) | 9 | 0 | 3 | 0 | 6 |
+| [Skill, menus and gameplay options](#skill-menus-and-gameplay-options-9) | 9 | 1 | 3 | 0 | 5 |
 | [Actors, vehicles and moving sectors](#actors-vehicles-and-moving-sectors-9) | 9 | 1 | 0 | 0 | 8 |
 | [Nut House ceiling](#nut-house-ceiling-3) | 3 | 0 | 0 | 0 | 3 |
 | [Rendering, models and textures](#rendering-models-and-textures-13) | 13 | 0 | 1 | 0 | 12 |
@@ -239,7 +240,7 @@ Compare the first and last skills in each Redneck game. Distinguish displayed la
 | [#829](https://github.com/NBlood/NBlood/issues/829) Redneck Rampage: references to Duke Nukem | 🔵 Low | ▰▱▱ Easy | Open |
 | [#933](https://github.com/NBlood/NBlood/issues/933) \[REQUEST\] add autoswitch weapon option toggle on/off | 💡 Support / feature | ▰▱▱ Easy | Open |
 | [#719](https://github.com/NBlood/NBlood/issues/719) \[Rednukem suggestion\] Disabled autoaim without perfect accuracy | 💡 Support / feature | ▰▱▱ Easy | Open |
-| [#361](https://github.com/NBlood/NBlood/issues/361) RR: Add toggle for first-person weapon display while in 3rd person view | 💡 Support / feature | ▰▱▱ Easy | Open |
+| ~~[#361](https://github.com/NBlood/NBlood/issues/361) RR: Add toggle for first-person weapon display while in 3rd person view~~ | 💡 Support / feature | ▰▱▱ Easy | **Passed** · Both Redneck games hide the weapon automatically in third person and restore it on returning to first person. No toggle. |
 
 ### Actors, vehicles and moving sectors (9)
 

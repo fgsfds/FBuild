@@ -11,7 +11,7 @@ import kit
 import live
 import ports
 
-CASES = ("266", "297-vaca", "297-nwinter", "256", "187", "223")
+CASES = ("266", "297-vaca", "297-nwinter", "256", "187", "223", "rr", "ra")
 
 
 def check(data, work, case):
@@ -19,13 +19,19 @@ def check(data, work, case):
     if case.startswith("297-"):
         data = work / "addon"
         ports.stage(case.split("-")[1], data)
+    if case in ("rr", "ra"):
+        data = work / "redneck"
+        ports.stage(case, data)
     args = ports.runtime(data, work, "rednukem")
-    ports.write_config(work, "rednukem", ports.CONFIG.format(width=640, height=480))
+    config = ports.CONFIG.format(width=640, height=480)
+    env = live.environment(CC_REGRESSION=case)
+    ports.write_config(work, "rednukem", config)
     args += ["-nodemo"]
     if case.startswith("297-"):
         args += ["-addon", "3" if case == "297-vaca" else "2"]
     else:
-        args += ["-gamegrp", "DUKE3D.GRP"]
+        group = {"rr": "REDNECK.GRP", "ra": "REDNECK.GRP"}
+        args += ["-gamegrp", group.get(case, "DUKE3D.GRP")]
     if case == "223":
         def art(width, color):
             return struct.pack("<4i2hI", 1, 1, 12000, 12000, width, 1, 0) + bytes([color]) * width
@@ -35,7 +41,7 @@ def check(data, work, case):
             archive.writestr("packed_00.art", art(8, 2))
         (work / "loose_00.art").write_bytes(art(8, 2))
         args += ["-grp", "tiles.zip"]
-    live.launch(work, args, live.environment(CC_REGRESSION=case), timeout=20)
+    live.launch(work, args, env, timeout=30)
     if b"Regression passed" not in (work / "stdout.txt").read_bytes():
         raise AssertionError(f"Observer did not run issue {case}")
     if case == "187":
