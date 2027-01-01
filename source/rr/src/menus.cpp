@@ -31,6 +31,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "xxhash.h"
 #include "input.h"
 #include "menus.h"
+#include "colmatch.h"
 #include "menu_binding.h"
 #include "menu_nav.h"
 #include "menu_keys.h"
@@ -525,10 +526,6 @@ static MenuEntry_t ME_SKILL_TEMPLATE = MAKE_MENUENTRY( NULL, &MF_Redfont, &MEF_C
 static MenuEntry_t ME_SKILL[MAXSKILLS];
 static MenuEntry_t *MEL_SKILL[MAXSKILLS];
 
-#ifdef EDUKE32_SIMPLE_MENU
-static MenuLink_t MEO_GAMESETUP_SAVESETUP = { MENU_SAVESETUP, MA_Advance, };
-static MenuEntry_t ME_GAMESETUP_SAVESETUP = MAKE_MENUENTRY( "Save setup", &MF_Redfont, &MEF_BigOptionsRt, &MEO_GAMESETUP_SAVESETUP, Link );
-#endif
 
 #if defined STARTUP_SETUP_WINDOW && !defined EDUKE32_SIMPLE_MENU
 static MenuOption_t MEO_GAMESETUP_STARTWIN = MAKE_MENUOPTION( &MF_Redfont, &MEOS_OffOn, &ud.setup.forcesetup );
@@ -559,10 +556,6 @@ static MenuEntry_t ME_GAMESETUP_WEAPSWITCH_PICKUP = MAKE_MENUENTRY( "Equip picku
 static MenuOption_t MEO_GAMESETUP_VANILLA = MAKE_MENUOPTION( &MF_Redfont, &MEOS_OffOn, &gVanilla );
 static MenuEntry_t ME_GAMESETUP_VANILLA = MAKE_MENUENTRY( "Vanilla mode:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_GAMESETUP_VANILLA, Option );
 
-static char const *MEOSN_DemoRec[] = { "Off", "Running", };
-static MenuOptionSet_t MEOS_DemoRec = MAKE_MENUOPTIONSET( MEOSN_DemoRec, NULL, 0x3 );
-static MenuOption_t MEO_GAMESETUP_DEMOREC = MAKE_MENUOPTION( &MF_Redfont, &MEOS_OffOn, &ud.m_recstat );
-static MenuEntry_t ME_GAMESETUP_DEMOREC = MAKE_MENUENTRY( "Record demo:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_GAMESETUP_DEMOREC, Option );
 
 static MenuOption_t MEO_ADULTMODE = MAKE_MENUOPTION(&MF_Redfont, &MEOS_OffOn, &ud.lockout);
 static MenuEntry_t ME_ADULTMODE = MAKE_MENUENTRY( "Parental lock:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_ADULTMODE, Option );
@@ -570,19 +563,14 @@ static MenuEntry_t ME_ADULTMODE = MAKE_MENUENTRY( "Parental lock:", &MF_Redfont,
 // static MenuEntry_t ME_ADULTMODE_PASSWORD = MAKE_MENUENTRY( "Enter Password", &MF_Redfont, &, &MEO_ADULTMODE_PASSWORD, Link );
 
 #if !defined(EDUKE32_SIMPLE_MENU)
-static MenuLink_t MEO_GAMESETUP_CHEATS = { MENU_CHEATS, MA_Advance, };
-static MenuEntry_t ME_GAMESETUP_CHEATS = MAKE_MENUENTRY( "Cheats", &MF_Redfont, &MEF_BigOptionsRt, &MEO_GAMESETUP_CHEATS, Link );
 
 static MenuEntry_t *MEL_GAMESETUP[] = {
+    &ME_GAMESETUP_AIM_AUTO,
     &ME_ADULTMODE,
 #if defined STARTUP_SETUP_WINDOW && !defined EDUKE32_SIMPLE_MENU
     &ME_GAMESETUP_STARTWIN,
 #endif
-    &ME_GAMESETUP_AIM_AUTO,
-    //&ME_GAMESETUP_WEAPSWITCH_PICKUP,
     &ME_GAMESETUP_VANILLA,
-    &ME_GAMESETUP_DEMOREC,
-    &ME_GAMESETUP_CHEATS,
 };
 #endif
 
@@ -597,9 +585,6 @@ MAKE_MENU_TOP_ENTRYLINK( "Control Setup", MEF_OptionsMenu, OPTIONS_CONTROLS, MEN
 MAKE_MENU_TOP_ENTRYLINK( "Keyboard Setup", MEF_BigOptionsRtSections, OPTIONS_KEYBOARDSETUP, MENU_KEYBOARDSETUP );
 MAKE_MENU_TOP_ENTRYLINK( "Mouse Setup", MEF_BigOptionsRtSections, OPTIONS_MOUSESETUP, MENU_MOUSESETUP );
 MAKE_MENU_TOP_ENTRYLINK( "Controller Setup", MEF_BigOptionsRtSections, OPTIONS_JOYSTICKSETUP, MENU_JOYSTICKSETUP );
-#ifdef EDUKE32_SIMPLE_MENU
-MAKE_MENU_TOP_ENTRYLINK("Cheats", MEF_OptionsMenu, OPTIONS_CHEATS, MENU_CHEATS);
-#endif
 
 static int32_t newresolution, newrendermode, newvsync;
 static DisplayOptions displayChoices;
@@ -693,11 +678,9 @@ static MenuEntry_t ME_VIDEOSETUP_APPLY = MAKE_MENUENTRY( "Apply Changes", &MF_Re
 
 
 static MenuLink_t MEO_DISPLAYSETUP_COLORCORR = { MENU_COLCORR, MA_Advance, };
-static MenuEntry_t ME_DISPLAYSETUP_COLORCORR = MAKE_MENUENTRY( "Color Correction", &MF_Redfont, &MEF_BigOptionsRt, &MEO_DISPLAYSETUP_COLORCORR, Link );
+static MenuEntry_t ME_DISPLAYSETUP_COLORCORR = MAKE_MENUENTRY( "Color Correction", &MF_Redfont, &MEF_OptionsMenu, &MEO_DISPLAYSETUP_COLORCORR, Link );
 
 
-static MenuOption_t MEO_DISPLAYSETUP_ASPECTRATIO = MAKE_MENUOPTION(&MF_Redfont, &MEOS_OffOn, &r_usenewaspect);
-static MenuEntry_t ME_DISPLAYSETUP_ASPECTRATIO = MAKE_MENUENTRY( "Widescreen:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_DISPLAYSETUP_ASPECTRATIO, Option );
 
 
 static MenuRangeInt32_t MEO_DISPLAYSETUP_FOV = MAKE_MENURANGE( &ud.fov, &MF_Redfont, 70, 120, 0, 11, 1 );
@@ -722,18 +705,17 @@ static MenuEntry_t ME_DISPLAYSETUP_ANISOTROPY = MAKE_MENUENTRY( "Anisotropy:", &
 
 #endif
 
-static char const s_Scale[] = "Scale:";
 
 static MenuOption_t MEO_SCREENSETUP_CROSSHAIR = MAKE_MENUOPTION(&MF_Redfont, &MEOS_OffOn, &ud.crosshair);
 static MenuEntry_t ME_SCREENSETUP_CROSSHAIR = MAKE_MENUENTRY( "Crosshair:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_SCREENSETUP_CROSSHAIR, Option );
 static MenuRangeInt32_t MEO_SCREENSETUP_CROSSHAIRSIZE = MAKE_MENURANGE( &ud.crosshairscale, &MF_Redfont, 25, 100, 0, 16, 2 );
-static MenuEntry_t ME_SCREENSETUP_CROSSHAIRSIZE = MAKE_MENUENTRY( s_Scale, &MF_Redfont, &MEF_BigOptions_Apply, &MEO_SCREENSETUP_CROSSHAIRSIZE, RangeInt32 );
+static MenuEntry_t ME_SCREENSETUP_CROSSHAIRSIZE = MAKE_MENUENTRY( "Reticle:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_SCREENSETUP_CROSSHAIRSIZE, RangeInt32 );
 
 static int32_t vpsize;
 static MenuRangeInt32_t MEO_SCREENSETUP_SCREENSIZE = MAKE_MENURANGE( &vpsize, &MF_Redfont, 0, 0, 0, 1, EnforceIntervals );
 static MenuEntry_t ME_SCREENSETUP_SCREENSIZE = MAKE_MENUENTRY( "Status bar:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_SCREENSETUP_SCREENSIZE, RangeInt32 );
 static MenuRangeInt32_t MEO_SCREENSETUP_TEXTSIZE = MAKE_MENURANGE( &ud.textscale, &MF_Redfont, 100, 400, 0, 16, 2 );
-static MenuEntry_t ME_SCREENSETUP_TEXTSIZE = MAKE_MENUENTRY( s_Scale, &MF_Redfont, &MEF_BigOptions_Apply, &MEO_SCREENSETUP_TEXTSIZE, RangeInt32 );
+static MenuEntry_t ME_SCREENSETUP_TEXTSIZE = MAKE_MENUENTRY( "Text size:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_SCREENSETUP_TEXTSIZE, RangeInt32 );
 static MenuOption_t MEO_SCREENSETUP_LEVELSTATS = MAKE_MENUOPTION(&MF_Redfont, &MEOS_OffOn, &ud.levelstats);
 static MenuEntry_t ME_SCREENSETUP_LEVELSTATS = MAKE_MENUENTRY( "Level stats:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_SCREENSETUP_LEVELSTATS, Option );
 
@@ -744,11 +726,11 @@ static MenuEntry_t ME_SCREENSETUP_SHOWPICKUPMESSAGES = MAKE_MENUENTRY( "Game mes
 
 
 static MenuRangeInt32_t MEO_SCREENSETUP_SBARSIZE = MAKE_MENURANGE( &ud.statusbarscale, &MF_Redfont, 36, 100, 0, 17, 2 );
-static MenuEntry_t ME_SCREENSETUP_SBARSIZE = MAKE_MENUENTRY( s_Scale, &MF_Redfont, &MEF_BigOptions_Apply, &MEO_SCREENSETUP_SBARSIZE, RangeInt32 );
+static MenuEntry_t ME_SCREENSETUP_SBARSIZE = MAKE_MENUENTRY( "Bar size:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_SCREENSETUP_SBARSIZE, RangeInt32 );
 
 
 static MenuLink_t MEO_DISPLAYSETUP_SCREENSETUP = { MENU_SCREENSETUP, MA_Advance, };
-static MenuEntry_t ME_DISPLAYSETUP_SCREENSETUP = MAKE_MENUENTRY( "HUD setup", &MF_Redfont, &MEF_BigOptionsRt, &MEO_DISPLAYSETUP_SCREENSETUP, Link );
+static MenuEntry_t ME_DISPLAYSETUP_SCREENSETUP = MAKE_MENUENTRY( "HUD setup", &MF_Redfont, &MEF_OptionsMenu, &MEO_DISPLAYSETUP_SCREENSETUP, Link );
 
 
 #ifndef EDUKE32_SIMPLE_MENU
@@ -764,7 +746,7 @@ static MenuEntry_t ME_DISPLAYSETUP_ADVANCED_GL_POLYMER = MAKE_MENUENTRY("Polymer
 #endif
 
 static MenuLink_t MEO_DISPLAYSETUP_VIDEOSETUP = { MENU_VIDEOSETUP, MA_Advance, };
-static MenuEntry_t ME_DISPLAYSETUP_VIDEOSETUP = MAKE_MENUENTRY( "Video mode", &MF_Redfont, &MEF_BigOptionsRt, &MEO_DISPLAYSETUP_VIDEOSETUP, Link );
+static MenuEntry_t ME_DISPLAYSETUP_VIDEOSETUP = MAKE_MENUENTRY( "Video mode", &MF_Redfont, &MEF_OptionsMenu, &MEO_DISPLAYSETUP_VIDEOSETUP, Link );
 
 
 static MenuLink_t MEO_ENTERCHEAT = { MENU_CHEATENTRY, MA_None, };
@@ -805,13 +787,9 @@ static MenuEntry_t *MEL_OPTIONS[] = {
 #endif
     &ME_OPTIONS_DISPLAYSETUP,
     &ME_OPTIONS_SOUNDSETUP,
+    &ME_OPTIONS_CONTROLS,
 #ifndef EDUKE32_SIMPLE_MENU
     &ME_OPTIONS_PLAYERSETUP,
-#endif
-    &ME_OPTIONS_CONTROLS,
-#ifdef EDUKE32_SIMPLE_MENU
-    &ME_GAMESETUP_SAVESETUP,
-    &ME_OPTIONS_CHEATS
 #endif
 };
 
@@ -838,50 +816,28 @@ static MenuEntry_t *MEL_VIDEOSETUP[] = {
     &ME_VIDEOSETUP_REFRESH,
     &ME_VIDEOSETUP_APPLY,
 };
-static MenuEntry_t *MEL_DISPLAYSETUP[] = {
-    &ME_DISPLAYSETUP_SCREENSETUP,
-    &ME_DISPLAYSETUP_COLORCORR,
-    &ME_DISPLAYSETUP_VIDEOSETUP,
-    &ME_DISPLAYSETUP_ASPECTRATIO,
-    &ME_DISPLAYSETUP_FOV,
-};
+MAKE_MENU_TOP_ENTRYLINK( "View setup", MEF_OptionsMenu, VIEWSETUP, MENU_VIEWSETUP );
+static MenuEntry_t *MEL_VIEWSETUP[] = { &ME_DISPLAYSETUP_FOV };
 
 #ifdef USE_OPENGL
-static MenuEntry_t *MEL_DISPLAYSETUP_GL[] = {
-    &ME_DISPLAYSETUP_SCREENSETUP,
-    &ME_DISPLAYSETUP_COLORCORR,
-    &ME_DISPLAYSETUP_VIDEOSETUP,
-    &ME_DISPLAYSETUP_ASPECTRATIO,
-    &ME_DISPLAYSETUP_FOV,
+MAKE_MENU_TOP_ENTRYLINK( "Renderer setup", MEF_OptionsMenu, RENDERERSETUP, MENU_RENDERERSETUP );
+static MenuEntry_t *MEL_RENDERERSETUP_RT[] = {
+    &ME_DISPLAYSETUP_TEXFILTER,
+    &ME_DISPLAYSETUP_ANISOTROPY,
+};
+static MenuEntry_t *MEL_RENDERERSETUP_GL[] = {
 #ifdef TEXFILTER_MENU_OPTIONS
     &ME_DISPLAYSETUP_TEXFILTER,
-#endif
-#ifdef TEXFILTER_MENU_OPTIONS
     &ME_DISPLAYSETUP_ANISOTROPY,
 #endif
-# ifdef EDUKE32_SIMPLE_MENU
+#ifdef EDUKE32_SIMPLE_MENU
     &ME_DISPLAYSETUP_PALETTEEMULATION,
-# else
+#else
     &ME_DISPLAYSETUP_ADVANCED_GL_POLYMOST,
-# endif
+#endif
 };
-
-static MenuEntry_t *MEL_DISPLAYSETUP_RT[] = {
-    &ME_DISPLAYSETUP_SCREENSETUP,
-    &ME_DISPLAYSETUP_COLORCORR,
-    &ME_DISPLAYSETUP_VIDEOSETUP,
-    &ME_DISPLAYSETUP_ASPECTRATIO,
-    &ME_DISPLAYSETUP_FOV,
-    &ME_DISPLAYSETUP_TEXFILTER,
-    &ME_DISPLAYSETUP_ANISOTROPY,
-};
-
 #ifdef POLYMER
-static MenuEntry_t *MEL_DISPLAYSETUP_GL_POLYMER[] = {
-    &ME_DISPLAYSETUP_SCREENSETUP,
-    &ME_DISPLAYSETUP_COLORCORR,
-    &ME_DISPLAYSETUP_VIDEOSETUP,
-    &ME_DISPLAYSETUP_FOV,
+static MenuEntry_t *MEL_RENDERERSETUP_GL_POLYMER[] = {
 #ifdef TEXFILTER_MENU_OPTIONS
     &ME_DISPLAYSETUP_TEXFILTER,
     &ME_DISPLAYSETUP_ANISOTROPY,
@@ -890,11 +846,18 @@ static MenuEntry_t *MEL_DISPLAYSETUP_GL_POLYMER[] = {
     &ME_DISPLAYSETUP_ADVANCED_GL_POLYMER,
 #endif
 };
-
 #endif
 #endif
 
-
+static MenuEntry_t *MEL_DISPLAYSETUP[] = {
+    &ME_DISPLAYSETUP_SCREENSETUP,
+    &ME_VIEWSETUP,
+    &ME_DISPLAYSETUP_COLORCORR,
+    &ME_DISPLAYSETUP_VIDEOSETUP,
+#ifdef USE_OPENGL
+    &ME_RENDERERSETUP,
+#endif
+};
 
 static char const *MenuKeyNone = "  -";
 static char const *MEOSN_Keys[NUMKEYS];
@@ -964,7 +927,7 @@ static MenuEntry_t ME_MOUSESETUPBTNS[MENUMOUSEFUNCTIONS];
 static MenuEntry_t *MEL_MOUSESETUPBTNS[MENUMOUSEFUNCTIONS];
 
 static MenuLink_t MEO_MOUSESETUP_BTNS = { MENU_MOUSEBTNS, MA_Advance, };
-static MenuEntry_t ME_MOUSESETUP_BTNS = MAKE_MENUENTRY( "Button assignment", &MF_Redfont, &MEF_BigOptionsRt, &MEO_MOUSESETUP_BTNS, Link );
+static MenuEntry_t ME_MOUSESETUP_BTNS = MAKE_MENUENTRY( "Edit buttons", &MF_Redfont, &MEF_BigOptionsRt, &MEO_MOUSESETUP_BTNS, Link );
 static MenuRangeFloat_t MEO_MOUSESETUP_SENSITIVITY = MAKE_MENURANGE( &CONTROL_MouseSensitivity, &MF_Redfont, .1f, 50.f, 50.f, 100, 1 );
 static MenuEntry_t ME_MOUSESETUP_SENSITIVITY = MAKE_MENUENTRY( "Sens:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_MOUSESETUP_SENSITIVITY, RangeFloat );
 
@@ -987,8 +950,11 @@ static MenuEntry_t ME_MOUSESETUP_VERTICALSENSITIVITY = MAKE_MENUENTRY( "Y Sens:"
 
 static MenuLink_t MEO_MOUSE_DEFAULTS = { MENU_MOUSEDEFAULTVERIFY, MA_None };
 static MenuEntry_t ME_MOUSE_RESET = MAKE_MENUENTRY("Reset To Defaults", &MF_Redfont, &MEF_BigOptionsRtSections, &MEO_MOUSE_DEFAULTS, Link);
+static MenuOption_t MEO_MOUSE_ENABLE = MAKE_MENUOPTION( &MF_Redfont, &MEOS_OffOn, &ud.setup.usemouse );
+static MenuEntry_t ME_MOUSE_ENABLE = MAKE_MENUENTRY( "Enable mouse:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_MOUSE_ENABLE, Option );
 static MenuEntry_t *MEL_MOUSESETUP[] = {
     &ME_MOUSESETUP_BTNS,
+    &ME_MOUSE_ENABLE,
     &ME_MOUSESETUP_SENSITIVITY,
     &ME_MOUSESETUP_HORIZONTALSENSITIVITY,
     &ME_MOUSESETUP_VERTICALSENSITIVITY,
@@ -1004,10 +970,10 @@ static MenuEntry_t *MEL_MOUSESETUP[] = {
     &ME_MOUSE_RESET,
 };
 
-static MenuOption_t MEO_JOYSTICK_ENABLE = MAKE_MENUOPTION( &MF_Redfont, &MEOS_NoYes, &ud.setup.usejoystick );
-static MenuEntry_t ME_JOYSTICK_ENABLE = MAKE_MENUENTRY( "Use Controller:", &MF_Redfont, &MEF_BigOptionsRtSections, &MEO_JOYSTICK_ENABLE, Option );
+static MenuOption_t MEO_JOYSTICK_ENABLE = MAKE_MENUOPTION( &MF_Redfont, &MEOS_OffOn, &ud.setup.usejoystick );
+static MenuEntry_t ME_JOYSTICK_ENABLE = MAKE_MENUENTRY( "Enable controller:", &MF_Redfont, &MEF_BigOptionsRtSections, &MEO_JOYSTICK_ENABLE, Option );
 
-MAKE_MENU_TOP_ENTRYLINK( "Button Assignment", MEF_BigOptionsRtSections, JOYSTICK_EDITBUTTONS, MENU_JOYSTICKBTNS );
+MAKE_MENU_TOP_ENTRYLINK( "Edit Buttons", MEF_BigOptionsRtSections, JOYSTICK_EDITBUTTONS, MENU_JOYSTICKBTNS );
 MAKE_MENU_TOP_ENTRYLINK( "Advanced", MEF_BigOptionsRtSections, JOYSTICK_ADV, MENU_JOYSTICKADV );
 
 static MenuRangeInt32_t MEO_JOYSTICK_LOOKXSCALE = MAKE_MENURANGE( NULL, &MF_Redfont, 0, 131072, 131072, 101, 2 | EnforceIntervals );
@@ -1022,19 +988,15 @@ static MenuEntry_t ME_JOYSTICK_LOOKINVERT = MAKE_MENUENTRY( "Invert aiming:", &M
 static MenuLink_t MEO_JOYSTICK_DEFAULTS = { MENU_JOYDEFAULTVERIFY, MA_None, };
 static MenuEntry_t ME_JOYSTICK_DEFAULTS = MAKE_MENUENTRY( "Reset To Defaults", &MF_Redfont, &MEF_BigOptionsRtSections, &MEO_JOYSTICK_DEFAULTS, Link );
 
+MAKE_MENU_TOP_ENTRYLINK( "Edit Axes and Triggers", MEF_BigOptionsRtSections, JOYSTICK_EDITAXES, MENU_JOYSTICKAXES );
+
 static MenuEntry_t *MEL_JOYSTICKSETUP[] = {
     &ME_JOYSTICK_ENABLE,
-    &ME_JOYSTICK_LOOKXSCALE,
-    &ME_JOYSTICK_LOOKYSCALE,
-    &ME_JOYSTICK_LOOKINVERT,
     &ME_JOYSTICK_EDITBUTTONS,
-    &ME_Space6_Redfont,
+    &ME_JOYSTICK_EDITAXES,
     &ME_JOYSTICK_ADV,
-    &ME_Space6_Redfont,
     &ME_JOYSTICK_DEFAULTS,
 };
-
-MAKE_MENU_TOP_ENTRYLINK( "Edit Axes and Triggers", MEF_BigOptionsRtSections, JOYSTICK_EDITAXES, MENU_JOYSTICKAXES );
 
 static MenuRangeInt32_t MEO_JOYSTICK_WEIGHTED_AIMING = MAKE_MENURANGE(&ud.config.JoystickAimWeight , &MF_Bluefont, 0, 8, 0, 9, 0 );
 static MenuEntry_t ME_JOYSTICK_WEIGHTED_AIMING = MAKE_MENUENTRY( "Weighted aiming:", &MF_Redfont, &MEF_BigSliders, &MEO_JOYSTICK_WEIGHTED_AIMING, RangeInt32 );
@@ -1046,10 +1008,12 @@ static MenuOption_t MEO_JOYSTICK_AIM_ASSIST = MAKE_MENUOPTION( &MF_Redfont, &MEO
 static MenuEntry_t ME_JOYSTICK_AIM_ASSIST = MAKE_MENUENTRY( "Aim assist:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_JOYSTICK_AIM_ASSIST, Option );
 
 static MenuEntry_t *MEL_JOYSTICKADV[] = {
+    &ME_JOYSTICK_LOOKXSCALE,
+    &ME_JOYSTICK_LOOKYSCALE,
+    &ME_JOYSTICK_LOOKINVERT,
     &ME_JOYSTICK_WEIGHTED_AIMING,
     &ME_JOYSTICK_VIEW_CENTERING,
     &ME_JOYSTICK_AIM_ASSIST,
-    &ME_JOYSTICK_EDITAXES,
 };
 #define MAXJOYBUTTONSTRINGLENGTH 32
 
@@ -1222,14 +1186,11 @@ static MenuEntry_t *MEL_COLCORR[] = {
 static MenuEntry_t *MEL_SCREENSETUP[] = {
     &ME_SCREENSETUP_SCREENSIZE,
     &ME_SCREENSETUP_SBARSIZE,
-
     &ME_SCREENSETUP_CROSSHAIR,
     &ME_SCREENSETUP_CROSSHAIRSIZE,
-
     &ME_SCREENSETUP_LEVELSTATS,
-    &ME_SCREENSETUP_TEXTSIZE,
-
     &ME_SCREENSETUP_SHOWPICKUPMESSAGES,
+    &ME_SCREENSETUP_TEXTSIZE,
 };
 
 // Save and load will be filled in before every viewing of the save/load screen.
@@ -1324,11 +1285,12 @@ static MenuEntry_t *MEL_SOUND[] = {
     &ME_SOUND_MUSIC,
     &ME_SOUND_VOLUME_FX,
     &ME_SOUND_VOLUME_MUSIC,
-    &ME_SOUND_DUKETALK,
     &ME_MUTE,
 #ifndef EDUKE32_SIMPLE_MENU
     &ME_SOUND_DEVSETUP,
 #endif
+    &ME_SOUND_DUKETALK,
+    &ME_SOUND_CDPLAYER,
 };
 
 static MenuEntry_t *MEL_SOUND_DEVSETUP[] = {
@@ -1558,7 +1520,11 @@ static MenuMenu_t M_RENDERERSETUP_POLYMER = MAKE_MENUMENU("Polymer Setup", &MMF_
 #endif
 static MenuMenu_t M_COLCORR = MAKE_MENUMENU( "Color Correction", &MMF_ColorCorrect, MEL_COLCORR );
 static MenuMenu_t M_SCREENSETUP = MAKE_MENUMENU( "HUD Setup", &MMF_BigOptions, MEL_SCREENSETUP );
-static MenuMenu_t M_DISPLAYSETUP = MAKE_MENUMENU( "Display Setup", &MMF_BigOptions, MEL_DISPLAYSETUP );
+static MenuMenu_t M_VIEWSETUP = MAKE_MENUMENU( "View Setup", &MMF_BigOptions, MEL_VIEWSETUP );
+#ifdef USE_OPENGL
+static MenuMenu_t M_RENDERERSETUP = MAKE_MENUMENU( "Renderer Setup", &MMF_BigOptions, MEL_RENDERERSETUP_GL );
+#endif
+static MenuMenu_t M_DISPLAYSETUP = MAKE_MENUMENU( "Display Setup", &MMF_Top_Options, MEL_DISPLAYSETUP );
 static MenuMenu_t M_LOAD = MAKE_MENUMENU_CUSTOMSIZE( s_LoadGame, &MMF_LoadSave, MEL_LOAD );
 static MenuMenu_t M_SAVE = MAKE_MENUMENU_CUSTOMSIZE( s_SaveGame, &MMF_LoadSave, MEL_SAVE );
 static MenuMenu_t M_SOUND = MAKE_MENUMENU( "Sound Setup", &MMF_BigOptions, MEL_SOUND );
@@ -1667,21 +1633,25 @@ static Menu_t Menus[] = {
     { &M_MOUSESETUP, MENU_MOUSESETUP, MENU_CONTROLS, MA_Return, Menu },
     { &M_JOYSTICKSETUP, MENU_JOYSTICKSETUP, MENU_CONTROLS, MA_Return, Menu },
     { &M_JOYSTICKBTNS, MENU_JOYSTICKBTNS, MENU_JOYSTICKSETUP, MA_Return, Menu },
-    { &M_JOYSTICKAXES, MENU_JOYSTICKAXES, MENU_JOYSTICKADV, MA_Return, Menu },
+    { &M_JOYSTICKAXES, MENU_JOYSTICKAXES, MENU_JOYSTICKSETUP, MA_Return, Menu },
     { &M_KEYBOARDKEYS, MENU_KEYBOARDKEYS, MENU_KEYBOARDSETUP, MA_Return, Menu },
     { &M_MOUSEBTNS, MENU_MOUSEBTNS, MENU_MOUSESETUP, MA_Return, Menu },
     { &M_JOYSTICKADV, MENU_JOYSTICKADV, MENU_JOYSTICKSETUP, MA_Return, Menu },
     { &M_JOYSTICKAXIS, MENU_JOYSTICKAXIS, MENU_JOYSTICKAXES, MA_Return, Menu },
     { &M_CONTROLS, MENU_CONTROLS, MENU_OPTIONS, MA_Return, Menu },
 #ifdef USE_OPENGL
-    { &M_RENDERERSETUP_POLYMOST, MENU_POLYMOST, MENU_DISPLAYSETUP, MA_Return, Menu },
+    { &M_RENDERERSETUP_POLYMOST, MENU_POLYMOST, MENU_RENDERERSETUP, MA_Return, Menu },
 #endif
     { &M_COLCORR, MENU_COLCORR, MENU_DISPLAYSETUP, MA_Return, Menu },
     { &M_COLCORR, MENU_COLCORR_INGAME, MENU_CLOSE, MA_Return, Menu },
     { &M_SCREENSETUP, MENU_SCREENSETUP, MENU_DISPLAYSETUP, MA_Return, Menu },
     { &M_DISPLAYSETUP, MENU_DISPLAYSETUP, MENU_OPTIONS, MA_Return, Menu },
+    { &M_VIEWSETUP, MENU_VIEWSETUP, MENU_DISPLAYSETUP, MA_Return, Menu },
+#ifdef USE_OPENGL
+    { &M_RENDERERSETUP, MENU_RENDERERSETUP, MENU_DISPLAYSETUP, MA_Return, Menu },
+#endif
 #ifdef POLYMER
-    { &M_RENDERERSETUP_POLYMER, MENU_POLYMER, MENU_DISPLAYSETUP, MA_Return, Menu },
+    { &M_RENDERERSETUP_POLYMER, MENU_POLYMER, MENU_RENDERERSETUP, MA_Return, Menu },
 #endif
     { &M_LOAD, MENU_LOAD, MENU_MAIN, MA_Return, Menu },
     { &M_SAVE, MENU_SAVE, MENU_MAIN, MA_Return, Menu },
@@ -1899,8 +1869,42 @@ It also initializes some data in loops rather than statically at compile time.
 */
 static void Menu_DrawVerifyPrompt(int32_t, int32_t, const char *, int);
 
+static int Menu_ActionPalette()
+{
+    if (REALITY || RR) return 2;
+    if (NAM_WW2GI) return 8;
+
+    // Recolor only the red lettering, retaining the dark bevel and shadow.
+    // Skip engine and crosshair palettes and preserve any custom lookups.
+    int pal = CROSSHAIR_PAL - 1;
+    while (pal > 0 && palookup[pal] != palookup[0])
+        --pal;
+    if (!pal) return 6;
+
+    char table[256];
+    for (int i = 0; i < 256; ++i)
+    {
+        int const red = palette[3*i];
+        table[i] = i;
+        if (red > palette[3*i+1] + 8 && red > palette[3*i+2] + 8)
+        {
+            int const value = min(255, red * 5 / 4);
+            table[i] = paletteGetClosestColor(value, 114 * value / 255, 45 * value / 255);
+        }
+    }
+    paletteMakeLookupTable(pal, table, 0, 0, 0, 1);
+#ifdef USE_OPENGL
+    if (videoGetRenderMode() >= REND_POLYMOST)
+        uploadpalswap(pal);
+#endif
+    return pal;
+}
+
+static int menuActionPal;
+
 void Menu_Init(void)
 {
+    menuActionPal = Menu_ActionPalette();
     menuDrawPrompt = [](const char *message) { Menu_DrawVerifyPrompt(0, 0, message, 1); };
     int32_t i, j, k;
 
@@ -2183,8 +2187,6 @@ void Menu_Init(void)
 
     if (RR)
     {
-        MEL_SOUND[0] = &ME_SOUND_CDPLAYER;
-        MEL_SOUND[1] = &ME_SOUND;
         M_CREDITS.title = M_CREDITS2.title = M_CREDITS3.title = s_Credits;
         M_CREDITS3.nextID = MENU_CREDITS4;
         M_STORY.previousID = M_STORY.nextID = MENU_F1HELP;
@@ -2304,7 +2306,6 @@ They are separate for purposes of organization.
 static void Menu_Pre(MenuID_t cm)
 {
     int32_t i;
-    DukePlayer_t *ps = g_player[myconnectindex].ps;
 
     switch (cm)
     {
@@ -2329,22 +2330,19 @@ static void Menu_Pre(MenuID_t cm)
     case MENU_GAMESETUP:
         MenuEntry_HideOnCondition(&ME_GAMESETUP_VANILLA, !VanillaModeSupported());
         MenuEntry_DisableOnCondition(&ME_GAMESETUP_VANILLA, g_netServer || g_netClient || numplayers > 1);
-        MEO_GAMESETUP_DEMOREC.options = (ps->gm&MODE_GAME) ? &MEOS_DemoRec : &MEOS_OffOn;
-        MenuEntry_DisableOnCondition(&ME_GAMESETUP_DEMOREC, (ps->gm&MODE_GAME) && ud.m_recstat != 1);
         break;
 
 #ifdef USE_OPENGL
     case MENU_DISPLAYSETUP:
+        MenuEntry_HideOnCondition(&ME_RENDERERSETUP, !REALITY && videoGetRenderMode() == REND_CLASSIC);
         if (REALITY)
-            MenuMenu_ChangeEntryList(M_DISPLAYSETUP, MEL_DISPLAYSETUP_RT);
-        else if (videoGetRenderMode() == REND_CLASSIC)
-            MenuMenu_ChangeEntryList(M_DISPLAYSETUP, MEL_DISPLAYSETUP);
+            MenuMenu_ChangeEntryList(M_RENDERERSETUP, MEL_RENDERERSETUP_RT);
 #ifdef POLYMER
         else if (videoGetRenderMode() == REND_POLYMER)
-            MenuMenu_ChangeEntryList(M_DISPLAYSETUP, MEL_DISPLAYSETUP_GL_POLYMER);
+            MenuMenu_ChangeEntryList(M_RENDERERSETUP, MEL_RENDERERSETUP_GL_POLYMER);
 #endif
         else
-            MenuMenu_ChangeEntryList(M_DISPLAYSETUP, MEL_DISPLAYSETUP_GL);
+            MenuMenu_ChangeEntryList(M_RENDERERSETUP, MEL_RENDERERSETUP_GL);
 
         MEO_SCREENSETUP_SCREENSIZE.steps = !(ud.statusbarflags & STATUSBAR_NONONE) +
                                            !(ud.statusbarflags & STATUSBAR_NOMODERN) +
@@ -2480,6 +2478,8 @@ static void Menu_Pre(MenuID_t cm)
 
     case MENU_SOUND:
     case MENU_SOUND_INGAME:
+        MenuEntry_HideOnCondition(&ME_SOUND_CDPLAYER, !RR);
+        fallthrough__;
     case MENU_SOUND_DEVSETUP:
         MenuEntry_DisableOnCondition(&ME_SOUND_VOLUME_FX, !ud.config.SoundToggle);
         MenuEntry_DisableOnCondition(&ME_SOUND_VOLUME_MUSIC, !ud.config.MusicToggle);
@@ -2506,12 +2506,12 @@ static void Menu_Pre(MenuID_t cm)
         MenuEntry_DisableOnCondition(&ME_JOYSTICK_LOOKYSCALE, !CONTROL_JoyPresent);
         MenuEntry_DisableOnCondition(&ME_JOYSTICK_LOOKINVERT, !CONTROL_JoyPresent);
         MenuEntry_DisableOnCondition(&ME_JOYSTICK_EDITBUTTONS, !CONTROL_JoyPresent || (joystick.numButtons == 0 && joystick.numHats == 0));
+        MenuEntry_DisableOnCondition(&ME_JOYSTICK_EDITAXES, !CONTROL_JoyPresent || joystick.numAxes == 0);
         MenuEntry_DisableOnCondition(&ME_JOYSTICK_ADV, !CONTROL_JoyPresent);
         MenuEntry_DisableOnCondition(&ME_JOYSTICK_DEFAULTS, !joystick.isGameController);
         break;
 
     case MENU_JOYSTICKADV:
-        MenuEntry_DisableOnCondition(&ME_JOYSTICK_EDITAXES, !CONTROL_JoyPresent || joystick.numAxes == 0);
         MenuEntry_DisableOnCondition(&ME_JOYSTICK_AIM_ASSIST, !ud.config.JoystickViewCentering);
         break;
 
@@ -4341,14 +4341,8 @@ static void Menu_EntryLinkActivate(MenuEntry_t *entry)
 static int32_t Menu_EntryOptionModify(MenuEntry_t *entry, int32_t newOption)
 {
     int32_t x;
-    DukePlayer_t *ps = g_player[myconnectindex].ps;
 
-    if (entry == &ME_GAMESETUP_DEMOREC)
-    {
-        if ((ps->gm&MODE_GAME))
-            G_CloseDemoWrite();
-    }
-    else if (entry == &ME_GAMESETUP_WEAPSWITCH_PICKUP)
+    if (entry == &ME_GAMESETUP_WEAPSWITCH_PICKUP)
     {
         ud.weaponswitch &= ~(1|4);
         switch (newOption)
@@ -4385,6 +4379,8 @@ static int32_t Menu_EntryOptionModify(MenuEntry_t *entry, int32_t newOption)
     }
     else if (entry == &ME_SOUND_DUKETALK)
         ud.config.VoiceToggle = (ud.config.VoiceToggle&~1) | newOption;
+    else if (entry == &ME_MOUSE_ENABLE)
+        CONTROL_MouseEnabled = newOption && CONTROL_MousePresent;
     else if (entry == &ME_JOYSTICK_ENABLE)
         CONTROL_JoystickEnabled = (newOption && CONTROL_JoyPresent);
     else if (entry == &ME_JOYSTICKAXIS_ANALOG)
@@ -5307,7 +5303,7 @@ static void Menu_AboutToStartDisplaying(Menu_t * m)
         }
         break;
 
-    case MENU_JOYSTICKSETUP:
+    case MENU_JOYSTICKADV:
         for (int i=0;i<MAXJOYAXES;i++)
         {
             if (ud.config.JoystickAnalogueAxes[i] == analog_turning)
@@ -5658,6 +5654,7 @@ enum MenuTextFlags_t
     MT_YCenter  = 1<<4,
     MT_Literal  = 1<<5,
     MT_RightSide = 1<<6,
+    MT_Accent = 1<<7,
 };
 
 static void Menu_GetFmt(const MenuFont_t *font, uint8_t const status, int32_t *s)
@@ -5697,6 +5694,12 @@ static vec2_t Menu_Text(int32_t x, int32_t y, const MenuFont_t *font, const char
         p = (status & MT_RightSide) ? font->pal_deselected_right : font->pal_deselected;
 
     Menu_GetFmt(font, status, &s);
+    if ((status & MT_Accent) && !(status & MT_Disabled))
+    {
+        p = menuActionPal;
+        if (!REALITY && !RR && !NAM_WW2GI)
+            s = (status & MT_Selected) ? 0 : 4;
+    }
     auto draw = [&](int offset, int shade, int pal) {
         return G_ScreenText(font->tilenum, x + offset, y + offset, z, 0, 0, t, shade, pal, 2|8|16|ROTATESPRITE_FULL16, 0, font->emptychar.x, font->emptychar.y, font->between.x, ybetween, f, 0, ydim_upper, xdim-1, ydim_lower);
     };
@@ -5962,7 +5965,14 @@ static int32_t M_RunMenu_Menu(Menu_t *cm, MenuMenu_t *menu, MenuEntry_t *current
 
             vec2_t textsize;
             if (dodraw)
-                textsize = Menu_Text(origin.x + x + indent, y_internal, entry->font, entry->name, status, ydim_upper, ydim_lower);
+            {
+                bool const accent = entry == &ME_EPISODE_USERMAP || entry == &ME_NETOPTIONS_USERMAP ||
+                    entry == &ME_VIDEOSETUP_APPLY || entry == &ME_SOUND_RESTART || entry == &ME_COLCORR_RESET ||
+                    entry == &ME_KEYBOARDSETUP_RESET || entry == &ME_KEYBOARDSETUP_RESETCLASSIC ||
+                    entry == &ME_MOUSE_RESET || entry == &ME_JOYSTICK_DEFAULTS;
+                textsize = Menu_Text(origin.x + x + indent, y_internal, entry->font, entry->name,
+                    accent ? status | MT_Accent : status, ydim_upper, ydim_lower);
+            }
 
             if (entry->format->width < 0)
                 status |= MT_XRight;

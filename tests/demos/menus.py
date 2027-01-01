@@ -47,6 +47,16 @@ def compile_ports(folder):
     inject(src / "rr/src/menus.cpp", "static void Menu_PreDraw(MenuID_t cm, MenuEntry_t *entry, const vec2_t origin)\n{",
            '    extern const char *testScreen;\n'
            '    if (cm == g_currentMenu) testScreen = cm == MENU_KEYBOARDSETUP ? "KEYBOARD SETUP" :\n'
+           '        cm == MENU_OPTIONS ? "OPTIONS":\n'
+           '        cm == MENU_GAMESETUP ? "GAME SETUP":\n'
+           '        cm == MENU_DISPLAYSETUP ? "DISPLAY SETUP":\n'
+           '        cm == MENU_SCREENSETUP ? "HUD SETUP" :\n'
+           '        cm == MENU_VIEWSETUP ? "VIEW SETUP" :\n'
+           '        cm == MENU_COLCORR ? "COLOR CORRECTION" :\n'
+           '        cm == MENU_VIDEOSETUP ? "VIDEO MODE" :\n'
+           '        cm == MENU_RENDERERSETUP ? "RENDERER SETUP" :\n'
+           '        cm == MENU_SOUND ? "SOUND SETUP":\n'
+           '        cm == MENU_CONTROLS ? "CONTROL SETUP":\n'
            '        cm == MENU_KEYDEFAULTVERIFY || cm == MENU_KEYCLASSICVERIFY ? "RESET KEYS" : "OTHER";')
     # Seed two valid campaign records in the isolated profile. The test
     # cancels one deletion, confirms another and checks the untouched record.
@@ -85,12 +95,21 @@ def script(port):
         steps += [63, -1900, 59, -500, 74, down] + shot + [esc, -700, 60, -500, 74] + shot + [78] + shot + [77, 76] + shot
         # Load save 11 from the extended list and open the pause menu again.
         steps += [yes, -400, 77, enter, -4200, esc, -500, down, enter, -400]
-        steps += [down] * 4 + [enter, -320, enter, -320, up, up]
         expected = ["LOAD", "DELETE", "OVERWRITE", "SAVE", "LOAD WITH QUICK", "LOAD WITH QUICK", "DELETE"]
     elif port == "rednukem":
-        steps += [down, down, down, enter, -400, up, enter, -400, enter, -400, down]
+        steps += [down, down, down, enter, -400]
     else:
-        steps += [up, up, enter, -650, up, enter, -400, enter, -400, down]
+        steps += [up, up, enter, -650]
+
+    # All released ports use the same first four categories and keyboard path.
+    steps += shot + [enter] + shot + [down, up, esc, -400] + shot + [down, enter] + shot
+    expected += ["OPTIONS", "GAME SETUP", "OPTIONS", "DISPLAY SETUP"]
+    steps += [enter] + shot + [esc, -400, down, enter] + shot + [esc, -400] + shot
+    expected += ["HUD SETUP", "VIEW SETUP", "DISPLAY SETUP"]
+    for page in ("SOUND SETUP", "CONTROL SETUP"):
+        steps += [esc, -400, down, enter] + shot
+        expected.append(page)
+    steps += [enter, -400, down]
     steps += shot + [space] + shot + [no] + shot + [enter] + shot + [yes] + shot
     prompt = "CONFIRM" if port == "pcexhumed" else "RESET KEYS"
     expected += ["KEYBOARD SETUP", prompt, "KEYBOARD SETUP", prompt, "KEYBOARD SETUP"]

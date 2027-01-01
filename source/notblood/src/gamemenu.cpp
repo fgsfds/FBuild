@@ -53,11 +53,18 @@ CMenuTextMgr::CMenuTextMgr()
 
 void CMenuTextMgr::DrawText(const char *pString, int nFont, int x, int y, int nShade, int nPalette, bool shadow )
 {
+    if (nFont == kOptionFont)
+        return DrawOptionText(pString, x, y, nShade, nPalette);
     viewDrawText(nFont, pString, x, y, nShade, nPalette, 0, shadow || nFont == 3);
 }
 
 void CMenuTextMgr::GetFontInfo(int nFont, const char *pString, int *pXSize, int *pYSize)
 {
+    if (nFont == kOptionFont)
+    {
+        OptionTextScale(pString, pXSize, pYSize);
+        return;
+    }
     if (nFont < 0 || nFont >= 5)
         return;
     viewGetFontInfo(nFont, pString, pXSize, pYSize);
@@ -2464,7 +2471,7 @@ CGameMenuItemZCycle::~CGameMenuItemZCycle()
 
 void CGameMenuItemZCycle::Draw(void)
 {
-    if (m_bMenu && m_nFont == 3 && pMenu->IsFocusItem(this))
+    if (m_bMenu && (m_nFont == 3 || m_nFont == kOptionFont) && pMenu->IsFocusItem(this))
         DrawBindingHint("Enter: Assign   Esc: Back");
     int width = 0, height = 0;
     int shade = bEnable ? 32 : 48;

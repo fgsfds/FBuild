@@ -1627,8 +1627,8 @@ static const TitleLetter *menu_TitleLetter(char ch)
         { 'O', kMenuLoadGameTile, 33, 15 }, { 'P', kTile3467, 42, 10 },
         { 'R', kTile3462, 48, 11 },      { 'S', kMenuSoundFxTile, 32, 11 },
         { 'T', kTile3462, 36, 11 },      { 'U', kMenuMusicTile, 64, 13 },
-        { 'V', kTile3463, 39, 12 },      { 'X', kMenuSoundFxTile, 112, 12 },
-        { 'Y', kTile3467, 77, 11 },
+        { 'V', kTile3463, 39, 12 },      { 'W', kMenuNewGameTile, 55, 13 },
+        { 'X', kMenuSoundFxTile, 112, 12 }, { 'Y', kTile3467, 77, 11 },
     };
     for (auto const &letter : letters)
         if (letter.ch == ch)
@@ -1799,7 +1799,7 @@ static void menu_Columns(int y, const char *name, const char *value, int shade, 
     menu_Text(320 - margin, y, value, shade, 320 - 2 * margin - nameWidth - gap, zoom, MenuAlign::Right);
 }
 
-static void menu_Row(int y, bool selected, const char *name, const char *value = nullptr, bool disabled = false, int spacing = 19)
+static void menu_Row(int y, bool selected, const char *name, const char *value = nullptr, bool disabled = false, int spacing = 19, bool accent = false)
 {
     int const shade = disabled ? 26 : selected ? -12 + (Sin((int)totalclock << 4) >> 11) : 6;
     if (selected)
@@ -1809,7 +1809,8 @@ static void menu_Row(int y, bool selected, const char *name, const char *value =
         menu_Markers(y, value ? 124 : min(MyGetStringWidth(name), 204) / 2 + 17, 160, zoom);
     }
     if (!value)
-        menu_Text(160, y, name, shade, 204);
+        menu_Text(160, y, name, shade, 204, 65536, MenuAlign::Center,
+                  accent && !disabled ? kPalGreenBrite : kPalNormal);
     else
         menu_Columns(y, name, value, shade, 132, 57344);
 }
@@ -1957,7 +1958,7 @@ static void menu_Video()
         draw(Refresh, "MAX REFRESH", displayChoices.refresh.labels[displayChoices.refresh.index]);
         items[visible] = Apply;
         bool const canApply = pending.changed();
-        menu_Row(firstRow + rowSpacing * visible, row == visible, "APPLY CHANGES", nullptr, !canApply, rowSpacing);
+        menu_Row(firstRow + rowSpacing * visible, row == visible, "APPLY CHANGES", nullptr, !canApply, rowSpacing, true);
         if (!canApply && row >= visible) row = 0;
         MenuInput const input = menu_Input(row, canApply ? count : visible, status ? status : "ARROWS CHANGE   ESC BACK",
                                           firstRow + 4, rowSpacing);
@@ -2086,7 +2087,15 @@ struct Option
     int low = 0, high = 1, step = 1;
     const char *off = "OFF", *on = "ON";
     float *decimal = nullptr;
+    bool accent = false;
 };
+
+static Option resetAction(const char *label, void (*action)())
+{
+    Option item{label, action};
+    item.accent = true;
+    return item;
+}
 
 static Option toggle(const char *label, int &value, const char *off = "OFF", const char *on = "ON")
 {
@@ -2168,7 +2177,7 @@ static void menu_Page(const char *title, Option const (&items)[N])
                 Bsprintf(buf, "%d", item.value == &screensize ? 15 - n : n);
                 value = item.high == 1 ? (n ? item.on : item.off) : buf;
             }
-            menu_Row(firstRow + i * spacing, i == row, item.name, value, false, spacing);
+            menu_Row(firstRow + i * spacing, i == row, item.name, value, false, spacing, item.accent);
         }
         auto const &current = items[row];
         const char *hint = current.open ? "ENTER SELECT   ESC BACK" : "ARROWS CHANGE   ESC BACK";
@@ -2196,10 +2205,10 @@ static void menu_Page(const char *title, Option const (&items)[N])
 static void menu_GameSetup()
 {
     Option const items[] = {
-        toggle("VANILLA MODE", gVanilla),
         toggle("ALWAYS RUN", auto_run),
         toggle("RUN KEY", runkey_mode, "REVERSE", "RUN"),
         toggle("AUTOLOAD MODS", gSetup.noautoload, "ON", "OFF"),
+        toggle("VANILLA MODE", gVanilla),
     };
     menu_Page("GAME SETUP", items);
 }
@@ -2221,26 +2230,33 @@ static void menu_Color()
         slider("GAMMA", g_videoGamma, 75, 125, 5),
         slider("CONTRAST", g_videoContrast, 50, 150, 5),
         slider("SATURATION", g_videoSaturation, 0, 200, 5),
-        { "RESET TO DEFAULTS", [] {
+        resetAction("RESET TO DEFAULTS", [] {
             if (!menuConfirmChange("RESET COLOR CORRECTION?")) return;
             g_videoGamma = DEFAULT_GAMMA;
             g_videoContrast = DEFAULT_CONTRAST;
             g_videoSaturation = DEFAULT_SATURATION;
             mysetbrightness(nGamma = 2);
             videoSetGamma();
-        } },
+        }),
     };
     menu_Page("COLOR CORRECTION", items);
+}
+
+static void menu_ViewSetup()
+{
+    Option const items[] = {
+        range("FIELD OF VIEW", gFov, 60, 140, 5),
+    };
+    menu_Page("VIEW SETUP", items);
 }
 
 static void menu_DisplaySetup()
 {
     Option const items[] = {
         { "HUD SETUP", menu_Hud },
+        { "VIEW SETUP", menu_ViewSetup },
         { "COLOR CORRECTION", menu_Color },
         { "VIDEO MODE", menu_Video },
-        toggle("WIDESCREEN", r_usenewaspect),
-        range("FIELD OF VIEW", gFov, 60, 140, 5),
     };
     menu_Page("DISPLAY SETUP", items);
 }
@@ -2254,7 +2270,7 @@ static void menu_DeviceSetup()
         menu_Heading("DEVICE SETUP");
         constexpr int firstRow = menu_FirstRow(2, 19);
         menu_Row(firstRow, row == 0, "OUTPUT", audioOptions.labels[audioOptions.index]);
-        menu_Row(firstRow + 19, row == 1, "APPLY CHANGES", nullptr, !audioOptions.changed());
+        menu_Row(firstRow + 19, row == 1, "APPLY CHANGES", nullptr, !audioOptions.changed(), 19, true);
         auto const input = menu_Input(row, 2, "ARROWS CHANGE   ESC BACK", firstRow + 4, 19);
         if (input == Back) break;
         if (!row && (input == Left || input == Right || input == Select))
@@ -2273,10 +2289,10 @@ static void menu_SoundSetup()
 {
     Option const items[] = {
         toggle("SOUND", SoundToggle),
-        toggle("MUTE UNFOCUSED", audioOptions.muteUnfocused),
         toggle("MUSIC", MusicToggle),
         range("SOUND VOLUME", FXVolume, 0, 255, 4),
         range("MUSIC VOLUME", MusicVolume, 0, 255, 4),
+        toggle("MUTE UNFOCUSED", audioOptions.muteUnfocused),
         { "DEVICE SETUP", menu_DeviceSetup },
     };
     menu_Page("SOUND SETUP", items);
@@ -2292,8 +2308,8 @@ static void menu_KeyboardSetup()
 {
     Option const items[] = {
         { "CONFIGURE KEYS", menu_Keyboard },
-        { "RESET TO DEFAULTS", [] { menu_ResetKeys(false); } },
-        { "CLASSIC DEFAULTS", [] { menu_ResetKeys(true); } },
+        resetAction("RESET TO DEFAULTS", [] { menu_ResetKeys(false); }),
+        resetAction("CLASSIC DEFAULTS", [] { menu_ResetKeys(true); }),
     };
     menu_Page("KEYBOARD SETUP", items);
 }
@@ -2423,7 +2439,7 @@ static void menu_MouseSetup()
         toggle("AIM KEY", mouseaiming, "TOGGLE", "HOLD"),
         toggle("MOUSE LOOK", aimmode),
         range("DEAD ZONE", MouseDeadZone, 0, 512, 4),
-        { "RESET TO DEFAULTS", [] { if (menuConfirmChange("RESET MOUSE SETTINGS AND BINDS?")) CONFIG_ResetMouse(); } },
+        resetAction("RESET TO DEFAULTS", [] { if (menuConfirmChange("RESET MOUSE SETTINGS AND BINDS?")) CONFIG_ResetMouse(); }),
     };
     menu_Page("MOUSE SETUP", items);
 }
@@ -2434,7 +2450,7 @@ static void menu_ControllerSetup()
         toggle("ENABLE CONTROLLER", gSetup.usejoystick),
         { "EDIT BUTTONS", [] { menu_Buttons(false); } },
         { "EDIT AXES AND TRIGGERS", menu_Axes },
-        { "RESET TO DEFAULTS", [] { if (menuConfirmChange("RESET CONTROLLER BINDINGS AND AXES?")) CONFIG_ResetController(); } },
+        resetAction("RESET TO DEFAULTS", [] { if (menuConfirmChange("RESET CONTROLLER BINDINGS AND AXES?")) CONFIG_ResetController(); }),
     };
     menu_Page("CONTROLLER SETUP", items);
 }

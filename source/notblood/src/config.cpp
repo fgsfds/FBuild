@@ -97,7 +97,6 @@ int32_t gRadialMenuSfxVol;
 int32_t gRadialMenuReticle;
 int32_t gCrouchToggle;
 int32_t gCrouchAuto;
-int32_t gDetail;
 int32_t gMouseAim;
 int32_t gAutoAim;
 int32_t gAutoAimRange;
@@ -610,7 +609,6 @@ void CONFIG_SetDefaults(void)
     gRadialMenuReticle = 2;
     gCrouchToggle = 0;
     gCrouchAuto = 0;
-    gDetail = 4;
     gAutoDivingSuit = 1;
     gAutoMedkit = 0;
     gAutoRun = 1;

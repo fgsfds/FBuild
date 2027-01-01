@@ -117,7 +117,6 @@ def prepare(entry, stage, wd, shortcuts=False, reopen=False, *, blood_port="nblo
                     frames = row["frames"]
                     extra["CC_FRAMES"] = len(frames)
                     files["frames.txt"] = "".join(f"{t} {r}\n" for t, r in frames).encode("ascii")
-                    files["config/autoexec.cfg"] = b"r_usenewaspect 0\n"
                 if shortcuts:
                     demo = make_demo(g, playback.shortcut_inputs(q), **q.options)
                     files[catalog.demo_name(g)] = demo

@@ -57,7 +57,7 @@ extern char szPlayerName[MAXPLAYERNAME];
 extern int32_t gTurnSpeed;
 extern int32_t gTurnAcceleration;
 extern int32_t gCenterViewOnDrop;
-extern int32_t gDetail;
+constexpr int32_t gDetail = 4;
 extern int32_t gAutoAim;
 extern int32_t gWeaponSwitch;
 extern int32_t gAutoRun;

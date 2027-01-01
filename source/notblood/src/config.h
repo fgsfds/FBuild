@@ -76,7 +76,7 @@ extern int32_t gRadialMenuSfxVol;
 extern int32_t gRadialMenuReticle;
 extern int32_t gCrouchToggle;
 extern int32_t gCrouchAuto;
-extern int32_t gDetail;
+constexpr int32_t gDetail = 4;
 extern int32_t gAutoAim;
 extern int32_t gAutoAimRange;
 extern int32_t gWeaponSwitch;

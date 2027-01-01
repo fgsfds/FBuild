@@ -338,6 +338,9 @@ static void powerTick()
 // Observe the imported DMO settings before G_NewGame initializes the players.
 static void redOptions()
 {
+    // Only timed DOS storm fixtures need the original 320x200 projection.
+    if (RR && number("CC_FRAMES") > 0)
+        r_usenewaspect = 0;
     openFiles();
     fprintf(events, "options %d %d %d %d %d %d %d %d", segment+1, ud.player_skill,
             ud.m_coop, ud.m_ffire, ud.m_monsters_off, ud.m_respawn_monsters,

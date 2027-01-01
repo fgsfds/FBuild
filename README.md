@@ -29,6 +29,17 @@ pcexhumed -cfg "My settings.cfg" -playback run.vcr
 
 Legacy aliases are removed. Use `-nologo` to skip intros and `-nodemo` to skip automatic demos. Use `-grp`, `-path`, `-def` and `-defmodule` for extra archives, search paths, definitions and definition modules. Rednukem also accepts `-con` and `-conmodule`. Episode and level numbers start at 1.
 
+### Options
+
+All four ports start with the same four menus. Player Setup follows them in the Blood ports and Rednukem.
+
+| Menu | Where to look |
+| --- | --- |
+| Game Setup | Gameplay settings appear directly alongside Vanilla Mode where supported. In NotBlood, open Mutators for Fast Weapon Switch when Vanilla Mode is off. |
+| Display Setup | HUD Setup, View Setup, Color Correction, Video Mode and, where available, Renderer Setup. |
+| Sound Setup | Sound and music switches, volumes and mute when unfocused come before Device Setup. |
+| Control Setup | Keyboard, Mouse and Controller Setup each have their own bindings and reset actions. NotBlood also has Radial Setup. |
+
 ### Controls and screenshots
 
 **Q** recalls the last weapon. **V** selects an alternate weapon where supported, including Blood’s explosives. **X** uses alternate fire where available. Rednukem’s Quick Kick moves to **Z**. Select either key column with Left or Right. Press Enter to bind a key or Delete to clear only that column. Moving a key from another action requires confirmation. Custom commands stay protected. Keyboard Setup asks before restoring modern or classic defaults and stays open afterward. Mouse and controller menus ask before moving an assigned action or replacing a custom mouse command. Press Escape to cancel. In PCExhumed, use the arrows to choose an action and Enter to apply it.
@@ -39,7 +50,9 @@ Legacy aliases are removed. Use `-nologo` to skip intros and `-nodemo` to skip a
 
 Sound Setup offers output device selection and an option to mute mixed audio while the game is unfocused. Choose **Device Setup** and select **Apply Changes** to switch outputs. Backing out discards pending device changes. Volume changes take effect immediately. If the selected output is missing, the game tries the system default and retains your preference. External MIDI devices use their own output settings.
 
-The Video Mode menus share a Mode selector (Windowed, Borderless, Fullscreen), monitor selection, maximum refresh rate, VSync and frame limits. Auto follows the display refresh rate for the frame limit and removes the maximum refresh cap. Classic scaling lowers the internal software rendering resolution.
+HUD Setup controls status indicators, messages and other overlays. View Setup controls field of view and camera motion where supported. Renderer Setup groups available visual effects and texture options. Both Blood ports use maximum detail.
+
+Widescreen correction is always enabled, including for profiles that previously disabled it. The Video Mode menus share a Mode selector (Windowed, Borderless, Fullscreen), monitor selection, maximum refresh rate, VSync and frame limits. Auto follows the display refresh rate for the frame limit and removes the maximum refresh cap. Classic scaling lowers the internal software rendering resolution.
 
 After applying a display mode in the video menu, press Enter to keep it or Escape to revert. The previous mode returns automatically after 15 seconds without confirmation.
 

@@ -33,6 +33,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "globals.h"
 #include "loadsave.h"
 #include "menu.h"
+#include "../../blood/common/optionsmenu.h"
 #include "menu_binding.h"
 #include "../common/keyreset.h"
 #include "display_options.h"
@@ -129,9 +130,7 @@ void SetupLevelMenuItem(int);
 void SetupVideoModeMenu(CGameMenuItemChain *);
 void SetupViewMenu(CGameMenuItemChain *);
 void SetVideoMode(CGameMenuItemChain *);
-void SetWidescreen(CGameMenuItemZBool *);
 void SetWeaponSelectMode(CGameMenuItemZCycle *);
-void SetDetail(CGameMenuItemSlider *);
 void SetVoxels(CGameMenuItemZBool *);
 void SetFOV(CGameMenuItemSlider *);
 void SetOxygenSupply(CGameMenuItemZCycle*);
@@ -477,7 +476,7 @@ CGameMenuItemTitle itemEpisodesTitle("EPISODES", 1, 160, 20, 2038);
 CGameMenuItemChain7F2F0 itemEpisodes[kMaxEpisodes-1];
 
 CGameMenu menuUserMap;
-CGameMenuItemChain itemUserMap("< USER MAP >", 1, 0, 60, 320, 1, &menuUserMap, 0, NULL, 0, 8);
+CGameMenuItemChain itemUserMap("< USER MAP >", 1, 0, 60, 320, 1, &menuUserMap, 0, NULL, 0, kMenuAccentPalette);
 CGameMenuItemTitle itemUserMapTitle("USER MAP", 1, 160, 20, 2038);
 CGameMenuFileSelect itemUserMapList("", 3, 0, 0, 0, "./", "*.map", gGameOptions.szUserMap, ShowDifficulties, 0);
 
@@ -487,7 +486,7 @@ CGameMenuItemChain itemDifficulty2("PINK ON THE INSIDE", 1, 0, 75, 320, 1, NULL,
 CGameMenuItemChain itemDifficulty3("LIGHTLY BROILED", 1, 0, 95, 320, 1, NULL, -1, SetDifficultyAndStart, 2);
 CGameMenuItemChain itemDifficulty4("WELL DONE", 1, 0, 115, 320, 1, NULL, -1, SetDifficultyAndStart, 3);
 CGameMenuItemChain itemDifficulty5("EXTRA CRISPY", 1, 0, 135, 320, 1, 0, -1, SetDifficultyAndStart, 4);
-CGameMenuItemChain itemDifficulty6("< CUSTOM >", 1, 0, 155, 320, 1, &menuCustomDifficulty, -1, SetCustomDifficultyMenu, 0, 8);
+CGameMenuItemChain itemDifficulty6("< CUSTOM >", 1, 0, 155, 320, 1, &menuCustomDifficulty, -1, SetCustomDifficultyMenu, 0, kMenuAccentPalette);
 
 CGameMenuItemTitle itemCustomDifficultyTitle("CUSTOM", 1, 160, 20, 2038);
 CGameMenuItemSlider itemCustomDifficultyStartLevel("LEVEL:", 3, 66, 35, 180, 0, 0, kMaxLevels-1, 1, NULL, -1, -1, kMenuSliderValue, 1);
@@ -589,7 +588,7 @@ CGameMenuItemZBool itemNetStartBoolLagCompensation("LAG COMPENSATION:", 3, 66, 1
 CGameMenuItemChain itemNetStart8("SET ITEMS", 3, 0, 146, 256, 1, &menuBannedItems, -1, NULL, 0);
 CGameMenuItemChain itemNetStart8Load("LOAD ITEMS", 3, 0, 146, 384, 1, &menuMultiUserItems, 0, NULL, 0);
 CGameMenuItemChain itemNetStart9("SET MUTATORS", 3, 0, 155, 320, 1, &menuNetworkGameMutators, -1, NULL, 0);
-CGameMenuItemChain itemNetStart10("USER MAP", 3, 0, 164, 320, 1, &menuMultiUserMaps, 0, NULL, 0);
+CGameMenuItemChain itemNetStart10("USER MAP", 3, 0, 164, 320, 1, &menuMultiUserMaps, 0, NULL, 0, kMenuAccentPalette);
 CGameMenuItemChain itemNetStart11(zNetStartGame, 1, 0, 175, 320, 1, 0, -1, StartNetGame, 0);
 
 CGameMenuItemTitle itemNetGameTitle("GAME SETTINGS", 1, 160, 20, 2038);
@@ -710,7 +709,7 @@ CGameMenuItemChain itemOptionsChainDisplay("DISPLAY SETUP", 1, 0, 70, 320, 1, &m
 CGameMenuItemChain itemOptionsChainSound("SOUND SETUP", 1, 0, 90, 320, 1, &menuOptionsSound, -1, SetupOptionsSound, 0);
 CGameMenuItemChain itemOptionsChainPlayer("PLAYER SETUP", 1, 0, 110, 320, 1, &menuOptionsPlayer, -1, NULL, 0);
 CGameMenuItemChain itemOptionsChainControl("CONTROL SETUP", 1, 0, 130, 320, 1, &menuOptionsControl, -1, SetupPollJoystick, 0);
-CGameMenuItemChain itemOptionsChainMutators("MUTATORS", 1, 0, 150, 320, 1, &menuOptionsGameMutators, -1, NULL, 0);
+CGameMenuItemChain itemOptionsChainMutators("MUTATORS", 3, 66, 96, 180, 0, &menuOptionsGameMutators, -1, NULL, 0);
 
 const char *pzAutoAimStrings[] = {
     "NEVER",
@@ -842,10 +841,9 @@ CGameMenuItemZBool itemOptionsGameRestoreLastSave("ASK TO RESTORE LAST SAVE:", 3
 CGameMenuItemZCycle itemOptionsGameBoolVanillaMode("VANILLA MODE:", 3, 66, 150, 180, 0, SetVanillaMode, pzVanillaModeStrings, ARRAY_SSIZE(pzVanillaModeStrings), 0);
 
 CGameMenuItemTitle itemOptionsDisplayTitle("DISPLAY SETUP", 1, 160, 20, 2038);
-CGameMenuItemChain itemOptionsDisplayColor("COLOR CORRECTION", 3, 66, 40, 180, 0, &menuOptionsDisplayColor, -1, NULL, 0);
-CGameMenuItemChain itemOptionsDisplayMode("VIDEO MODE", 3, 66, 50, 180, 0, &menuOptionsDisplayMode, -1, SetupVideoModeMenu, 0);
-CGameMenuItemChain itemOptionsDisplayView("VIEW SETUP", 3, 66, 60, 180, 0, &menuOptionsDisplayView, -1, NULL, 0);
-CGameMenuItemSlider itemOptionsDisplaySliderDetail("DETAIL:", 3, 66, 80, 180, &gDetail, 0, 4, 1, SetDetail, -1, -1);
+CGameMenuItemChain itemOptionsDisplayColor("COLOR CORRECTION", 1, 0, 40, 320, 1, &menuOptionsDisplayColor, -1, NULL, 0);
+CGameMenuItemChain itemOptionsDisplayMode("VIDEO MODE", 1, 0, 50, 320, 1, &menuOptionsDisplayMode, -1, SetupVideoModeMenu, 0);
+CGameMenuItemChain itemOptionsDisplayView("VIEW SETUP", 1, 0, 60, 320, 1, &menuOptionsDisplayView, -1, NULL, 0);
 CGameMenuItemZBool itemOptionsDisplayBoolVoxels("VOXELS:", 3, 66, 90, 180, 0, SetVoxels, NULL, NULL);
 CGameMenuItemZCycle itemOptionsDisplayCrosshair("CROSSHAIR:", 3, 66, 100, 180, 0, SetCrosshair, pzCrosshairStrings, ARRAY_SSIZE(pzCrosshairStrings), 0);
 CGameMenuItemZCycle itemOptionsDisplayLevelStats("LEVEL STATS:", 3, 66, 110, 180, 0, SetLevelStats, pzStatsPowerupRatioStrings, ARRAY_SSIZE(pzStatsPowerupRatioStrings), 0);
@@ -853,7 +851,6 @@ CGameMenuItemZBool itemOptionsDisplayLevelStatsOnAutomap("LEVEL STATS ON AUTOMAP
 CGameMenuItemChain itemOptionsDisplayPowerup("SETUP POWERUP DISPLAY", 3, 66, 130, 180, 0, &menuOptionsDisplayPowerup, -1, SetupVideoModeMenu, 0);
 CGameMenuItemZBool itemOptionsDisplayBoolShowMapTitle("MAP TITLE:", 3, 66, 140, 180, gShowMapTitle, SetShowMapTitle, NULL, NULL);
 CGameMenuItemZBool itemOptionsDisplayBoolMessages("MESSAGES:", 3, 66, 150, 180, gMessageState, SetMessages, NULL, NULL);
-CGameMenuItemZBool itemOptionsDisplayBoolWidescreen("WIDESCREEN:", 3, 66, 160, 180, r_usenewaspect, SetWidescreen, NULL, NULL);
 CGameMenuItemZCycle itemOptionsDisplayWeaponSelect("SHOW WEAPON SELECT:", 3, 66, 170, 180, 0, SetWeaponSelectMode, pzWeaponSelectStrings, ARRAY_SSIZE(pzWeaponSelectStrings), 0);
 CGameMenuItemSlider itemOptionsDisplayFOV("FIELD OF VIEW:", 3, 66, 180, 180, &gFov, 75, 140, 1, SetFOV, -1, -1, kMenuSliderValue);
 
@@ -907,14 +904,14 @@ CGameMenuItemZCycle itemOptionsDisplayModeRenderer("RENDERER:", 3, 66, 70, 180, 
 #ifdef USE_OPENGL
 CGameMenuItemChain itemOptionsDisplayModePolymost("POLYMOST SETUP", 3, 66, 80, 180, 0, &menuOptionsDisplayPolymost, -1, SetupVideoPolymostMenu, 0);
 #endif
-CGameMenuItemZCycle itemOptionsDisplayModeVSync("VSYNC:", 3, 66, 100, 180, 0, NULL, pzVSyncStrings, ARRAY_SSIZE(pzVSyncStrings), 0);
+CGameMenuItemZCycle itemOptionsDisplayModeVSync("VSYNC:", 3, 66, 90, 180, 0, NULL, pzVSyncStrings, ARRAY_SSIZE(pzVSyncStrings), 0);
 static DisplayOptions displayChoices;
 CGameMenuItemZCycle itemOptionsDisplayModeFrameLimit("FRAME LIMIT:", 3, 66, 110, 180, 0, NULL, NULL, 0, 0);
 CGameMenuItemZCycle itemOptionsDisplayModeMonitor("MONITOR:", 3, 66, 120, 180, 0, NULL, NULL, 0, 0);
 CGameMenuItemZCycle itemOptionsDisplayModeRefresh("MAX REFRESH:", 3, 66, 130, 180, 0, NULL, NULL, 0, 0);
 CGameMenuItemZCycle itemOptionsDisplayModeWindow("MODE:", 3, 66, 80, 180, 0, NULL, NULL, 0, 0);
 CGameMenuItemZCycle itemOptionsDisplayModeScale("CLASSIC SCALE:", 3, 66, 150, 180, 0, NULL, NULL, 0, 0);
-CGameMenuItemChain itemOptionsDisplayModeApply("APPLY CHANGES", 3, 66, 170, 180, 0, NULL, 0, SetVideoMode, 0);
+CGameMenuItemChain itemOptionsDisplayModeApply("APPLY CHANGES", 3, 66, 170, 180, 0, NULL, 0, SetVideoMode, 0, kMenuAccentPalette);
 
 void PreDrawDisplayColor(CGameMenuItem *);
 
@@ -927,7 +924,7 @@ CGameMenuItemSliderFloat itemOptionsDisplayColorGamma("GAMMA:", 3, 66, 100, 180,
 CGameMenuItemSliderFloat itemOptionsDisplayColorContrast("CONTRAST:", 3, 66, 110, 180, &g_videoContrast, MIN_CONTRAST, MAX_CONTRAST, 0.05f, UpdateVideoColorMenu, -1, -1, kMenuSliderValue);
 CGameMenuItemSliderFloat itemOptionsDisplayColorSaturation("SATURATION:", 3, 66, 120, 180, &g_videoSaturation, MIN_SATURATION, MAX_SATURATION, 0.05f, UpdateVideoColorMenu, -1, -1, kMenuSliderValue);
 CGameMenuItemSliderFloat itemOptionsDisplayColorVisibility("VISIBILITY:", 3, 66, 130, 180, &r_ambientlight, 0.125f, 4.f, 0.125f, UpdateVideoColorMenu, -1, -1, kMenuSliderValue);
-CGameMenuItemChain itemOptionsDisplayColorReset("RESET TO DEFAULTS", 3, 66, 150, 180, 0, NULL, 0, ResetVideoColor, 0);
+CGameMenuItemChain itemOptionsDisplayColorReset("RESET TO DEFAULTS", 3, 66, 150, 180, 0, NULL, 0, ResetVideoColor, 0, kMenuAccentPalette);
 
 CGameMenuItemTitle itemOptionsDisplayViewTitle("VIEW SETUP", 1, 160, 20, 2038);
 CGameMenuItemSlider itemOptionsDisplayViewHudSize("HUD SIZE:", 3, 66, 40, 180, &gViewSize, 0, 9, 1, SetHudSize, -1, -1, kMenuSliderValue);
@@ -1085,13 +1082,13 @@ CGameMenuItemZCycle itemOptionsSoundSampleRate("SAMPLE RATE:", 3, 66, 94, 180, 0
 CGameMenuItemSlider itemOptionsSoundNumVoices("VOICES:", 3, 66, 103, 180, NumVoices, 16, 255, 16, UpdateNumVoices, -1, -1, kMenuSliderValue);
 CGameMenuItemSlider itemOptionsSoundSpeakerAngle("SPEAKER ANGLE:", 3, 66, 112, 180, &gSoundEarAng, 15, 90, 5, UpdateSpeakerAngle, -1, -1, kMenuSliderValue);
 CGameMenuItemZCycle itemOptionsSoundCalebTalk("CALEB TALK:", 3, 66, 121, 180, 0, UpdateCalebTalk, pzCalebTalkStrings, ARRAY_SIZE(pzCalebTalkStrings), 0);
-CGameMenuItemZBool itemOptionsSoundCDToggle("REDBOOK AUDIO:", 3, 66, 130, 180, false, UpdateCDToggle, NULL, NULL);
+CGameMenuItemZBool itemOptionsSoundCDToggle("CD MUSIC:", 3, 66, 130, 180, false, UpdateCDToggle, NULL, NULL);
 CGameMenuItemZCycle itemOptionsSoundMusicDevice("MIDI DRIVER:", 3, 66, 139, 180, 0, UpdateMusicDevice, pzMusicDeviceStrings, ARRAY_SIZE(pzMusicDeviceStrings), 0);
 CGameMenuItemChain itemOptionsSoundSF2Bank("SF2 BANK", 3, 66, 148, 180, 0, &menuOptionsSoundSF2, 0, NULL, 0);
 static void UpdateMuteUnfocused(CGameMenuItemZBool *item) { audioOptions.muteUnfocused = item->at20; }
 static CGameMenuItemZBool itemMuteUnfocused("MUTE UNFOCUSED:", 3, 66, 157, 180, false, UpdateMuteUnfocused, NULL, NULL);
 static CGameMenuItemZCycle itemAudioOutput("OUTPUT:", 3, 66, 166, 180, 0, NULL, NULL, 0, 0);
-CGameMenuItemChain itemOptionsSoundApplyChanges("APPLY CHANGES", 3, 66, 179, 180, 0, NULL, 0, SetSound, 0);
+CGameMenuItemChain itemOptionsSoundApplyChanges("APPLY CHANGES", 3, 66, 179, 180, 0, NULL, 0, SetSound, 0, kMenuAccentPalette);
 
 
 void UpdatePlayerName(CGameMenuItemZEdit *pItem, CGameMenuEvent *pEvent);
@@ -1239,8 +1236,8 @@ CGameMenuItemZCycle itemOptionsControlKeyboardCycleTurnAcceleration("Key Turn Ac
 CGameMenuItemZBool itemOptionsControlKeyboardBoolCrouchToggle("Crouch Toggle:", 1, 18, 90, 280, gCrouchToggle, SetCrouchToggle, NULL, NULL);
 CGameMenuItemZBool itemOptionsControlKeyboardBoolCrouchAuto("Crouch Auto:", 1, 18, 110, 280, gCrouchAuto, SetCrouchAuto, NULL, NULL);
 CGameMenuItemChain itemOptionsControlKeyboardList("Configure Keys", 1, 0, 130, 320, 1, &menuKeys, -1, NULL, 0);
-CGameMenuItemChain itemOptionsControlKeyboardReset("Reset to Defaults", 1, 0, 155, 320, 1, nullptr, -1, ResetKeys, 0);
-CGameMenuItemChain itemOptionsControlKeyboardResetClassic("Classic Defaults", 1, 0, 175, 320, 1, nullptr, -1, ResetKeysClassic, 0);
+CGameMenuItemChain itemOptionsControlKeyboardReset("Reset to Defaults", 1, 0, 155, 320, 1, nullptr, -1, ResetKeys, 0, kMenuAccentPalette);
+CGameMenuItemChain itemOptionsControlKeyboardResetClassic("Classic Defaults", 1, 0, 175, 320, 1, nullptr, -1, ResetKeysClassic, 0, kMenuAccentPalette);
 
 CGameMenuItemTitle itemKeysTitle("KEY SETUP", 1, 160, 20, 2038);
 CGameMenuItemKeyList itemKeyList("", 3, 15, 40, 290, 16, NUMGAMEFUNCTIONS, 0);
@@ -1920,25 +1917,17 @@ void SetupCreditsMenu(void)
 void SetupOptionsMenu(void)
 {
     menuOptions.Add(&itemOptionsTitle, false);
-    menuOptions.Add(&itemOptionsChainGame, true);
-    menuOptions.Add(&itemOptionsChainDisplay, false);
-    menuOptions.Add(&itemOptionsChainSound, false);
-    menuOptions.Add(&itemOptionsChainPlayer, false);
-    menuOptions.Add(&itemOptionsChainControl, false);
-    menuOptions.Add(&itemOptionsChainMutators, false);
+    AddOptionRows(menuOptions, { &itemOptionsChainGame, &itemOptionsChainDisplay, &itemOptionsChainSound,
+        &itemOptionsChainControl, &itemOptionsChainPlayer }, 20);
     menuOptions.Add(&itemBloodQAV, false);
-    menuOptions.centerRows = true;
 
     menuOptionsGame.Add(&itemOptionsGameTitle, false);
-    menuOptionsGame.Add(&itemOptionsGameCycleAutoAim, true);
-    menuOptionsGame.Add(&itemOptionsGameSliderAutoAimRange, false);
-    menuOptionsGame.Add(&itemOptionsGameBoolAutoRun, false);
-    menuOptionsGame.Add(&itemOptionsGameWeaponSwitch, false);
-    menuOptionsGame.Add(&itemOptionsGameWeaponFastSwitch, false);
-    menuOptionsGame.Add(&itemOptionsGameAutosaveMode, false);
-    menuOptionsGame.Add(&itemOptionsGameLockSaving, false);
-    menuOptionsGame.Add(&itemOptionsGameRestoreLastSave, false);
-    menuOptionsGame.Add(&itemOptionsGameBoolVanillaMode, false);
+    static OptionsPage saves("SAVE SETUP", itemBloodQAV, {
+        &itemOptionsGameAutosaveMode, &itemOptionsGameLockSaving, &itemOptionsGameRestoreLastSave });
+    AddOptionRows(menuOptionsGame, {
+        &itemOptionsGameCycleAutoAim, &itemOptionsGameBoolAutoRun, &itemOptionsGameWeaponSwitch,
+        &itemOptionsGameSliderAutoAimRange, &itemOptionsGameBoolVanillaMode,
+        &saves.link, &itemOptionsChainMutators });
     itemOptionsGameSliderAutoAimRange.bDisableForNet = 1;
     itemOptionsGameLockSaving.bDisableForNet = 1;
     itemOptionsGameBoolVanillaMode.bDisableForNet = 1;
@@ -1963,6 +1952,7 @@ void SetupOptionsMenu(void)
     menuOptionsGameMutators.Add(&itemMutatorEnemyBehavior, false);
     menuOptionsGameMutators.Add(&itemMutatorBoolEnemyRandomTNT, false);
     menuOptionsGameMutators.Add(&itemMutatorWeaponsVer, false);
+    menuOptionsGameMutators.Add(&itemOptionsGameWeaponFastSwitch, false);
     menuOptionsGameMutators.Add(&itemMutatorBoolImpulseLimit, false);
     menuOptionsGameMutators.Add(&itemMutatorAmmoScale, false);
     menuOptionsGameMutators.Add(&itemMutatorSectorBehavior, false);
@@ -2011,7 +2001,6 @@ void SetupOptionsMenu(void)
     /////////////////////
 
     menuOptionsGame.Add(&itemBloodQAV, false);
-    menuOptionsGame.centerRows = true;
     itemOptionsGameCycleAutoAim.m_nFocus = gAutoAim;
     itemOptionsGameSliderAutoAimRange.nValue = gAutoAimRange;
     itemOptionsGameBoolAutoRun.at20 = !!gAutoRun;
@@ -2045,44 +2034,29 @@ void SetupOptionsMenu(void)
     ///////
 
     menuOptionsDisplay.Add(&itemOptionsDisplayTitle, false);
-    static CGameMenu hud;
-    static CGameMenuItemTitle hudTitle("HUD SETUP", 1, 160, 20, 2038);
-    static CGameMenuItemChain hudLink("HUD SETUP", 3, 66, 60, 180, 0, &hud, -1, nullptr, 0);
-    hud.Add(&hudTitle, false);
-    itemOptionsDisplayView.m_nY = 60;
-    hud.Add(&itemOptionsDisplayView, true);
-    itemOptionsDisplayCrosshair.m_nY = 72;
-    hud.Add(&itemOptionsDisplayCrosshair, false);
-    itemOptionsDisplayLevelStats.m_nY = 84;
-    hud.Add(&itemOptionsDisplayLevelStats, false);
-    itemOptionsDisplayLevelStatsOnAutomap.m_nY = 96;
-    hud.Add(&itemOptionsDisplayLevelStatsOnAutomap, false);
-    itemOptionsDisplayPowerup.m_nY = 108;
-    hud.Add(&itemOptionsDisplayPowerup, false);
-    itemOptionsDisplayWeaponSelect.m_nY = 120;
-    hud.Add(&itemOptionsDisplayWeaponSelect, false);
-    itemOptionsDisplayBoolShowMapTitle.m_nY = 132;
-    hud.Add(&itemOptionsDisplayBoolShowMapTitle, false);
-    itemOptionsDisplayBoolMessages.m_nY = 144;
-    hud.Add(&itemOptionsDisplayBoolMessages, false);
-    hud.Add(&itemBloodQAV, false);
-    hud.centerRows = true;
-
-    itemOptionsDisplayColor.m_nY = 72;
-    itemOptionsDisplayMode.m_nY = 84;
-    itemOptionsDisplaySliderDetail.m_nY = 96;
-    itemOptionsDisplayBoolVoxels.m_nY = 108;
-    itemOptionsDisplayBoolWidescreen.m_nY = 120;
-    itemOptionsDisplayFOV.m_nY = 132;
-    menuOptionsDisplay.Add(&hudLink, true);
-    menuOptionsDisplay.Add(&itemOptionsDisplayColor, false);
-    menuOptionsDisplay.Add(&itemOptionsDisplayMode, false);
-    menuOptionsDisplay.Add(&itemOptionsDisplaySliderDetail, false);
-    menuOptionsDisplay.Add(&itemOptionsDisplayBoolVoxels, false);
-    menuOptionsDisplay.Add(&itemOptionsDisplayBoolWidescreen, false);
-    menuOptionsDisplay.Add(&itemOptionsDisplayFOV, false);
+    static OptionsPage hud("HUD SETUP", itemBloodQAV, {
+        &itemOptionsDisplayViewHudSize, &itemOptionsDisplayViewHudRatio, &itemOptionsDisplayCrosshair,
+        &itemOptionsDisplayLevelStats, &itemOptionsDisplayLevelStatsOnAutomap, &itemOptionsDisplayPowerup,
+        &itemOptionsDisplayWeaponSelect, &itemOptionsDisplayBoolMessages, &itemOptionsDisplayBoolShowMapTitle,
+        &itemOptionsDisplayViewSecretMessageStyle, &itemOptionsDisplayViewBoolLevelCompleteTime,
+        &itemOptionsPlayerBoolShowPlayerNames, &itemOptionsPlayerShowWeapons }, 12, true);
+    hud.menu.visibleRows = kOptionRows;
+    static OptionsPage renderer("RENDERER SETUP", itemBloodQAV, {
+        &itemOptionsDisplayBoolVoxels,
+        &itemOptionsDisplayViewWeatherEffect, &itemOptionsDisplayViewBoolSlowRoomFlicker,
+#ifdef USE_OPENGL
+        &itemOptionsDisplayModePolymost,
+#endif
+    }, 12, true);
+    AddOptionRows(menuOptionsDisplay, { &hud.link, &itemOptionsDisplayView, &itemOptionsDisplayColor,
+        &itemOptionsDisplayMode, &renderer.link }, 20);
+#ifdef USE_OPENGL
+    itemOptionsDisplayModePolymost.pPreDrawCallback = [](CGameMenuItem *item) {
+        item->bNoDraw = videoGetRenderMode() != REND_POLYMOST;
+        item->bEnable = !item->bNoDraw;
+    };
+#endif
     menuOptionsDisplay.Add(&itemBloodQAV, false);
-    menuOptionsDisplay.centerRows = true;
     itemOptionsDisplayBoolVoxels.at20 = usevoxels;
     itemOptionsDisplayCrosshair.m_nFocus = gAimReticle % ARRAY_SSIZE(pzCrosshairStrings);
     itemOptionsDisplayLevelStats.m_nFocus = gLevelStats % ARRAY_SSIZE(pzStatsPowerupRatioStrings);
@@ -2090,7 +2064,6 @@ void SetupOptionsMenu(void)
     itemOptionsDisplayLevelStatsOnAutomap.bEnable = !!gLevelStats;
     itemOptionsDisplayBoolShowMapTitle.at20 = gShowMapTitle;
     itemOptionsDisplayBoolMessages.at20 = gMessageState;
-    itemOptionsDisplayBoolWidescreen.at20 = r_usenewaspect;
     itemOptionsDisplayWeaponSelect.m_nFocus = gShowWeaponSelect % ARRAY_SSIZE(pzWeaponSelectStrings);
 
     menuOptionsDisplayMode.Add(&itemOptionsDisplayModeTitle, false);
@@ -2127,7 +2100,6 @@ void SetupOptionsMenu(void)
     itemOptionsDisplayModeResolution.SetTextArray(gResolutionName, gResolutionNum, 0);
 #ifdef USE_OPENGL
     menuOptionsDisplayMode.Add(&itemOptionsDisplayModeRenderer, false);
-    menuOptionsDisplayMode.Add(&itemOptionsDisplayModePolymost, false);
 #endif
     menuOptionsDisplayMode.Add(&itemOptionsDisplayModeScale, false);
     menuOptionsDisplayMode.Add(&itemOptionsDisplayModeWindow, false);
@@ -2142,11 +2114,10 @@ void SetupOptionsMenu(void)
     itemOptionsDisplayModeScale.pPreDrawCallback = PreDrawVideoModeMenu;
     menuOptionsDisplayMode.Add(&itemOptionsDisplayModeApply, false);
     menuOptionsDisplayMode.Add(&itemBloodQAV, false);
-    menuOptionsDisplayMode.centerRows = true;
+    SetupOptionRows(menuOptionsDisplayMode);
 
 #ifdef USE_OPENGL
     itemOptionsDisplayModeRenderer.pPreDrawCallback = PreDrawVideoModeMenu;
-    itemOptionsDisplayModePolymost.bEnable = videoGetRenderMode() == REND_POLYMOST;
 #endif
 
     menuOptionsDisplayColor.Add(&itemOptionsDisplayColorTitle, false);
@@ -2160,7 +2131,7 @@ void SetupOptionsMenu(void)
     menuOptionsDisplayColor.Add(&itemOptionsDisplayColorVisibility, false);
     menuOptionsDisplayColor.Add(&itemOptionsDisplayColorReset, false);
     menuOptionsDisplayColor.Add(&itemBloodQAV, false);
-    menuOptionsDisplayColor.centerRows = true;
+    SetupOptionRows(menuOptionsDisplayColor);
 
     itemOptionsDisplayColorPaletteCustom.m_nFocus = gCustomPalette % ARRAY_SSIZE(srcCustomPaletteStr);
     itemOptionsDisplayColorPaletteCIEDE2000.at20 = gCustomPaletteCIEDE2000;
@@ -2170,22 +2141,12 @@ void SetupOptionsMenu(void)
     itemOptionsDisplayColorSaturation.pPreDrawCallback = PreDrawDisplayColor;
 
     menuOptionsDisplayView.Add(&itemOptionsDisplayViewTitle, false);
-    menuOptionsDisplayView.Add(&itemOptionsDisplayViewHudSize, true);
-    menuOptionsDisplayView.Add(&itemOptionsDisplayViewHudRatio, false);
-    menuOptionsDisplayView.Add(&itemOptionsDisplayViewBoolCenterHoriz, false);
-    menuOptionsDisplayView.Add(&itemOptionsDisplayViewBoolSlopeTilting, false);
-    menuOptionsDisplayView.Add(&itemOptionsDisplayViewBoolViewBobbing, false);
-    menuOptionsDisplayView.Add(&itemOptionsDisplayViewBoolViewSwaying, false);
-    menuOptionsDisplayView.Add(&itemOptionsDisplayViewWeaponSwaying, false);
-    menuOptionsDisplayView.Add(&itemOptionsDisplayViewWeaponInterpolation, false);
-    menuOptionsDisplayView.Add(&itemOptionsDisplayViewBoolInterpolation, false);
-    menuOptionsDisplayView.Add(&itemOptionsDisplayViewBoolLevelCompleteTime, false);
-    menuOptionsDisplayView.Add(&itemOptionsDisplayViewSecretMessageStyle, false);
-    menuOptionsDisplayView.Add(&itemOptionsDisplayViewMirrorMode, false);
-    menuOptionsDisplayView.Add(&itemOptionsDisplayViewWeatherEffect, false);
-    menuOptionsDisplayView.Add(&itemOptionsDisplayViewBoolSlowRoomFlicker, false);
+    AddOptionRows(menuOptionsDisplayView, { &itemOptionsDisplayFOV, &itemOptionsDisplayViewBoolCenterHoriz,
+        &itemOptionsDisplayViewBoolSlopeTilting, &itemOptionsDisplayViewBoolViewBobbing,
+        &itemOptionsDisplayViewBoolViewSwaying, &itemOptionsDisplayViewBoolInterpolation,
+        &itemOptionsDisplayViewWeaponSwaying, &itemOptionsDisplayViewWeaponInterpolation,
+        &itemOptionsDisplayViewMirrorMode });
     menuOptionsDisplayView.Add(&itemBloodQAV, false);
-    menuOptionsDisplayView.centerRows = true;
     itemOptionsDisplayViewMirrorMode.bDisableForNet = 1;
     itemOptionsDisplayViewBoolSlopeTilting.tooltip_pzTextUpper = "";
     itemOptionsDisplayViewBoolSlopeTilting.tooltip_pzTextLower = "Tilt view when looking towards slope";
@@ -2255,7 +2216,9 @@ void SetupOptionsMenu(void)
     menuOptionsDisplayPolymost.Add(&itemOptionsDisplayPolymostYShearing, false);
     menuOptionsDisplayPolymost.Add(&itemOptionsDisplayPolymostRollAngle, false);
     menuOptionsDisplayPolymost.Add(&itemBloodQAV, false);
-    menuOptionsDisplayPolymost.centerRows = true;
+    SetupOptionRows(menuOptionsDisplayPolymost);
+    if (menuOptionsDisplayPolymost.m_nItems - 2 > kOptionRows)
+        menuOptionsDisplayPolymost.visibleRows = kOptionRows;
 
     itemOptionsDisplayPolymostTexQuality.pPreDrawCallback = PreDrawDisplayPolymost;
     itemOptionsDisplayPolymostPreloadCache.pPreDrawCallback = PreDrawDisplayPolymost;
@@ -2265,57 +2228,28 @@ void SetupOptionsMenu(void)
 #endif
 
     menuOptionsSound.Add(&itemOptionsSoundTitle, false);
-    menuOptionsSound.Add(&itemOptionsSoundSoundToggle, true);
-    menuOptionsSound.Add(&itemOptionsSoundMusicToggle, false);
-    menuOptionsSound.Add(&itemOptionsSoundMonoStereo, false);
-    menuOptionsSound.Add(&itemOptionsSoundDoppler, false);
-    menuOptionsSound.Add(&itemOptionsSoundSoundVolume, false);
-    menuOptionsSound.Add(&itemOptionsSoundMusicVolume, false);
-    menuOptionsSound.Add(&itemOptionsSoundSpeakerAngle, false);
-    menuOptionsSound.Add(&itemOptionsSoundCalebTalk, false);
-    menuOptionsSound.Add(&itemOptionsSoundCDToggle, false);
     itemOptionsSoundSpeakerAngle.tooltip_pzTextUpper = "";
     itemOptionsSoundSpeakerAngle.tooltip_pzTextLower = "Set left/right speaker offset angle (in degrees)";
     itemOptionsSoundCDToggle.tooltip_pzTextUpper = "";
-    itemOptionsSoundCDToggle.tooltip_pzTextLower = "Use blood##.ogg/flac files in base folder as redbook audio";
+    itemOptionsSoundCDToggle.tooltip_pzTextLower = "Use blood##.ogg/flac in the base folder for CD music";
 #ifdef _WIN32
     itemOptionsSoundMusicDevice.tooltip_pzTextUpper = "";
     itemOptionsSoundMusicDevice.tooltip_pzTextLower = "For MIDI, use console cmd mus_mme_device # to choose output";
 #endif
 
-    menuOptionsSound.Add(&itemMuteUnfocused, false);
     static CGameMenu devices;
     static CGameMenuItemTitle deviceTitle("DEVICE SETUP", 1, 160, 20, 2038);
     static CGameMenuItemChain deviceLink("DEVICE SETUP", 3, 66, 162, 180, 0, &devices, -1, SetupOptionsSound, 0);
     devices.Add(&deviceTitle, false);
-    itemAudioOutput.m_nY = 60;
-    devices.Add(&itemAudioOutput, true);
-    itemOptionsSoundSampleRate.m_nY = 78;
-    devices.Add(&itemOptionsSoundSampleRate, false);
-    itemOptionsSoundNumVoices.m_nY = 96;
-    devices.Add(&itemOptionsSoundNumVoices, false);
-    itemOptionsSoundMusicDevice.m_nY = 114;
-    devices.Add(&itemOptionsSoundMusicDevice, false);
-    itemOptionsSoundSF2Bank.m_nY = 132;
-    devices.Add(&itemOptionsSoundSF2Bank, false);
-    itemOptionsSoundApplyChanges.m_nY = 150;
-    devices.Add(&itemOptionsSoundApplyChanges, false);
+    AddOptionRows(devices, { &itemAudioOutput, &itemOptionsSoundSampleRate, &itemOptionsSoundNumVoices,
+        &itemOptionsSoundMusicDevice, &itemOptionsSoundSF2Bank, &itemOptionsSoundApplyChanges });
     devices.Add(&itemBloodQAV, false);
-    devices.centerRows = true;
     itemOptionsSoundApplyChanges.pPreDrawCallback = PreDrawSound;
-    menuOptionsSound.Add(&deviceLink, false);
-    itemOptionsSoundSoundToggle.m_nY = 45;
-    itemOptionsSoundMusicToggle.m_nY = 57;
-    itemOptionsSoundMonoStereo.m_nY = 69;
-    itemOptionsSoundDoppler.m_nY = 81;
-    itemOptionsSoundSoundVolume.m_nY = 93;
-    itemOptionsSoundMusicVolume.m_nY = 105;
-    itemOptionsSoundSpeakerAngle.m_nY = 117;
-    itemOptionsSoundCalebTalk.m_nY = 129;
-    itemOptionsSoundCDToggle.m_nY = 141;
-    itemMuteUnfocused.m_nY = 153;
+    AddOptionRows(menuOptionsSound, { &itemOptionsSoundSoundToggle, &itemOptionsSoundMusicToggle,
+        &itemOptionsSoundSoundVolume, &itemOptionsSoundMusicVolume, &itemMuteUnfocused, &deviceLink,
+        &itemOptionsSoundMonoStereo, &itemOptionsSoundDoppler, &itemOptionsSoundSpeakerAngle,
+        &itemOptionsSoundCalebTalk, &itemOptionsSoundCDToggle });
     menuOptionsSound.Add(&itemBloodQAV, false);
-    menuOptionsSound.centerRows = true;
 
     menuOptionsSoundSF2.Add(&itemOptionsSoundSF2Title, true);
     menuOptionsSoundSF2.Add(&itemOptionsSoundSF2FS, true);
@@ -2326,8 +2260,6 @@ void SetupOptionsMenu(void)
     menuOptionsPlayer.Add(&itemOptionsPlayerTeamPreference, false);
     menuOptionsPlayer.Add(&itemOptionsPlayerColorPreference, false);
     menuOptionsPlayer.Add(&itemOptionsPlayerModel, false);
-    menuOptionsPlayer.Add(&itemOptionsPlayerBoolShowPlayerNames, false);
-    menuOptionsPlayer.Add(&itemOptionsPlayerShowWeapons, false);
     menuOptionsPlayer.Add(&itemOptionsPlayerTeamsScoreStyle, false);
     menuOptionsPlayer.Add(&itemOptionsPlayerChatSound, false);
     menuOptionsPlayer.Add(&itemOptionsMultiTimeLimitAlarm, false);
@@ -2379,20 +2311,20 @@ void SetupControlsMenu(void)
     static CGameMenu controller;
     static CGameMenuItemTitle controllerTitle("CONTROLLER", 1, 160, 20, 2038);
     static CGameMenuItemChain controllerLink("CONTROLLER SETUP", 1, 0, 100, 320, 1, &controller, -1, SetupPollJoystick, 0);
-    itemOptionsControlJoystickButtons.m_nY = 70;
-    itemOptionsControlJoystickAxes.m_nY = 90;
-    itemOptionsControlJoystickMisc.m_nY = 110;
+    static CGameMenuItemZBool enablePad("ENABLE CONTROLLER:", 1, 18, 50, 284, gSetup.usejoystick,
+        [](CGameMenuItemZBool *item) {
+            gSetup.usejoystick = item->at20;
+            CONTROL_JoystickEnabled = gSetup.usejoystick && CONTROL_JoyPresent;
+            SetupPollJoystick(nullptr);
+        }, nullptr, nullptr);
     controller.Add(&controllerTitle, false);
-    controller.Add(&itemOptionsControlJoystickButtons, true);
-    controller.Add(&itemOptionsControlJoystickAxes, false);
-    controller.Add(&itemOptionsControlJoystickMisc, false);
     static CGameMenuItemChain resetPad("RESET TO DEFAULTS", 1, 0, 140, 320, 1, nullptr, -1, [](CGameMenuItemChain *) {
         static ControlResetPrompt prompt("RESET PAD", "Reset controller bindings and axes?", CONFIG_ResetController);
         prompt.Show();
-    }, 0);
-    controller.Add(&resetPad, false);
+    }, 0, kMenuAccentPalette);
+    AddOptionRows(controller, { &enablePad, &itemOptionsControlJoystickButtons,
+        &itemOptionsControlJoystickAxes, &itemOptionsControlJoystickMisc, &resetPad }, 20);
     controller.Add(&itemBloodQAV, false);
-    controller.centerRows = true;
     controllerLink.m_nY = 90;
     menuOptionsControl.Add(&controllerLink, false);
     itemOptionsControlRadial.m_nY = 110;
@@ -2401,15 +2333,12 @@ void SetupControlsMenu(void)
     menuOptionsControl.centerRows = true;
 
     menuOptionsControlKeyboard.Add(&itemOptionsControlKeyboardTitle, false);
-    menuOptionsControlKeyboard.Add(&itemOptionsControlKeyboardSliderTurnSpeed, true);
-    menuOptionsControlKeyboard.Add(&itemOptionsControlKeyboardCycleTurnAcceleration, false);
-    menuOptionsControlKeyboard.Add(&itemOptionsControlKeyboardBoolCrouchToggle, false);
-    menuOptionsControlKeyboard.Add(&itemOptionsControlKeyboardBoolCrouchAuto, false);
-    menuOptionsControlKeyboard.Add(&itemOptionsControlKeyboardList, false);
-    menuOptionsControlKeyboard.Add(&itemOptionsControlKeyboardReset, false);
-    menuOptionsControlKeyboard.Add(&itemOptionsControlKeyboardResetClassic, false);
+    static OptionsPage keyboardAdvanced("ADVANCED", itemBloodQAV, {
+        &itemOptionsControlKeyboardSliderTurnSpeed, &itemOptionsControlKeyboardCycleTurnAcceleration,
+        &itemOptionsControlKeyboardBoolCrouchToggle, &itemOptionsControlKeyboardBoolCrouchAuto }, 20, true);
+    AddOptionRows(menuOptionsControlKeyboard, { &itemOptionsControlKeyboardList,
+        &itemOptionsControlKeyboardReset, &itemOptionsControlKeyboardResetClassic, &keyboardAdvanced.link }, 20);
     menuOptionsControlKeyboard.Add(&itemBloodQAV, false);
-    menuOptionsControlKeyboard.centerRows = true;
 
     itemOptionsControlKeyboardSliderTurnSpeed.nValue = gTurnSpeed;
     itemOptionsControlKeyboardCycleTurnAcceleration.m_nFocus = gTurnAcceleration % ARRAY_SSIZE(pzTurnAccelerationStrings);
@@ -2421,23 +2350,23 @@ void SetupControlsMenu(void)
     menuKeys.Add(&itemBloodQAV, false);
 
     menuOptionsControlMouse.Add(&itemOptionsControlMouseTitle, false);
-    menuOptionsControlMouse.Add(&itemOptionsControlMouseButton, true);
-    menuOptionsControlMouse.Add(&itemOptionsControlMouseSensitivity, false);
-    menuOptionsControlMouse.Add(&itemOptionsControlMouseAimFlipped, false);
-    menuOptionsControlMouse.Add(&itemOptionsControlMouseAimMode, false);
-    menuOptionsControlMouse.Add(&itemOptionsControlMouseVerticalAim, false);
-    menuOptionsControlMouse.Add(&itemOptionsControlMouseXSensitivity, false);
-    menuOptionsControlMouse.Add(&itemOptionsControlMouseYSensitivity, false);
+    static CGameMenuItemZBool enableMouse("ENABLE MOUSE:", 3, 66, 70, 180, gSetup.usemouse,
+        [](CGameMenuItemZBool *item) {
+            gSetup.usemouse = item->at20;
+            CONTROL_MouseEnabled = gSetup.usemouse && CONTROL_MousePresent;
+        }, nullptr, nullptr);
     static CGameMenuItemChain resetMouse("RESET TO DEFAULTS", 3, 66, 145, 180, 0, nullptr, -1, [](CGameMenuItemChain *) {
         static ControlResetPrompt prompt("RESET MOUSE", "Reset mouse settings and binds?", [] {
             CONFIG_ResetMouse();
             SetupMouseMenu(nullptr);
         });
         prompt.Show();
-    }, 0);
-    menuOptionsControlMouse.Add(&resetMouse, false);
+    }, 0, kMenuAccentPalette);
+    AddOptionRows(menuOptionsControlMouse, { &itemOptionsControlMouseButton, &enableMouse,
+        &itemOptionsControlMouseSensitivity, &itemOptionsControlMouseXSensitivity, &itemOptionsControlMouseYSensitivity,
+        &itemOptionsControlMouseAimFlipped, &itemOptionsControlMouseAimMode, &itemOptionsControlMouseVerticalAim,
+        &resetMouse });
     menuOptionsControlMouse.Add(&itemBloodQAV, false);
-    menuOptionsControlMouse.centerRows = true;
 
     itemOptionsControlMouseVerticalAim.pPreDrawCallback = PreDrawControlMouse;
 
@@ -2470,7 +2399,8 @@ void SetupControlsMenu(void)
     menuOptionsControlRadial.Add(&itemOptionsControlRadialPitch, false);
     menuOptionsControlRadial.Add(&itemOptionsControlRadialPitchInvert, false);
     menuOptionsControlRadial.Add(&itemBloodQAV, false);
-    menuOptionsControlRadial.centerRows = true;
+    SetupOptionRows(menuOptionsControlRadial);
+    menuOptionsControlRadial.visibleRows = kOptionRows;
 
     itemOptionsControlRadialToggle.m_nFocus = gRadialMenuToggle % ARRAY_SSIZE(zRadialMenuToggle);
     itemOptionsControlRadialPosition.nValue = gRadialMenuPosition;
@@ -2564,7 +2494,6 @@ void SetupJoystickMenu(void)
     {
         auto &buttons = menuOptionsControlJoystickButtonAssignment;
         static_assert(MAXJOYBUTTONSANDHATS * 2 + 2 <= kMaxGameMenuItems, "Controller menu capacity");
-        buttons.visibleRows = 15;
         buttons.Add(&itemJoyButtonsTitle, false);
         for (int button = 0; button < nMaxJoyButtons; ++button)
         {
@@ -2574,6 +2503,7 @@ void SetupJoystickMenu(void)
             buttons.Add(item, button == 0);
         }
         buttons.Add(&itemBloodQAV, false);
+        buttons.visibleRows = 15;
     }
 
     if (nMaxJoyAxes <= 0) // joystick has no axes, disable axis menu
@@ -3658,25 +3588,12 @@ void SetVideoMode(CGameMenuItemChain *pItem)
     SetupVideoModeMenu(nullptr);
 
 #ifdef USE_OPENGL
-    itemOptionsDisplayModePolymost.bEnable = videoGetRenderMode() == REND_POLYMOST;
 #endif
-}
-
-void SetWidescreen(CGameMenuItemZBool *pItem)
-{
-    r_usenewaspect = pItem->at20;
-    viewUpdateSkyRatio();
-    viewUpdateWeatherRatio();
 }
 
 void SetWeaponSelectMode(CGameMenuItemZCycle *pItem)
 {
     gShowWeaponSelect = pItem->m_nFocus % ARRAY_SSIZE(pzRandomizerModeStrings);
-}
-
-void SetDetail(CGameMenuItemSlider *pItem)
-{
-    gDetail = pItem->nValue;
 }
 
 void SetFOV(CGameMenuItemSlider *pItem)
@@ -4222,6 +4139,7 @@ void SetupPollJoystick(CGameMenuItemChain *pItem)
     if (!CONTROL_JoyPresent || !CONTROL_JoystickEnabled)
     {
         itemOptionsControlJoystickButtons.bEnable = itemOptionsControlJoystickAxes.bEnable = 0;
+        itemOptionsControlJoystickMisc.bEnable = 0;
         return;
     }
     if (!itemOptionsControlJoystickButtons.bEnable) // if joysticks menu was never initialized, and a controller is now detected, setup the menu
@@ -4655,14 +4573,14 @@ void SetupNetworkMenu(void)
     menuNetworkHost.Add(&itemNetworkHostPort, false);
     menuNetworkHost.Add(&itemNetworkHostHost, false);
     menuNetworkHost.Add(&itemBloodQAV, false);
-    menuNetworkHost.centerRows = true;
+    SetupOptionRows(menuNetworkHost);
 
     menuNetworkJoin.Add(&itemNetworkJoinTitle, false);
     menuNetworkJoin.Add(&itemNetworkJoinAddress, true);
     menuNetworkJoin.Add(&itemNetworkJoinPort, false);
     menuNetworkJoin.Add(&itemNetworkJoinJoin, false);
     menuNetworkJoin.Add(&itemBloodQAV, false);
-    menuNetworkJoin.centerRows = true;
+    SetupOptionRows(menuNetworkJoin);
 }
 
 void SetupNetworkHostMenu(CGameMenuItemChain *pItem)
