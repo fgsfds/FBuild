@@ -509,7 +509,14 @@
  void app_crashhandler(void)
  {
      G_CloseDemoWrite();
-@@ -8687,6 +8693,12 @@
+@@ -8597,4 +8603,6 @@
+     // Autoexec commands may switch video modes or quit. Both require
+     // fully initialized video, sound, controls and menus.
+     g_appProfile.runAutoexec();
++    if (getenv("CC_REGRESSION"))
++#include "../../../regressions.h"
+     ReadSaveGameHeaders();
+@@ -8687,6 +8695,12 @@
          else g_player[myconnectindex].ps->palookup = g_player[myconnectindex].pcolor;
      }
  

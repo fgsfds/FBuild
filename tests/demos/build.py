@@ -57,7 +57,8 @@ def fingerprint(files):
 def inputs(target):
     patch = ENGINE / (target + ".patch")
     if target == "ports":
-        return [patch, ENGINE / "observer.h", ENGINE / "red_controls.h", ENGINE / "input_replay.h"]
+        return [patch, ENGINE / "observer.h", ENGINE / "red_controls.h", ENGINE / "input_replay.h",
+                ENGINE / "regressions.h"]
     if target == "dos":
         return [patch, ENGINE / "observe.h", ENGINE / "head.cpp"]
     return [patch, ENGINE / "clockhead.cpp"]

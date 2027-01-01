@@ -170,6 +170,11 @@ int32_t Bcorrectfilename(char *filename, int32_t removefn)
     }
 
     int leadslash = (*fn == '/');
+#ifdef _WIN32
+    bool const unc = fn[0] == '/' && fn[1] == '/' && fn[2] && fn[2] != '/';
+#else
+    bool const unc = false;
+#endif
     int trailslash = (first>fn && first[-1] == '/');
     int ntok = 0;
 
@@ -181,16 +186,26 @@ int32_t Bcorrectfilename(char *filename, int32_t removefn)
         if (!token) break;
         else if (token[0] == 0) continue;
         else if (token[0] == '.' && token[1] == 0) continue;
-        else if (token[0] == '.' && token[1] == '.' && token[2] == 0) ntok = max(0,ntok-1);
+        else if (token[0] == '.' && token[1] == '.' && token[2] == 0)
+        {
+            // The first two UNC components identify the volume, not directories.
+            if (ntok > (unc ? 2 : 0))
+                --ntok;
+        }
         else tokarr[ntok++] = token;
     }
     while (1);
 
-    if (!trailslash && removefn) { ntok = max(0,ntok-1); trailslash = 1; }
+    if (!trailslash && removefn && (!unc || ntok > 2))
+    {
+        ntok = max(0,ntok-1);
+        trailslash = 1;
+    }
     if (ntok == 0 && trailslash && leadslash) trailslash = 0;
 
     first = filename;
     if (leadslash) *(first++) = '/';
+    if (unc) *(first++) = '/';
     for (int i=0; i<ntok; i++)
     {
         if (i>0) *(first++) = '/';
@@ -212,6 +227,10 @@ int32_t Bcanonicalisefilename(char *filename, int32_t removefn)
     char *fnp = filename;
 
 #ifdef _WIN32
+    // An absolute network path must never acquire the current drive letter.
+    if ((filename[0] == '\\' || filename[0] == '/') && (filename[1] == '\\' || filename[1] == '/'))
+        return Bcorrectfilename(filename, removefn);
+
     int drv = 0;
 
     if (filename[0] && filename[1] == ':')

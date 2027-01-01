@@ -1,0 +1,56 @@
+"""Focused startup and engine regressions with the private Windows observer."""
+import argparse
+import tempfile
+from pathlib import Path
+
+import background
+import build
+import kit
+import live
+import ports
+
+CASES = ("266",)
+
+
+def check(data, work, case):
+    work.mkdir()
+    args = ports.runtime(data, work, "rednukem")
+    ports.write_config(work, "rednukem", ports.CONFIG.format(width=640, height=480))
+    args += ["-gamegrp", "DUKE3D.GRP", "-nodemo"]
+    live.launch(work, args, live.environment(CC_REGRESSION=case), timeout=20)
+    if b"Regression passed" not in (work / "stdout.txt").read_bytes():
+        raise AssertionError(f"Observer did not run issue {case}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--worker", nargs=2, help=argparse.SUPPRESS)
+    args = parser.parse_args()
+    if not args.worker:
+        build.verify("ports")
+        report = Path(tempfile.mkdtemp(prefix="regressions-", dir=kit.BASE))
+        print(report, flush=True)
+        return background.launch([], report, worker=Path(__file__).resolve())
+    key, folder = args.worker
+    background.check_desktop(key)
+    report = Path(folder)
+    failed = False
+    with (report / "runner.log").open("w", encoding="utf-8") as log, tempfile.TemporaryDirectory(dir=report) as tmp:
+        data = Path(tmp) / "duke"
+        ports.stage("duke", data)
+        for case in CASES:
+            work = Path(tmp) / case
+            try:
+                check(data, work, case)
+            except (AssertionError, RuntimeError, OSError) as exc:
+                failed = True
+                print("FAIL", case, exc, file=log)
+                if (work / "stdout.txt").exists():
+                    print((work / "stdout.txt").read_text(errors="replace")[-600:], file=log)
+            else:
+                print("PASS", case, file=log)
+    return int(failed)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

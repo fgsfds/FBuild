@@ -2,7 +2,7 @@
 
 On 1 January 2027, screened all 132 open [EDuke32 work items](https://voidpoint.io/terminx/eduke32/-/work_items) against FBuild `87691471b` and the local working tree. This is a comparison, not a list of 132 FBuild defects. Each upstream report appears once. [NBlood triage](NBlood-triage.md) is tracked separately.
 
-**Start with Windows UNC paths and Rednukem expansion selection.** The script selection case follows existing search order. Document or explicitly select the mod script before considering any global priority change. For the Blood ports, see [the branch review](#nblood-and-notblood-branches).
+Run `python tests/demos/build.py ports` followed by `python tests/demos/regressions.py` for the [focused observer checks](../tests/demos/regressions.py). The script selection case follows existing search order. Document or explicitly select the mod script before considering any global priority change. For the Blood ports, see [the branch review](#nblood-and-notblood-branches).
 
 The review includes standard Build behavior, stock games, shared drivers and optional renderers where FBuild retains the relevant subsystem. It excludes EDuke32-specific extensions, other games, editors and unsupported operating systems. Local launch checks used Windows x64 Rednukem, temporary profiles and dummy SDL drivers. Rendering, sound, Linux behavior and specific gameplay maps require their own tests.
 
@@ -12,7 +12,7 @@ The review includes standard Build behavior, stock games, shared drivers and opt
 | --- | --- | --- |
 | [#297](https://voidpoint.io/terminx/eduke32/-/work_items/297) | Rednukem add-on selection | Partial reproduction. The 22,397,273-byte Caribbean GRP failed with `-addon 3` and worked with `-gamegrp VACATION.GRP`. Steam D.C. and Caribbean and the Nuclear Winter control worked. [G_LoadAddon](../source/rr/src/common.cpp) picks one CRC per expansion. [The scanner](../source/rr/src/grpscan.cpp) accepts several for D.C. and Caribbean. Test alternate D.C. data before claiming a live failure there. |
 | [#300](https://voidpoint.io/terminx/eduke32/-/work_items/300) | Rednukem mod scripts | Conditional reproduction using a marker script in a ZIP. With `-grp` and a base GRP alone, the ZIP script loaded with or without `-path`. Adding a loose `GAME.CON` in the search directory made the original script win. A loose working-directory copy also won. This matches [documented precedence](resources.md). The original Liquidator package was not required for this test. |
-| [#266](https://voidpoint.io/terminx/eduke32/-/work_items/266) | Windows network paths, shared engine | Isolated test. [Bcorrectfilename](../source/build/src/compat.cpp) reduced the two leading separators of a UNC path to one. [Windows search registration](../source/build/src/vfs.cpp) calls it after checking the directory. Preserve the server/share prefix and test a real share. No network mount was used. |
+| [#266](https://voidpoint.io/terminx/eduke32/-/work_items/266) | Windows network paths, shared engine | **Fixed in FBuild.** [Windows search registration](../source/build/src/vfs.cpp) now preserves UNC prefixes and share roots in [path normalization](../source/build/src/compat.cpp). A compiled probe reproduced the lost separator. The observer checks normalization and parent selection without needing a live network share. |
 
 ## Matching behavior in source (5)
 
