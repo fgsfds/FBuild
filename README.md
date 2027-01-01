@@ -141,6 +141,8 @@ NBlood also recognizes its earlier enhanced recordings by their header.
 
 ### Other gameplay fixes
 
+- **NBlood and NotBlood** let you steer while jumping out of deep water in enhanced mode. On E4M3, hold Forward and Jump against the underwater ledge to reach the shallows. Vanilla mode still requires momentum.
+
 - **Rednukem** handles Alt Weapon and Last Weapon correctly and restores the right map’s best time when loading a save.
 - **Duke Nukem 64** includes alternate ammo in both directions of the weapon wheel and its preview. Linux users can launch ROMs by absolute path and get a clear message when OpenGL is required.
 

@@ -8,7 +8,7 @@ Run commands from the repository root. See [build instructions](development.md#b
 | Startup, paths or settings | `python tests/demos/profiles.py` | Production Windows binaries and disposable profiles |
 | Navigation, controls or saves | `python -B tests/demos/menus.py` | Instrumented Windows UI on a private desktop |
 | Simulation or recording | `python tests/demos/build.py ports` then `python tests/demos/run.py --jobs 4` | Fast-forward comparison with local references |
-| Issue regressions | `python tests/demos/run.py --issues 372 425 508 678 711 964 965 986 1018` | Only cases explicitly tagged with these issue numbers |
+| Issue regressions | `python tests/demos/run.py --issues 372 425 508 678 711 964 965 986 1005 1018` | Only cases explicitly tagged with these issue numbers |
 
 Use an MSYS2 MINGW64 build environment on Windows. If the runner reports stale source or hooks, rebuild the private binaries. A blocked check tells you nothing about gameplay. Keep the original failure report when rerunning a subset.
 
@@ -26,15 +26,15 @@ Use [tests/demos](../tests/demos/README.md) from the repo root. **Run and valida
 | Redneck Rampage (`rr`) | Weapons, animals, both boss finales, locks, timed exits, Route 66, music and silent attract mode | 262 |
 | Rides Again (`ra`) | Redneck mechanics, moving rocks, El Peso, Mama’s finale, boats, motorcycles and cheat mounts in both modes | 318 |
 | PowerSlave (`ps`) | VCR and EDM packets, fractional turns, inventory, weapon shortcuts, traps, exits and Power Key pickup | 231 |
-| NBlood (`blood`) | 247 DOS checks, both writers, Last Weapon and explosives, final input, weapon costs and refill boundaries | 295 |
-| NotBlood (`notblood`) | Same 247 DOS checks, both writers, fast switching, explosives, enemy and projectile settings and player speed | 293 |
+| NBlood (`blood`) | 247 DOS checks, both writers, Last Weapon and explosives, final input, weapon costs, refill boundaries and E4M3 water jumps | 301 |
+| NotBlood (`notblood`) | Same 247 DOS checks, both writers, fast switching, explosives, enemy and projectile settings, player speed and E4M3 water jumps | 299 |
 | Witchaven I and II (`wh1`, `wh2`), TekWar (`tw`) | DOS keyboard replays for idle, wall collision, jump, crouch and opening map movement at three fixed cycle settings | 15 each |
 
-The default run makes **2,926 checks** in the four released ports. It has two reference sets.
+The default run makes **2,938 checks** in the four released ports. It has two reference sets.
 
 - **DOS** uses original or verified DEM, DMO and VCR files plus the keyboard recordings for the experimental games. The [lock](../tests/demos/dos.lock.json) protects the inputs and [DOS observations](../tests/demos/expected/). Preserve all existing bytes and results. For new DOS coverage, verify new inputs with the original executable before testing FBuild. Append new cases separately and review their lock changes. Never change an established expectation to accommodate a port.
-- **Enhanced** plays [136 stored EDMs](../tests/demos/enhanced/edm/) with vanilla disabled by the file. The [78 Rednukem recordings](../tests/demos/enhanced/edm/rednukem/) contain x64 snapshots of generated test rooms. Use [the fixture capture procedure](../tests/demos/README.md#updating-enhanced-references) to keep game text, other levels and memory addresses out of those files. The suite also runs 42 recorder checks and 126 controls. Retain direct inputs for recording, controller polling, startup and unrecorded gameplay comparisons.
-- The 2,375 native DOS checks include 247 Blood checks shared between two ports, giving 2,622 live DOS comparisons. The 45 keyboard profiles remain DOS-only. They use Steam Original Witchaven 1.1a and II 2.0c and TekWar 1.1. The offline audit counts Blood once and includes the keyboard profiles, for 2,724 checks.
+- **Enhanced** plays [136 stored EDMs](../tests/demos/enhanced/edm/) with vanilla disabled by the file. The [78 Rednukem recordings](../tests/demos/enhanced/edm/rednukem/) contain x64 snapshots of generated test rooms. Use [the fixture capture procedure](../tests/demos/README.md#updating-enhanced-references) to keep game text, other levels and memory addresses out of those files. The suite also runs 42 recorder checks and 138 controls. Retain direct inputs for recording, controller polling, startup and unrecorded gameplay comparisons.
+- The 2,375 native DOS checks include 247 Blood checks shared between two ports, giving 2,622 live DOS comparisons. The 45 keyboard profiles remain DOS-only. They use Steam Original Witchaven 1.1a and II 2.0c and TekWar 1.1. The offline audit counts Blood once and includes the keyboard profiles, for 2,736 checks.
 - Review changes to [enhanced gameplay expectations](../tests/demos/enhanced/expected.json) and their corresponding EDMs together. Use `python tests/demos/run.py capture` with filters after an intentional change. Each pass compares real recording and playback with ordinary play in separate profiles. The two passes must match. Follow the [review and apply steps](../tests/demos/README.md#updating-enhanced-references). Keep independent assertions intact and rerun both affected suites after updating.
 
 ### From a clean checkout
@@ -62,6 +62,7 @@ python tests/demos/run.py --games notblood --sets gameplay --jobs 4
 python tests/demos/run.py --games rr ra --match 'dive|door|boat'
 python tests/demos/run.py --games nam ww2gi vaca nwinter --jobs 4
 python tests/demos/run.py --issues 425 508 678 964 965 986
+python tests/demos/run.py ports --issues 1005
 python tests/demos/run.py --issues 372 711 1018
 python tests/demos/run.py --sets controls recording
 ```

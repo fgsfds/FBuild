@@ -33,7 +33,7 @@ class Boundaries(unittest.TestCase):
         _, dos = select("--suite", "dos")
         _, enhanced = select("--suite", "enhanced")
         self.assertEqual(len(dos), 2622)
-        self.assertEqual(len(enhanced), 304)
+        self.assertEqual(len(enhanced), 316)
         self.assertTrue(dos.keys().isdisjoint(enhanced))
         self.assertEqual(default, {**dos, **enhanced})
         self.assertTrue(all(e[1] in suites.DOS for e in dos.values()))

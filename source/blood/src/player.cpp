@@ -50,6 +50,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "warp.h"
 #include "weapon.h"
 #include "common_game.h"
+#include "../../blood/common/waterjump.h"
 #include "messages.h"
 #ifdef NOONE_EXTENSIONS
 #include "nnexts.h"
@@ -1645,7 +1646,8 @@ void ProcessInput(PLAYER *pPlayer)
         }
         return;
     }
-    if (pPlayer->posture == kPostureSwim)
+    if (pPlayer->posture == kPostureSwim
+        || CanSteerWaterJump(pSprite->sectnum, zvel[nSprite], pPlayer->cantJump))
     {
         int x = Cos(pSprite->ang);
         int y = Sin(pSprite->ang);

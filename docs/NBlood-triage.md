@@ -8,18 +8,19 @@ Strikethrough marks a resolution in the fork. Only **Passed** means the targeted
 
 | Evidence | Reports | Meaning |
 | --- | ---: | --- |
-| Passed | 8 | Current issue-specific regression evidence |
+| Passed | 9 | Current issue-specific regression evidence |
 | Source | 23 | Implemented, checked by source inspection |
 | Existing | 2 | Already available before the fork |
 | Partial | 6 | Some aspects remain open or differ intentionally |
 | Retest | 1 | Needs visual confirmation |
-| Open | 94 | No verified resolution |
+| Open | 93 | No verified resolution |
 
 ### What changed
 
 - Reviewed the 30 previous fixes. #711 now records deliberate silent attract playback and #1023 still needs timing measurements. #372 applies only to enhanced play. #964 protects new recordings. The original incomplete file remains incomplete.
 - #508 now honors the requested demo. #798 has mouse navigation and N11 has build and data instructions. #530 and #973 use `-path` after the command-line cleanup. Quicksaves appear only in Load. #1017 remains independent of quicksave isolation.
-- Current Windows x64 results include 114 unit tests, 2,724 offline checks, 56 profile checks and menu runs for all four released ports. The 59 issue checks made 124,003 observations. All 37 enhanced checks passed. Of 22 DOS comparisons, 20 passed and two selected a different file. Both Blood ports played the requested 262 inputs instead of the 823-input attract demo and matched the requested trace. No DOS reruns.
+- The original review included 114 unit tests, 2,724 offline checks, 56 profile checks and menu runs for all four released ports. The 59 issue checks made 124,003 observations. All 37 enhanced checks passed. Of 22 DOS comparisons, 20 passed and two selected a different file. Both Blood ports played the requested 262 inputs instead of the 823-input attract demo and matched the requested trace. No DOS reruns.
+- The #1005 follow-up adds 12 E4M3 controls across both Blood ports. Run `python tests/demos/run.py ports --issues 1005`. All 720 frames passed the movement checks on Windows x64. The offline audit now covers 2,736 checks.
 - For priorities and validation limits see the [project review](review.md). Reproduce the exact [local checks](testing.md) before promoting source-only findings. To refresh this inventory, search each repository for open issues excluding PRs, compare IDs by repository, read changed reports, then recompute topic and impact counts.
 
 ## Severity and effort
@@ -39,7 +40,7 @@ Easy means a localized change or answer. Moderate usually involves several paths
 
 | Topic | Reports | Passed | Source | Existing | Remaining |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [Save integrity and campaign progression](#save-integrity-and-campaign-progression-7) | 7 | 0 | 3 | 0 | 4 |
+| [Save integrity and campaign progression](#save-integrity-and-campaign-progression-7) | 7 | 1 | 3 | 0 | 3 |
 | [Route 66 installation, maps and art](#route-66-installation-maps-and-art-7) | 7 | 0 | 6 | 0 | 1 |
 | [Redneck music and intro playback](#redneck-music-and-intro-playback-6) | 6 | 0 | 3 | 1 | 2 |
 | [Game discovery, add-ons and paths](#game-discovery-add-ons-and-paths-10) | 10 | 0 | 4 | 1 | 5 |
@@ -73,7 +74,7 @@ Reproduce #1017 from a clean E2M1 start. Separate slot selection from campaign s
 | ~~[#984](https://github.com/NBlood/NBlood/issues/984) \[BUG\] fopen crashes the game when `$HOME/.config/notblood/{ModDir}` is not present~~ | 🟠 High | ▰▱▱ Easy | **Source** · The current profile and campaign save paths create directories. buildvfs_add_moddir also creates a missing relative profile mod folder. Retest Death Wish on Linux. |
 | ~~[#888](https://github.com/NBlood/NBlood/issues/888) \[Witchaven\] Softlock on hardest difficulty when killing Illwhyrin~~ | 🟠 High | ▰▱▱ Easy | **Source** · Witchaven animation.cpp exempts JUDYDEAD from difficulty-four resurrection. The existing death and pentagram path remains reachable. Full playthrough pending. |
 | [#264](https://github.com/NBlood/NBlood/issues/264) PCExhumed: Transition from level 20's cinematic intro to the map is broken | 🟠 High | ▰▰▱ Moderate | Open |
-| [#1005](https://github.com/NBlood/NBlood/issues/1005) It is impossible to jump from deep water to shallow water. | 🟠 High | ▰▰▰ Hard | Open |
+| ~~[#1005](https://github.com/NBlood/NBlood/issues/1005) It is impossible to jump from deep water to shallow water.~~ | 🟠 High | ▰▰▰ Hard | **Passed** · NBlood and NotBlood retain steering while rising from deep water in enhanced mode. Vanilla still needs momentum. The E4M3 tests cover the ledge, a running approach and a vertical jump. |
 | [#288](https://github.com/NBlood/NBlood/issues/288) Redneck Rampage Rides Again freezes sometimes after finishing a level | 🟠 High | ▰▰▰ Hard | **Partial** · Preload clock waits were removed and unknown refresh rates have a fallback. Earlier scripted transitions passed, but the intermittent Linux freeze was never isolated. |
 
 ### Route 66 installation, maps and art (7)

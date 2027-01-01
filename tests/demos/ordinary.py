@@ -23,6 +23,9 @@ def entries(game):
     if game in ("blood", "notblood"):
         for label, vanilla in (("vanilla", True), ("enhanced", False)):
             yield game, "controls", label + "-weapon-buttons", dict(ordinary="ONE.DEM", buttons=vanilla)
+            for approach in ("ledge", "momentum", "vertical"):
+                yield game, "controls", label + "-water-" + approach, dict(
+                    ordinary="ONE.DEM", issue=1005, water=approach, vanilla=vanilla)
         for name in BLOOD_CASES:
             yield game, "controls", "vanilla-" + name[:-4].lower(), dict(ordinary=name)
     elif game == PS:
@@ -51,7 +54,8 @@ def blood_settings(folder, fast):
     (folder / "config" / "autoexec.cfg").write_text(settings, encoding="ascii")
 
 
-def blood_game(stage, folder, app, commands, level, config, *, vanilla, balance=0, fast=None, record=None, restart=False):
+def blood_game(stage, folder, app, commands, level, config, *, vanilla, balance=0, fast=None, record=None, restart=False,
+               water_start=0):
     args = install(stage, folder, app, config)
     (folder / "commands.bin").write_bytes(commands)
     (folder / "level.bin").write_bytes(level)
@@ -60,7 +64,7 @@ def blood_game(stage, folder, app, commands, level, config, *, vanilla, balance=
     env = environment(CC_TICKS=count, CC_PLAYER=1, CC_READBACK=1, CC_BLOOD_GAME=1, CC_RATE=400,
                       CC_VANILLA_PREF=int(not vanilla if record else vanilla), CC_ENHANCED=int(not vanilla),
                       CC_WEAPONS=balance,
-                      CC_WRITER=int(bool(record)))
+                      CC_WRITER=int(bool(record)), CC_WATER_START=water_start)
     args += ["-record", record] if record else ["-nodemo"]
     raw, lines = files(folder, args, env)
     require((folder / "decoded.bin").read_bytes() == commands, "Incorrect Blood input queue")
@@ -137,6 +141,33 @@ def weapon_buttons(stage, folder, app, level, vanilla):
     return "pass", len(actual), ""
 
 
+def water_jump(stage, wd, app, level, approach, vanilla):
+    # At the ledge swimming into the underwater wall cancels forward speed.
+    # Starting farther back lets the player reach the surface with momentum.
+    start = -56600 if approach == "momentum" else -55080
+    forward = {"ledge": 1024, "momentum": 2048, "vertical": 0}[approach]
+    # Vanilla samples before ProcessFrame and exits on the last sample.
+    # Queue one extra sample so both modes simulate exactly 60 frames.
+    commands = b"".join(blood_actions.QUEUED.pack(
+        0, forward if i >= 2 else 0, 0, 0, int(i >= 12), 0, 0, 0, 0) for i in range(60 + int(vanilla)))
+    config = f"[Game Options]\nVanillaMode = {int(vanilla)}\nAutosave = 0\nWeaponsV10x = 0\n"
+    _, lines = blood_game(stage, wd, app, commands, level, config, vanilla=vanilla, water_start=start)
+    ticks = controls.numbers(lines, "water")
+    require(len(ticks) == 60 and ticks[0][0] == 380, "Expected 60 frames starting above the pool")
+    sectors = [t[0] for t in ticks]
+    dive = sectors.index(383)
+    surface = sectors.index(380, dive)
+    _, x, _, vx, vz = ticks[surface]
+    require(vz == -0x6aaaa and x < -54784, ("Missing surface jump", ticks[surface]))
+    require(vx > 0 if approach == "momentum" else vx == 0, ("Wrong approach speed", vx))
+    if approach == "momentum" or (approach == "ledge" and not vanilla):
+        require(all(t[0] == 379 and t[1] > -54784 and t[4] == 0 for t in ticks[-5:]),
+                ("Did not land in shallow water", ticks[-5:]))
+    else:
+        require(379 not in sectors and 383 in sectors[surface:], "Unexpected movement past the lip")
+    return "pass", len(ticks), ""
+
+
 def check(mode, entry, stage, wd):
     """Compare direct simulation with independently verified DOS observations."""
     game, _, _, row = entry
@@ -167,6 +198,8 @@ def check(mode, entry, stage, wd):
     commands = b"".join(blood_actions.QUEUED.pack(*c) for c in blood_actions.legacy_inputs(demo))
     config = "[Game Options]\nVanillaMode = 1\nAutosave = 0\nRestoreLastSave = 0\nWeaponsV10x = 0\n"
     app = "nblood" if game == "blood" else "notblood"
+    if "water" in row:
+        return water_jump(stage, wd, app, demo[38:411], row["water"], row["vanilla"])
     if "buttons" in row:
         return weapon_buttons(stage, wd, app, demo[38:411], row["buttons"])
     raw, lines = blood_game(stage, wd, app, commands, demo[38:411], config, vanilla=True)

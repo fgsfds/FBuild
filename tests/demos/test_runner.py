@@ -628,7 +628,7 @@ class SuiteTests(unittest.TestCase):
         self.assertEqual(
             {k: len(v) for k, v in groups.items()},
             dict(
-                duke=326, rr=262, ra=318, ps=231, blood=295, notblood=46, nam=301, ww2gi=296,
+                duke=326, rr=262, ra=318, ps=231, blood=301, notblood=52, nam=301, ww2gi=296,
                 vaca=291, nwinter=313, wh1=15, wh2=15, tw=15,
             ),
         )
@@ -644,7 +644,7 @@ class SuiteTests(unittest.TestCase):
                 scripted=45,
                 reported=10,
                 recording=42,
-                controls=126,
+                controls=138,
                 gameplay=136,
             ),
         )
@@ -665,7 +665,7 @@ class SuiteTests(unittest.TestCase):
             self.assertEqual(args.mode, "ports")
             self.assertTrue(args.fast)
             self.assertEqual(set(groups), set(suites.PORTS))
-            self.assertEqual(sum(map(len, groups.values())), 2926)
+            self.assertEqual(sum(map(len, groups.values())), 2938)
 
     def test_notblood_reuses_blood_references_but_has_its_own_gameplay(self):
         with patch.object(sys, "argv", ["run.py", "--games", "blood", "--suite", "dos"]):
@@ -679,7 +679,7 @@ class SuiteTests(unittest.TestCase):
         self.assertEqual(original["notblood"].keys(), {"not" + key for key in original["blood"]})
         self.assertEqual(original["notblood"], {key: e for key, e in selected["notblood"].items()
                                                if e[1] in suites.DOS})
-        self.assertEqual(len(selected["notblood"]), 293)
+        self.assertEqual(len(selected["notblood"]), 299)
         for key, entry in original["notblood"].items():
             self.assertEqual(suites.source(entry), original["blood"][key.removeprefix("not")])
         for option in (["dos"], ["--games", "duke"], ["--suite", "dos", "--sets", "recording"]):

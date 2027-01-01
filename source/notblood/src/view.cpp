@@ -31,6 +31,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "mmulti.h"
 #include "osd.h"
 #include "common_game.h"
+#include "../../blood/common/waterjump.h"
 
 #include "aihand.h"
 #include "blood.h"
@@ -373,7 +374,8 @@ void fakeProcessInput(PLAYER *pPlayer, GINPUT *pInput)
 
     predict.at70 = (gProfile[pPlayer->nPlayer].nWeaponHBobbing == 2) || VanillaMode() ? pInput->syncFlags.run : 0; // v1.0x weapon swaying (vanilla 1.21 multiplayer hardcoded this)
     predict.at71 = pInput->buttonFlags.jump;
-    if (predict.at48 == 1 || gFlyMode)
+    if (predict.at48 == kPostureSwim || gFlyMode
+        || CanSteerWaterJump(predict.at68, predict.at64, predict.at6f))
     {
         int x = Cos(fix16_to_int(predict.at30));
         int y = Sin(fix16_to_int(predict.at30));

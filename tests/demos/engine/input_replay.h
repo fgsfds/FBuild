@@ -39,6 +39,14 @@ void AuditBloodGame()
         exit(171);
     gGameOptions = {};
     loadBloodLevel();
+    int const waterStart = number("CC_WATER_START");
+    if (waterStart)
+    {
+        gGameOptions.nEpisode = 3;
+        gGameOptions.nLevel = 2;
+        strcpy(gGameOptions.zLevelName, "E4M3");
+        gGameOptions.nMonsterSettings = 0;
+    }
     gGameOptions.uGameFlags &= ~kGameFlagContinuing;
 #ifdef OBS_NOTBLOOD
     playerSetSkill(gGameOptions.nDifficulty);
@@ -57,6 +65,20 @@ void AuditBloodGame()
     start("commands.bin", gGameOptions.nLevel, count, 1, gGameOptions.uGameFlags, gGameOptions.nEpisode);
     StartLevel(&gGameOptions);
     ready2send = 0;
+    if (waterStart)
+    {
+        // Drop into the pool opposite wall 2717. Only set the initial pose.
+        // The game handles both linked sectors, swimming and the jump.
+        auto *s = gMe->pSprite;
+        if (numsectors <= 383 || inside(waterStart, 4300, 380) != 1) exit(178);
+        changespritesect(s->index, 380);
+        s->x = waterStart;
+        s->y = 4300;
+        s->z = 17000;
+        gMe->angold = s->ang = 0;
+        gMe->q16ang = 0;
+        gMe->posture = kPostureStand;
+    }
     if (number("CC_BUTTONS")) AuditBloodButtons();
     FILE *in = fopen("commands.bin", "rb");
     if (!in || count < 1) exit(172);
@@ -71,6 +93,12 @@ void AuditBloodGame()
         if (!writer && pref) bloodInput(i+1, count, queued);
         int const previous = gFrame;
         ProcessFrame();
+        if (waterStart)
+        {
+            auto const *s = gMe->pSprite;
+            fprintf(events, "water %d %d %d %d %d\n", s->sectnum, s->x, s->z,
+                    xvel[s->index], zvel[s->index]);
+        }
         if (gFrame != previous + 1 || gNetFifoTail != i + 1) exit(174);
         // Restart after death can finalize a demo inside the last update.
         // The profile must take effect immediately, never one tick earlier.

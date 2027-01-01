@@ -43,7 +43,7 @@ The runner reads the loose fixtures directly. For example, [Duke's jump test](fi
 
 ## Coverage
 
-The default FBuild run makes **2,926 checks** across four ports. Two sets of gameplay references have different purposes.
+The default FBuild run makes **2,938 checks** across four ports. Two sets of gameplay references have different purposes.
 
 | Reference set | Input | What must match |
 | --- | --- | --- |
@@ -62,13 +62,13 @@ Each row below counts case IDs. A case can use several processes. The enhanced s
 | Redneck Rampage | `rr` | 236 | 11 | 1 | 14 | 262 |
 | Rides Again | `ra` | 293 | 12 | 1 | 12 | 318 |
 | PowerSlave | `ps` | 188 | 21 | 6 | 16 | 231 |
-| NBlood | `blood` | 247 | 15 | 19 | 14 | 295 |
-| NotBlood | `notblood` | 247 | 22 | 10 | 14 | 293 |
-| **FBuild** | | **2,622** | **136** | **42** | **126** | **2,926** |
+| NBlood | `blood` | 247 | 15 | 19 | 20 | 301 |
+| NotBlood | `notblood` | 247 | 22 | 10 | 20 | 299 |
+| **FBuild** | | **2,622** | **136** | **42** | **138** | **2,938** |
 
 The two Blood ports share 247 DOS checks. The **2,375 distinct native DOS checks** comprise 2,092 authored cases, 13 retail demos, 161 standalone Blood playbacks, 36 sequences, 63 batches and 10 reported cases. The [scenario generators](scenarios/) specify 6,782 conditions alongside the per-tick comparisons. Blood uses 144 original slots, 16 derived recordings and a second run with auto-aim disabled. Its individual demos, 15 pairs, five other playlists, 63 batches and reported cases cover 355 segment starts per port.
 
-The [keyboard plans](scenarios/keys.py) for Witchaven I, Witchaven II and TekWar cover idle, both wall contacts, jumping, crouching and movement with turn and attack inputs on the original opening map. Each runs at 13,400, 21,300 and 26,800 DOSBox cycles. These **45 DOS-only profiles** remain part of the frozen set. FBuild skips them during live validation. The offline audit checks the shared Blood files once and includes those profiles, for **2,724** checks.
+The [keyboard plans](scenarios/keys.py) for Witchaven I, Witchaven II and TekWar cover idle, both wall contacts, jumping, crouching and movement with turn and attack inputs on the original opening map. Each runs at 13,400, 21,300 and 26,800 DOSBox cycles. These **45 DOS-only profiles** remain part of the frozen set. FBuild skips them during live validation. The offline audit checks the shared Blood files once and includes those profiles, for **2,736** checks.
 
 ### Enhanced gameplay
 
@@ -88,7 +88,7 @@ The [Rednukem audit](enhanced/red_edm.py) checks the EDM header, compares the st
 
 DOS files select vanilla rules and EDMs select enhanced rules during playback and recording. The observer checks that the saved preference survives format changes. The [recorder tests](writers.py) reopen newly written files. These include both Blood DOS writers and a 2,537-input DMO for every Rednukem game. The [startup tests](demo_paths.py) check named playback with `-nodemo`, profile and custom demo directories, existing file protection, invalid arguments, incomplete files and incompatible Blood EDMs.
 
-- **Live input controls.** The 42 recorder checks and 126 controls cover behavior an existing recording cannot test by itself. For example, the Blood ports turn Last Weapon into a numbered selection in DOS mode and a dedicated input bit in enhanced mode. PowerSlave resolves shortcuts before storing a weapon number. Selected recorder tests compare the writer, playback and ordinary gameplay on every run.
+- **Live input controls.** The 42 recorder checks and 138 controls cover behavior an existing recording cannot test by itself. For example, the Blood ports turn Last Weapon into a numbered selection in DOS mode and a dedicated input bit in enhanced mode. PowerSlave resolves shortcuts before storing a weapon number. Selected recorder tests compare the writer, playback and ordinary gameplay on every run.
 - **Combined inputs.** The [additional fixed recordings](scenarios/combined.py) cover jumping through signed turns, collecting ammo and inventory on adjacent respawn ticks, PowerSlave item use across skipped polls, and Blood turning, alternate fire, weapon changes and recoil. The [additional DOS observations](expected/combined.json) leave the pre-existing results intact.
 - **Ordinary vanilla play.** The test harness also feeds the same commands through the ordinary single-player path with vanilla enabled and no demo active. It compares these runs with the frozen DOS observations. This covers all seven Rednukem games, five recordings per Blood port and ten PowerSlave inputs including fatal falls, grenade handling and the death camera.
 - **DMO playback** checks difficulty, cooperative play, friendly fire, aiming mode and the three respawn switches. [Boundary cases](scenarios/boundaries.py) exercise one- and two-input files, turns at input 1,638, and the final commands at 2,519, 2,520, 2,521 and 5,041. The `switch-solo`, `switch-coop` and `switch-deathmatch` cases test a multiplayer-only switch, a linked switch and a colored lock on the same tag. The pickup cases independently enable item or inventory respawn and return for the refill.
@@ -103,6 +103,8 @@ DOS files select vanilla rules and EDMs select enhanced rules during playback an
 - **Blood’s [action controls](fixtures/blood/actions/)** use one and two inputs, bracket the 1,024-command refill and run through a second refill with the player alive or dead. Five playlists check state after restarts. `TRIGGER` ends on a shot. `SHOT` and `IDLE` differ by one trigger bit and allow eight more samples to check ammo use. `SHOT-NOAIM` replays `SHOT.DEM` without acquiring the target. `LAST046` and `LAST100` retain two extra samples. DOS stopped at input 7,190 even with extra inputs appended to TEST058, so its original endpoint remains.
 
 ### FBuild playback controls
+
+Run `python tests/demos/run.py ports --issues 1005` to check the E4M3 water exit in both Blood ports. These [ordinary gameplay tests](ordinary.py) drop the player into the retail pool with monsters disabled and feed 60 frames of input. They verify that the player dives into sector 383, surfaces in 380 and lands in the shallows of 379 with momentum in both modes. From a dead stop against the underwater ledge, only enhanced play should clear the lip. Jumping without directional input must return the player to the pool in either mode. These are live controls with no changes to DOS references.
 
 [The controls](controls.py) reuse verified recordings or generated inputs in isolated profiles. The private observer drives the normal engine APIs. These checks have no separate DOS execution.
 

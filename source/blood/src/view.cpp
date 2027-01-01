@@ -31,6 +31,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "mmulti.h"
 #include "osd.h"
 #include "common_game.h"
+#include "../../blood/common/waterjump.h"
 
 #include "aihand.h"
 #include "blood.h"
@@ -380,7 +381,8 @@ void fakeProcessInput(PLAYER *pPlayer, GINPUT *pInput)
     predict.at70 = 0;
 #endif
     predict.at71 = pInput->buttonFlags.jump;
-    if (predict.at48 == 1)
+    if (predict.at48 == kPostureSwim
+        || CanSteerWaterJump(predict.at68, predict.at64, predict.at6f))
     {
         int x = Cos(fix16_to_int(predict.at30));
         int y = Sin(fix16_to_int(predict.at30));
