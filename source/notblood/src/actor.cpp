@@ -29,6 +29,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "common_game.h"
 
 #include "actor.h"
+#include "bulletsteps.h"
 #include "ai.h"
 #include "aibat.h"
 #include "aibeast.h"
@@ -6512,10 +6513,8 @@ void actProcessSprites(void)
             {
                 const int nOwner = actSpriteOwnerToSpriteId(pSprite);
                 const char bIsPlayer = spriRangeIsFine(nOwner) && IsPlayerSprite(&sprite[nOwner]);
-                for (int nMoveTimes = (bIsPlayer ? gGameOptions.nPlayerHitscanProjectiles-4 : gGameOptions.nEnemyHitscanProjectiles-4); nMoveTimes >= 0; nMoveTimes--)
-                {
-                    MoveMissileBullet(pSprite); // moving the bullet really far in a single tick can sometimes hit the wrong things, so do it multiple times for 200%/300% speed
-                }
+                MoveExtraBulletSteps(bIsPlayer ? gGameOptions.nPlayerHitscanProjectiles : gGameOptions.nEnemyHitscanProjectiles,
+                                     [pSprite] { return MoveMissileBullet(pSprite); });
             }
         }
     }

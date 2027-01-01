@@ -1,5 +1,7 @@
 # FBuild project review
 
+See also the [EDuke32 issue comparison and NBlood and NotBlood branch review](EDuke32-review.md).
+
 1 January 2027 · Local master `b880c98f5` · upstream base `af094bfa6`
 
 This review covers all six port entry points, shared resource handling, selected gameplay and persistence paths, test infrastructure, build targets and release workflows. It focuses on fork changes and regressions in the [issue inventory](NBlood-triage.md). Vendored libraries, every gameplay branch, multiplayer sessions and every platform combination were outside the live test pass. No gameplay changes were made.
