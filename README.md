@@ -13,13 +13,15 @@ Download the [Windows x64 release](https://github.com/fgsfds/FBuild/releases/lat
 | **Rednukem** | Duke Nukem 3D, Duke Nukem 64, Redneck Rampage, Route 66, Rides Again, NAM and WWII GI |
 | **PCExhumed** | The DOS versions of PowerSlave and Exhumed |
 
+See [resource loading and override order](docs/resources.md) for game directories, loose files, add-on archives and autoload.
+
 ### Choosing a Blood port
 
 Extract `notblood_win64_*.zip` and run `notblood.exe` to play [NotBlood](https://github.com/clipmove/NotBlood). Keep `notblood.pk3` beside it. You can install it on its own or alongside NBlood. Both can use the same Blood game files. For multiplayer, use the same port and a compatible version on every machine.
 
 ### Launch options
 
-Run any port with `-help` to list shared and game-specific options. Use one dash and a separate value. Quote paths containing spaces. Unknown options, missing values and conflicting modes exit with code 2.
+See the [command-line tables by port and game](docs/launch-options.md) for arguments, examples and restrictions. NBlood, NotBlood, Rednukem and PCExhumed list their compiled options with `-help`. Use one dash and a separate value. Quote paths containing spaces. Unknown options, missing values and conflicting modes exit with code 2.
 
 ```text
 rednukem -nosetup -nologo -nodemo -game_dir "D:\Games\Redneck Rampage" -grp "My Addon.grp"
@@ -41,6 +43,8 @@ All four ports start with the same four menus. Player Setup follows them in the 
 | Control Setup | Keyboard, Mouse and Controller Setup each have their own bindings and reset actions. NotBlood also has Radial Setup. |
 
 ### Controls and screenshots
+
+Open **Show Console** to enter [console commands](docs/console.md), inspect [settings and ranges](docs/console-variables.md) or [bind game actions](docs/console-actions.md). The tables show availability by port and game.
 
 **Q** recalls the last weapon. **V** selects an alternate weapon where supported, including Blood’s explosives. **X** uses alternate fire where available. Rednukem’s Quick Kick moves to **Z**. Select either key column with Left or Right. Press Enter to bind a key or Delete to clear only that column. Moving a key from another action requires confirmation. Custom commands stay protected. Keyboard Setup asks before restoring modern or classic defaults and stays open afterward. Mouse and controller menus ask before moving an assigned action or replacing a custom mouse command. Press Escape to cancel. In PCExhumed, use the arrows to choose an action and Enter to apply it.
 
@@ -168,7 +172,7 @@ Run GNU Make from the repository root. The default build produces NBlood, NotBlo
 | Windows x64 | MSYS2 MINGW64 with Git, GNU Make and the x86_64 GCC toolchain | `make -j4 all witchaven tekwar SDLCONFIG= LTO=0` |
 | Ubuntu | `sudo apt install build-essential libflac-dev libvpx-dev libgtk2.0-dev libsdl2-dev` | `make -j4 all witchaven tekwar` |
 
-Run the executables from `output/`. Make copies each port’s PK3 there and stores intermediate files in `output/obj/`. For a single game, replace `all witchaven tekwar` with [its Make target](AGENTS.md#find-the-right-code). VS Code’s debug configurations build the selected port and launch it from `output/`. Start VS Code with Make, GCC and GDB on your `PATH`.
+Run the executables from `output/`. Make copies each port’s PK3 there and stores intermediate files in `output/obj/`. For a single game, replace `all witchaven tekwar` with [its Make target](docs/development.md#find-the-right-code). VS Code’s debug configurations build the selected port and launch it from `output/`. Start VS Code with Make, GCC and GDB on your `PATH`.
 
 `make clean` removes the executables for your platform, the copied PK3 files and build intermediates. It leaves your settings, saves, recordings and other game data in `output/` intact. Keep personal files outside `output/obj/`.
 
