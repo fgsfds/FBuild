@@ -99,6 +99,8 @@ Both experimental ports have candidate scans, dependency handling, configured `M
 
 Rednukem, Witchaven and TekWar temporarily switch into the mod directory for the numbered ART set and can retry in the original directory. The change can affect which loose tiles are found. Rednukem imports Route 66 tiles after this step. [Blood’s tile loader](../source/blood/common/tile.cpp) and [PCExhumed initialization](../source/exhumed/src/init.cpp) call the engine ART loader directly. The archive priority table alone does not describe later tile replacement by ART and DEF code.
 
+When a map has matching ART (for example, `arena_00.art` for `arena.map`), loose and archived map tiles can temporarily replace numbered base ART loaded from a ZIP. Clearing map ART restores the base tiles. Dummy tiles, DEF replacements and cache-locked tiles remain protected.
+
 ## Observed collision results
 
 On 1 January 2027 the four Windows x64 release executables ran in isolated profiles with disposable data copies. A loose probe DEF included one small DEF per conflict. Each candidate contained a unique echo label. The table records the labels actually logged. For the first eight rows the results were the same with autoload on and off. The last six required autoload enabled for the full comparison. PCExhumed runs autoexec before the final engine DEF pass, so the probe omitted the early quit and stopped it after five seconds. All labels had already appeared.

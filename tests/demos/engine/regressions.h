@@ -71,6 +71,36 @@
         ud.setup.usemouse = 1;
         CONFIG_WriteSetup(0);
     }
+    else if (!strcmp(test, "223"))
+    {
+        constexpr int tile = 12000;
+        auto verify = [&](int width, int value) {
+            char pixels[256] = {};
+            check(tilesiz[tile].x == width && tilesiz[tile].y == 1, "wrong ART dimensions");
+            tileLoadData(tile, width, pixels);
+            for (int i = 0; i < width; ++i)
+                check(pixels[i] == value, "wrong tile pixels");
+        };
+        verify(128, 1);
+        int const baseSize = faketilesize[tile];
+        for (auto map : { "packed.map", "loose.map" })
+        {
+            artSetupMapArt(map);
+            verify(8, 2);
+            artClearMapArt();
+            verify(128, 1);
+            check(faketilesize[tile] == baseSize, "compressed size not restored");
+        }
+        auto const oldLock = walock[tile];
+        walock[tile] = CACHE1D_LOCKED;
+        artSetupMapArt("packed.map");
+        verify(128, 1);
+        artClearMapArt();
+        walock[tile] = oldLock;
+        tileSetupDummy(tile);
+        artSetupMapArt("packed.map");
+        check(!faketiledata[tile] && tilesiz[tile].x == 128, "dummy tile replaced");
+    }
     else
         check(false, "unknown case");
     puts("Regression passed");

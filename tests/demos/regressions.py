@@ -1,5 +1,7 @@
 """Focused startup and engine regressions with the private Windows observer."""
 import argparse
+import struct
+import zipfile
 import tempfile
 from pathlib import Path
 
@@ -9,7 +11,7 @@ import kit
 import live
 import ports
 
-CASES = ("266", "297-vaca", "297-nwinter", "256", "187")
+CASES = ("266", "297-vaca", "297-nwinter", "256", "187", "223")
 
 
 def check(data, work, case):
@@ -24,6 +26,15 @@ def check(data, work, case):
         args += ["-addon", "3" if case == "297-vaca" else "2"]
     else:
         args += ["-gamegrp", "DUKE3D.GRP"]
+    if case == "223":
+        def art(width, color):
+            return struct.pack("<4i2hI", 1, 1, 12000, 12000, width, 1, 0) + bytes([color]) * width
+
+        with zipfile.ZipFile(work / "tiles.zip", "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("tiles099.art", art(128, 1))
+            archive.writestr("packed_00.art", art(8, 2))
+        (work / "loose_00.art").write_bytes(art(8, 2))
+        args += ["-grp", "tiles.zip"]
     live.launch(work, args, live.environment(CC_REGRESSION=case), timeout=20)
     if b"Regression passed" not in (work / "stdout.txt").read_bytes():
         raise AssertionError(f"Observer did not run issue {case}")

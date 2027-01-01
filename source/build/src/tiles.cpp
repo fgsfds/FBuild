@@ -33,6 +33,7 @@ static vec2_16_t *g_bakTileSiz;
 static picanm_t *g_bakPicAnm;
 static char * g_bakFakeTile;
 static char ** g_bakFakeTileData;
+static int *g_bakFakeTileSize;
 static rottile_t *g_bakRottile;
 // NOTE: picsiz[] is not backed up, but recalculated when necessary.
 
@@ -112,6 +113,7 @@ void artClearMapArt(void)
     RESTORE_MAPART_ARRAY(tilesiz, g_bakTileSiz);
     RESTORE_MAPART_ARRAY(picanm, g_bakPicAnm);
     RESTORE_MAPART_ARRAY(rottile, g_bakRottile);
+    RESTORE_MAPART_ARRAY(faketilesize, g_bakFakeTileSize);
 
     // restore entire faketile array as it can cause problems otherwise
     EDUKE32_STATIC_ASSERT(sizeof(faketile[0]) == sizeof(g_bakFakeTile[0]));
@@ -171,6 +173,7 @@ void artSetupMapArt(const char *filename)
     ALLOC_MAPART_ARRAY(picanm, g_bakPicAnm);
     ALLOC_MAPART_ARRAY(faketile, g_bakFakeTile);
     ALLOC_MAPART_ARRAY(faketiledata, g_bakFakeTileData);
+    ALLOC_MAPART_ARRAY(faketilesize, g_bakFakeTileSize);
     ALLOC_MAPART_ARRAY(rottile, g_bakRottile);
 
     for (bssize_t i=MAXARTFILES_BASE; i<MAXARTFILES_TOTAL; i++)
@@ -430,7 +433,7 @@ void artReadManifest(buildvfs_kfd const fil, artheader_t * const local)
     DO_FREE_AND_NULL(tilesizy);
 }
 
-void artPreloadFile(buildvfs_kfd const fil, artheader_t * const local)
+static void artPreloadFile(buildvfs_kfd const fil, artheader_t * const local, int fileNum)
 {
     char *buffer = NULL;
     int32_t buffersize = 0;
@@ -451,10 +454,18 @@ void artPreloadFile(buildvfs_kfd const fil, artheader_t * const local)
         maybe_grow_buffer(&buffer, &buffersize, dasiz);
         kread(fil, buffer, dasiz);
         tileSetData(i, dasiz, buffer);
+        // Preloaded base ART is still ordinary replaceable art. Keep its
+        // source index distinct from DEF replacements and map-specific data.
+        tilefilenum[i] = fileNum;
     }
 
     DO_FREE_AND_NULL(buffer);
     DO_FREE_AND_NULL(local->tileread);
+}
+
+void artPreloadFile(buildvfs_kfd const fil, artheader_t * const local)
+{
+    artPreloadFile(fil, local, MAXARTFILES_TOTAL);
 }
 
 static void artPreloadFileSafe(buildvfs_kfd const fil, artheader_t * const local)
@@ -533,7 +544,9 @@ static int32_t artReadIndexedFile(int32_t tilefilei)
             {
                 // Tiles having dummytile replacements or those that are
                 // cache1d-locked can't be replaced.
-                if (bitmap_test(faketile, i) || walock[i] >= CACHE1D_LOCKED)
+                bool const protectedTile = bitmap_test(faketile, i) &&
+                    (!faketiledata[i] || tilefilenum[i] >= MAXARTFILES_BASE);
+                if (protectedTile || walock[i] >= CACHE1D_LOCKED)
                 {
                     LOG_F(WARNING, "Per-map .art file could not be loaded %s: tile %d is locked by %s.", fn, i, walock[i] >= CACHE1D_LOCKED ? "cache1d" : "dummytile");
                     kclose(fil);
@@ -553,7 +566,7 @@ static int32_t artReadIndexedFile(int32_t tilefilei)
             if (permap)
                 artPreloadFileSafe(fil, &local);
             else
-                artPreloadFile(fil, &local);
+                artPreloadFile(fil, &local, tilefilei);
         }
         else
         {
@@ -567,6 +580,14 @@ static int32_t artReadIndexedFile(int32_t tilefilei)
 
                 int const dasiz = tilesiz[i].x * tilesiz[i].y;
 
+                // A loose replacement must read from the ART file instead
+                // of the compressed base tile. The backup owns it until clear.
+                if (permap && bitmap_test(faketile, i))
+                {
+                    bitmap_clear(faketile, i);
+                    faketiledata[i] = nullptr;
+                    faketilesize[i] = 0;
+                }
                 tilefilenum[i] = tilefilei;
                 tilefileoffs[i] = offscount;
 
