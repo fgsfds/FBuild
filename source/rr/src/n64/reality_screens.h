@@ -3,4 +3,5 @@
 #pragma once
 
 void RT_Intro(void);
+int RT_EnemiesLeft(void);
 void RT_Bonus(void);

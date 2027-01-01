@@ -148,6 +148,25 @@
         G_NewGame(0, 1, 2);
         check(!G_EnterLevel(MODE_GAME), "Gun Crazy");
         auto *p = g_player[0].ps;
+        // #675. Exercise the US ROM's suffering action through its death sequence.
+        check(!G_EnterLevel(MODE_GAME), "trooper level");
+        int const trooper = A_Spawn(p->i, LIZTROOP);
+        auto &t = sprite[trooper];
+        t.z = sector[t.sectnum].floorz;
+        t.extra = 0;
+        t.cstat = 0;
+        constexpr int suffering = 6965;
+        check(g_scriptSize > suffering && apScript[suffering] == 59, "unknown ROM action table");
+        AC_ACTION_ID(actor[trooper].t_data) = suffering;
+        AC_ACTION_COUNT(actor[trooper].t_data) = 14;
+        for (int tick = 0; tick < 300; ++tick)
+        {
+            A_Execute(trooper, 0, 3000);
+            // The corpse remains shootable (bit 256) but cannot block movement.
+            check(t.statnum == STAT_ACTOR && !(t.cstat & 1), "trooper revived");
+        }
+        check(t.picnum == LIZTROOPDSPRITE, "missing trooper corpse");
+
         // Carry equipment into the next map and discard subsequent pickups on retry.
         p->ammo_amount[PISTOL_WEAPON] = 37;
         p->gotweapon |= 1 << SHOTGUN_WEAPON;
@@ -157,6 +176,7 @@
         p->last_extra = 73;
         rt_levelnum = 3;
         check(!G_EnterLevel(MODE_EOL), "Duke 64 transition");
+        check(RT_EnemiesLeft() == 54, "incorrect enemies left");
         p->ammo_amount[PISTOL_WEAPON] = 5;
         savebrief_t sv("Retry");
         check(!G_SavePlayer(sv, false), "Duke 64 save");

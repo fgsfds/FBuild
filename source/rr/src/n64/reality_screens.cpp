@@ -659,6 +659,16 @@ void RT_FinalBossScene(void)
     videoNextPage();
 }
 
+int RT_EnemiesLeft(void)
+{
+    int count = 0;
+    for (int stat : { STAT_ACTOR, STAT_ZOMBIEACTOR })
+        for (int i = headspritestat[stat]; i >= 0; i = nextspritestat[i])
+            if (A_CheckEnemySprite(&sprite[i]) && sprite[i].picnum != RAT && sprite[i].extra > 0)
+                ++count;
+    return count;
+}
+
 void RT_Bonus(void)
 {
     G_UpdateAppTitle();
@@ -772,21 +782,7 @@ void RT_Bonus(void)
                     int babes = g_player[0].ps->dn64_36e;
                     int secretstotal = g_player[0].ps->max_secret_rooms;
                     int babestotal = g_player[0].ps->dn64_36d;
-                    int killstotal = 0;
-                    for (int i = headspritestat[1]; i != -1; i = nextspritestat[i])
-                    {
-                        if (A_CheckEnemySprite(&sprite[i]) && sprite[i].picnum != RAT && sprite[i].extra > 0)
-                        {
-                            killstotal++;
-                        }
-                    }
-                    for (int i = headspritestat[2]; i != -1; i = nextspritestat[i])
-                    {
-                        if (A_CheckEnemySprite(&sprite[i]) && sprite[i].picnum != RAT && sprite[i].extra > 0)
-                        {
-                            killstotal++;
-                        }
-                    }
+                    int const killstotal = RT_EnemiesLeft();
                     /*if ((buttons & 0x8000) && controllerpak_port != -1)
                     {
                         S_PlaySound(12);

@@ -8,10 +8,10 @@ Strikethrough marks a resolution in the fork. Only **Passed** means the targeted
 
 | Evidence | Reports | Meaning |
 | --- | ---: | --- |
-| Passed | 11 | Current issue-specific regression evidence |
+| Passed | 12 | Current issue-specific regression evidence |
 | Source | 23 | Implemented, checked by source inspection |
 | Existing | 2 | Already available before the fork |
-| Partial | 7 | Some aspects remain open or differ intentionally |
+| Partial | 6 | Some aspects remain open or differ intentionally |
 | Retest | 1 | Needs visual confirmation |
 | Open | 90 | No verified resolution |
 
@@ -51,7 +51,7 @@ Easy means a localized change or answer. Moderate usually involves several paths
 | [MIDI, sound devices and replacements](#midi-sound-devices-and-replacements-10) | 10 | 0 | 0 | 0 | 10 |
 | [Blood media, cutscenes and game assets](#blood-media-cutscenes-and-game-assets-5) | 5 | 0 | 0 | 0 | 5 |
 | [Input, controllers and window focus](#input-controllers-and-window-focus-8) | 8 | 1 | 2 | 0 | 5 |
-| [Skill, menus and gameplay options](#skill-menus-and-gameplay-options-9) | 9 | 1 | 3 | 0 | 5 |
+| [Skill, menus and gameplay options](#skill-menus-and-gameplay-options-9) | 9 | 2 | 3 | 0 | 4 |
 | [Actors, vehicles and moving sectors](#actors-vehicles-and-moving-sectors-9) | 9 | 2 | 0 | 0 | 7 |
 | [Nut House ceiling](#nut-house-ceiling-3) | 3 | 0 | 0 | 0 | 3 |
 | [Rendering, models and textures](#rendering-models-and-textures-13) | 13 | 0 | 1 | 0 | 12 |
@@ -235,7 +235,7 @@ Compare the first and last skills in each Redneck game. Distinguish displayed la
 | ~~[#379](https://github.com/NBlood/NBlood/issues/379) Difficulty selection is wrong for Redneck Rampage.~~ | 🟠 High | ▰▱▱ Easy | **Source** · RR skill values remain one-based and Rides Again zero-based. Save display converts the stored value in menus.cpp. The correction is to the label, not a change in difficulty. |
 | ~~[#265](https://github.com/NBlood/NBlood/issues/265) Rednukem: Pissin' Contest is visible in the episode select menu~~ | 🟡 Medium | ▰▱▱ Easy | **Source** · The single-player list filters EF_HIDEFROMSP and stock PISSIN’ CONTEST at volume index 2. Network episode construction remains separate. |
 | [#467](https://github.com/NBlood/NBlood/issues/467) Rednukem (Duke Nukem 64): Auto-Aim With Heat-Seeking Missiles | 🟡 Medium | ▰▰▱ Moderate | Open |
-| [#675](https://github.com/NBlood/NBlood/issues/675) \[Rednukem/D64\] Pistol starts, Trooper fake deaths, kill counter | 🟡 Medium | ▰▰▰ Hard | **Partial** · Single-player retries restore the entry inventory and health, including after save/load. Kill totals and trooper deaths remain under review.
+| ~~[#675](https://github.com/NBlood/NBlood/issues/675) \[Rednukem/D64\] Pistol starts, Trooper fake deaths, kill counter~~ | 🟡 Medium | ▰▰▰ Hard | **Passed** · Single-player retries restore the entry inventory and health, including after loading a save containing the entry inventory. The HUD uses the results screen’s living-enemy count (54 at the start of ROM level index 3, previously 57). The US ROM’s suffering trooper already became a non-blocking corpse with respawns off. |
 | ~~[#748](https://github.com/NBlood/NBlood/issues/748) \[Rednukem\] wrong prev best time~~ | 🔵 Low | ▰▱▱ Easy | **Source** · Rednukem savegame.cpp refreshes ud.playerbest via CONFIG_GetMapBestTime with the loaded map identity. Recheck a new map and a saved record. |
 | [#829](https://github.com/NBlood/NBlood/issues/829) Redneck Rampage: references to Duke Nukem | 🔵 Low | ▰▱▱ Easy | Open |
 | [#933](https://github.com/NBlood/NBlood/issues/933) \[REQUEST\] add autoswitch weapon option toggle on/off | 💡 Support / feature | ▰▱▱ Easy | Open |
