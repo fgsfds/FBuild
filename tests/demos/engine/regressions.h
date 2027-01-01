@@ -116,6 +116,31 @@
         p->over_shoulder_on = 0;
         P_DisplayWeapon();
         check(hudweap.cur == PISTOL_WEAPON, "first-person weapon missing");
+
+        if (!RRRA)
+        {
+            // N10. J. Cluck's switch and the actual tile 285 spawner.
+            int button = -1, source = -1;
+            for (int i = headspritestat[STAT_DEFAULT]; i >= 0; i = nextspritestat[i])
+                if (PN(i) == NUKEBUTTON) button = i;
+            for (int i = headspritestat[106]; i >= 0; i = nextspritestat[i])
+                if (PN(i) == RRTILE285) source = i;
+            check(button >= 0 && source >= 0 && g_chickenPlant, "missing plant controls");
+            for (int enabled : { 1, 0 })
+            {
+                savebrief_t sv("Plant");
+                check(!G_SavePlayer(sv, false), "plant save");
+                P_ActivateSwitch(0, button, 1);
+                check(g_chickenPlant != enabled, "switch did not toggle");
+                check(!G_LoadPlayer(sv) && g_chickenPlant == enabled, "plant state lost on load");
+                G_MoveWorld();
+                bool spawned = false;
+                for (int i = headspritestat[STAT_ACTOR]; i >= 0; i = nextspritestat[i])
+                    spawned |= PN(i) == RRTILE3190 && sprite[i].owner == source;
+                check(spawned == !!enabled, "wrong chicken spawn state");
+                P_ActivateSwitch(0, button, 1);
+            }
+        }
     }
     else
         check(false, "unknown case");

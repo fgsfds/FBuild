@@ -478,7 +478,20 @@ int32_t G_LoadPlayer(savebrief_t & sv)
     }
 
     else
+    {
+        if (RR && headspritestat[106] >= 0)
+        {
+            // J. Cluck's stores the switch frame, but not the plant flag.
+            g_chickenPlant = 0;
+            for (int i = headspritestat[STAT_DEFAULT]; i >= 0; i = nextspritestat[i])
+                if (sprite[i].picnum == NUKEBUTTON)
+                {
+                    g_chickenPlant = 1;
+                    break;
+                }
+        }
         G_RestoreMapBestTime(mapIdx);
+    }
 
     sv_postudload();  // ud.m_XXX = ud.XXX
     kclose(fil);

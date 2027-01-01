@@ -129,7 +129,7 @@ NBlood also recognizes its earlier enhanced recordings by their header.
 
 ### Redneck Rampage and Rides Again
 
-- Third-person view automatically hides the first-person weapon.
+- Third-person view automatically hides the first-person weapon. Loading a save in J. Cluck’s restores the chicken plant switch.
 - **Route 66** appears in the launcher and runs from its original files, including maps and artwork on Linux. It skips incompatible demos and plays the correct ending even if a sound is silent or damaged.
 - **Music** plays directly from the original GOG disc images, with replacement tracks taking priority. FBuild reads ahead to reduce pauses and stops the radio for ending dialogue.
 - **Radio playback** follows DOS behavior. Automatic demos stay silent unless you start the radio. With music enabled, starting or loading a game after launch plays track 02 in either episode. Starting another game advances the track, while loading a save keeps the current song playing.

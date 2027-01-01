@@ -14,7 +14,7 @@ Use an MSYS2 MINGW64 build environment on Windows. If the runner reports stale s
 
 ## Rednukem issue checks
 
-Run `python tests/demos/build.py ports` and then `python tests/demos/regressions.py` on Windows with the local Duke, Caribbean, Nuclear Winter, Redneck Rampage and Rides Again data. The [observer](../tests/demos/engine/regressions.h) checks first-person weapons in both camera views.
+Run `python tests/demos/build.py ports` and then `python tests/demos/regressions.py` on Windows with the local Duke, Caribbean, Nuclear Winter, Redneck Rampage and Rides Again data. The [observer](../tests/demos/engine/regressions.h) checks first-person weapons in both camera views and both switch states across saves in J. Cluck’s.
 
 ## Local demo regression tests
 
