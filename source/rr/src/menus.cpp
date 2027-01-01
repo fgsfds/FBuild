@@ -69,9 +69,14 @@ static void mgametext(int32_t x, int32_t y, char const * t)
     G_ScreenText(MF_Bluefont.tilenum, x, y, MF_Bluefont.zoom, 0, 0, t, 0, MF_Bluefont.pal, 2|8|16|ROTATESPRITE_FULL16, 0, MF_Bluefont.emptychar.x, MF_Bluefont.emptychar.y, MF_Bluefont.between.x, MF_Bluefont.between.y, MF_Bluefont.textflags, 0, 0, xdim-1, ydim-1);
 }
 
-static vec2_t mgametextcenter(int32_t x, int32_t y, char const * t, int32_t f = 0)
+static vec2_t mgametextcenter(int32_t x, int32_t y, char const * t, int32_t f = 0, int32_t pal = MF_Bluefont.pal)
 {
-    return G_ScreenText(MF_Bluefont.tilenum, (MENU_MARGIN_CENTER<<16) + x, y, MF_Bluefont.zoom, 0, 0, t, 0, MF_Bluefont.pal, 2|8|16|ROTATESPRITE_FULL16, 0, MF_Bluefont.emptychar.x, MF_Bluefont.emptychar.y, MF_Bluefont.between.x, MF_Bluefont.between.y, MF_Bluefont.textflags|f|TEXT_XCENTER, 0, 0, xdim-1, ydim-1);
+    return G_ScreenText(MF_Bluefont.tilenum, (MENU_MARGIN_CENTER<<16) + x, y, MF_Bluefont.zoom, 0, 0, t, 0, pal, 2|8|16|ROTATESPRITE_FULL16, 0, MF_Bluefont.emptychar.x, MF_Bluefont.emptychar.y, MF_Bluefont.between.x, MF_Bluefont.between.y, MF_Bluefont.textflags|f|TEXT_XCENTER, 0, 0, xdim-1, ydim-1);
+}
+
+static void Menu_Hint(int32_t x, int32_t y, const char *text)
+{
+    mgametextcenter(x, y, text, 0, REALITY ? 6 : RR ? 2 : NAM_WW2GI ? 8 : 17);
 }
 
 #define mminitext(x,y,t,p) minitext_(x, y, t, 0, p, 2|8|16|ROTATESPRITE_FULL16)
@@ -346,19 +351,19 @@ MenuFont_t MF_Minifont =              { { 4<<16, 5<<16 },   { 1<<16, 1<<16 },   
 
 
 static MenuMenuFormat_t MMF_Top_Main =             { {  MENU_MARGIN_CENTER<<16, 55<<16, }, -(170<<16) };
-static MenuMenuFormat_t MMF_Top_Episode =          { {  MENU_MARGIN_CENTER<<16, 48<<16, }, -(190<<16) };
-static MenuMenuFormat_t MMF_Top_Skill =            { {  MENU_MARGIN_CENTER<<16, 58<<16, }, -(190<<16) };
+static MenuMenuFormat_t MMF_Top_Episode =          { {  MENU_MARGIN_CENTER<<16, 38<<16, }, -(190<<16) };
+static MenuMenuFormat_t MMF_Top_Skill =            { {  MENU_MARGIN_CENTER<<16, 38<<16, }, -(190<<16) };
 static MenuMenuFormat_t MMF_Top_Options =          { {  MENU_MARGIN_CENTER<<16, 38<<16, }, -(190<<16) };
-static MenuMenuFormat_t MMF_Top_Joystick_Network = { {  MENU_MARGIN_CENTER<<16, 70<<16, }, -(190<<16) };
+static MenuMenuFormat_t MMF_Top_Joystick_Network = { {  MENU_MARGIN_CENTER<<16, 38<<16, }, -(190<<16) };
 static MenuMenuFormat_t MMF_BigOptions =           { {    MENU_MARGIN_WIDE<<16, 38<<16, }, -(190<<16) };
-static MenuMenuFormat_t MMF_SmallOptions =         { {    MENU_MARGIN_WIDE<<16, 37<<16, },    170<<16 };
-static MenuMenuFormat_t MMF_Macros =               { {                  26<<16, 40<<16, },    160<<16 };
+static MenuMenuFormat_t MMF_SmallOptions =         { {    MENU_MARGIN_WIDE<<16, 38<<16, },    170<<16 };
+static MenuMenuFormat_t MMF_Macros =               { {                  26<<16, 38<<16, },    158<<16 };
 static MenuMenuFormat_t MMF_SmallOptionsNarrow  =  { { MENU_MARGIN_REGULAR<<16, 38<<16, }, -(190<<16) };
-static MenuMenuFormat_t MMF_KeyboardSetupFuncs =   { {                  50<<16, 34<<16, },    151<<16 };
-static MenuMenuFormat_t MMF_MouseJoySetupBtns =    { {                  76<<16, 34<<16, },    143<<16 };
-static MenuMenuFormat_t MMF_FuncList =             { {                 100<<16, 51<<16, },    152<<16 };
+static MenuMenuFormat_t MMF_KeyboardSetupFuncs =   { {                  50<<16, 38<<16, },    163<<16 };
+static MenuMenuFormat_t MMF_MouseJoySetupBtns =    { {                  76<<16, 38<<16, },    163<<16 };
+static MenuMenuFormat_t MMF_FuncList =             { {                 100<<16, 38<<16, },    163<<16 };
 static MenuMenuFormat_t MMF_ColorCorrect =         { { MENU_MARGIN_REGULAR<<16, 86<<16, },    190<<16 };
-static MenuMenuFormat_t MMF_BigSliders =           { {    MENU_MARGIN_WIDE<<16, 37<<16, },    190<<16 };
+static MenuMenuFormat_t MMF_BigSliders =           { {    MENU_MARGIN_WIDE<<16, 38<<16, },    190<<16 };
 static MenuMenuFormat_t MMF_LoadSave =             { {                 200<<16, 49<<16, },    145<<16 };
 static MenuMenuFormat_t MMF_NetSetup =             { {                  36<<16, 38<<16, },    190<<16 };
 static MenuMenuFormat_t MMF_FileSelectLeft =       { {                  40<<16, 45<<16, },    162<<16 };
@@ -961,7 +966,7 @@ static MenuEntry_t *MEL_MOUSESETUPBTNS[MENUMOUSEFUNCTIONS];
 static MenuLink_t MEO_MOUSESETUP_BTNS = { MENU_MOUSEBTNS, MA_Advance, };
 static MenuEntry_t ME_MOUSESETUP_BTNS = MAKE_MENUENTRY( "Button assignment", &MF_Redfont, &MEF_BigOptionsRt, &MEO_MOUSESETUP_BTNS, Link );
 static MenuRangeFloat_t MEO_MOUSESETUP_SENSITIVITY = MAKE_MENURANGE( &CONTROL_MouseSensitivity, &MF_Redfont, .1f, 50.f, 50.f, 100, 1 );
-static MenuEntry_t ME_MOUSESETUP_SENSITIVITY = MAKE_MENUENTRY( "Sensitivity:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_MOUSESETUP_SENSITIVITY, RangeFloat );
+static MenuEntry_t ME_MOUSESETUP_SENSITIVITY = MAKE_MENUENTRY( "Sens:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_MOUSESETUP_SENSITIVITY, RangeFloat );
 
 #ifndef EDUKE32_SIMPLE_MENU
 static char const *MEOSN_MOUSESETUP_AIM_TYPE [] = { "Toggle", "Hold" };
@@ -975,10 +980,10 @@ static MenuOption_t MEO_MOUSESETUP_INVERT = MAKE_MENUOPTION( &MF_Redfont, &MEOS_
 static MenuEntry_t ME_MOUSESETUP_INVERT = MAKE_MENUENTRY( "Invert aiming:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_MOUSESETUP_INVERT, Option );
 
 static MenuRangeFloat_t MEO_MOUSESETUP_XSENSITIVITY = MAKE_MENURANGE( &CONTROL_MouseAxesSensitivity[0], &MF_Redfont, 0.f, 100.f, 100.f, 101, DisplayTypeInteger|EnforceIntervals );
-static MenuEntry_t ME_MOUSESETUP_HORIZONTALSENSITIVITY = MAKE_MENUENTRY( "Horiz sens.:", &MF_Redfont, &MEF_BigOptionsRtSections, &MEO_MOUSESETUP_XSENSITIVITY, RangeFloat );
+static MenuEntry_t ME_MOUSESETUP_HORIZONTALSENSITIVITY = MAKE_MENUENTRY( "X Sens:", &MF_Redfont, &MEF_BigOptionsRtSections, &MEO_MOUSESETUP_XSENSITIVITY, RangeFloat );
 
 static MenuRangeFloat_t MEO_MOUSESETUP_YSENSITIVITY = MAKE_MENURANGE( &CONTROL_MouseAxesSensitivity[1], &MF_Redfont, 0.f, 100.f, 100.f, 101, DisplayTypeInteger|EnforceIntervals );
-static MenuEntry_t ME_MOUSESETUP_VERTICALSENSITIVITY = MAKE_MENUENTRY( "Vert sens.:", &MF_Redfont, &MEF_BigOptionsRtSections, &MEO_MOUSESETUP_YSENSITIVITY, RangeFloat );
+static MenuEntry_t ME_MOUSESETUP_VERTICALSENSITIVITY = MAKE_MENUENTRY( "Y Sens:", &MF_Redfont, &MEF_BigOptionsRtSections, &MEO_MOUSESETUP_YSENSITIVITY, RangeFloat );
 
 static MenuLink_t MEO_MOUSE_DEFAULTS = { MENU_MOUSEDEFAULTVERIFY, MA_None };
 static MenuEntry_t ME_MOUSE_RESET = MAKE_MENUENTRY("Reset To Defaults", &MF_Redfont, &MEF_BigOptionsRtSections, &MEO_MOUSE_DEFAULTS, Link);
@@ -1258,10 +1263,10 @@ static MenuLink_t MEO_SOUND_CDPLAYER = { MENU_CDPLAYER, MA_Advance, };
 static MenuEntry_t ME_SOUND_CDPLAYER = MAKE_MENUENTRY( "8 Track Player", &MF_Redfont, &MEF_BigOptionsRt, &MEO_SOUND_CDPLAYER, Link );
 
 static MenuRangeInt32_t MEO_SOUND_VOLUME_FX = MAKE_MENURANGE( &ud.config.FXVolume, &MF_Redfont, 0, 255, 0, 33, 2 );
-static MenuEntry_t ME_SOUND_VOLUME_FX = MAKE_MENUENTRY( "Sound volume:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_SOUND_VOLUME_FX, RangeInt32 );
+static MenuEntry_t ME_SOUND_VOLUME_FX = MAKE_MENUENTRY( "Sound Vol:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_SOUND_VOLUME_FX, RangeInt32 );
 
 static MenuRangeInt32_t MEO_SOUND_VOLUME_MUSIC = MAKE_MENURANGE( &ud.config.MusicVolume, &MF_Redfont, 0, 255, 0, 33, 2 );
-static MenuEntry_t ME_SOUND_VOLUME_MUSIC = MAKE_MENUENTRY( "Music volume:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_SOUND_VOLUME_MUSIC, RangeInt32 );
+static MenuEntry_t ME_SOUND_VOLUME_MUSIC = MAKE_MENUENTRY( "Music Vol:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_SOUND_VOLUME_MUSIC, RangeInt32 );
 
 static MenuOption_t MEO_SOUND_DUKETALK = MAKE_MENUOPTION(&MF_Redfont, &MEOS_NoYes, NULL);
 static MenuEntry_t ME_SOUND_DUKETALK = MAKE_MENUENTRY( "Duke talk:", &MF_Redfont, &MEF_BigOptionsRt, &MEO_SOUND_DUKETALK, Option );
@@ -1993,7 +1998,6 @@ void Menu_Init(void)
     MEOSV_NetEpisodes[k] = MAXVOLUMES;
     MEOS_NETOPTIONS_EPISODE.numOptions = k + 1;
     NetEpisode = MEOSV_NetEpisodes[0];
-    MMF_Top_Episode.pos.y = (58 + (3-k)*6)<<16;
     if (g_skillCnt == 0)
         MEO_EPISODE.linkID = MENU_NULL;
     M_EPISODE.currentEntry = ud.default_volume;
@@ -2014,7 +2018,6 @@ void Menu_Init(void)
     M_SKILL.numEntries = g_skillCnt; // k;
     MEOS_NETOPTIONS_MONSTERS.numOptions = g_skillCnt + 1; // k+1;
     MEOSN_NetSkills[g_skillCnt] = MenuSkillNone;
-    MMF_Top_Skill.pos.y = (58 + (4-g_skillCnt)*6)<<16;
     M_SKILL.currentEntry = ud.default_skill;
     Menu_AdjustForCurrentEntryAssignmentBlind(&M_SKILL);
 
@@ -2238,6 +2241,8 @@ void Menu_Init(void)
         MEL_MAIN[4] = &ME_MAIN_HELP;
         M_MAIN.numEntries = 4;
         M_MAIN.format = &MMF_Top_MainRT;
+        // Duke 64 has no preview strip above the color sliders.
+        MMF_ColorCorrect.pos.y = MMF_BigOptions.pos.y;
 
         MEL_MAIN_INGAME[0] = &ME_MAIN_NEWGAME_INGAME;
         MEL_MAIN_INGAME[1] = &ME_MAIN_SAVEGAME;
@@ -2273,6 +2278,17 @@ void Menu_Init(void)
                 MEL_GAMESETUP[i] = &ME_GAMESETUP_AIM_AUTO_DN64;
         }
     }
+    // Font tiles and zoom differ by game. End each viewport on a whole row.
+    auto fitBindings = [](MenuMenuFormat_t &list, const MenuEntryFormat_t &row) {
+        int const gap = mulscale16(row.marginBottom, MF_Minifont.zoom);
+        int const step = MF_Minifont.get_yline() + gap;
+        if (step > 0)
+            list.bottomcutoff -= (list.bottomcutoff - list.pos.y + gap) % step;
+    };
+    fitBindings(MMF_KeyboardSetupFuncs, MEF_KBFuncList);
+    fitBindings(MMF_MouseJoySetupBtns, MEF_FuncList);
+    fitBindings(MMF_FuncList, MEF_FuncList);
+
 }
 
 static void Menu_Run(Menu_t *cm, vec2_t origin);
@@ -2671,7 +2687,7 @@ static void Menu_DrawVerifyPrompt(int32_t x, int32_t y, const char * text, int n
     char const * inputs = CONTROL_LastSeenInput == LastSeenInput::Joystick
         ? "Press (A) to accept, (B) to return."
         : "(Y/N)";
-    mgametextcenter(x, y + (90<<16) + MF_Bluefont.get_yline() * numlines, inputs);
+    Menu_Hint(x, y + (90<<16) + MF_Bluefont.get_yline() * numlines, inputs);
 }
 
 static const char *Menu_GetSkillName(int skill)
@@ -2779,8 +2795,17 @@ static void Menu_PreDraw(MenuID_t cm, MenuEntry_t *entry, const vec2_t origin)
             rotatesprite_fs(origin.x + (260<<16), origin.y + ((24+(tilesiz[APLAYER].y>>1))<<16), 49152L,0,1441-((((4-((int32_t) totalclock>>4)))&3)*5),0,entry == &ME_PLAYER_TEAM ? G_GetTeamPalette(ud.team) : ud.color,10);
         break;
 
+    case MENU_KEYBOARDKEYS:
+        Menu_Hint(origin.x, origin.y + (178<<16), "Enter: Bind   Del: Clear   Esc: Back");
+        break;
+
+    case MENU_MOUSEBTNS:
+    case MENU_JOYSTICKBTNS:
+        Menu_Hint(origin.x, origin.y + (178<<16), "Enter: Assign   Esc: Back");
+        break;
+
     case MENU_MACROS:
-        mgametextcenter(origin.x, origin.y + (144<<16), "Activate in-game with Shift-F#");
+        Menu_Hint(origin.x, origin.y + (178<<16), "Activate in-game with Shift-F#");
         break;
 
     case MENU_COLCORR:
@@ -3003,7 +3028,7 @@ static void Menu_PreDraw(MenuID_t cm, MenuEntry_t *entry, const vec2_t origin)
                                                        "the complete version and get\n"
                                                        "the final three episodes.");
 
-        mgametextcenter(origin.x, origin.y + ((148+16)<<16), "Press any key or button...");
+        Menu_Hint(origin.x, origin.y + (178<<16), "Press any key or button...");
         break;
 
     case MENU_CREDITS:
@@ -3881,13 +3906,11 @@ static void Menu_PreOptionListDraw(MenuEntry_t *entry, const vec2_t origin)
     case MENU_MOUSEBTNS:
     case MENU_JOYSTICKBTNS:
     case MENU_JOYSTICKAXIS:
-        mgametextcenter(origin.x, origin.y + (31<<16), "Select a function to assign");
+        Bsprintf(tempbuf, "Assign a function to %s", g_currentMenu == MENU_JOYSTICKAXIS ? M_JOYSTICKAXIS.title : entry->name);
 
-        Bsprintf(tempbuf, "to %s", g_currentMenu == MENU_JOYSTICKAXIS ? M_JOYSTICKAXIS.title : entry->name);
+        Menu_Hint(origin.x, origin.y + (166<<16), tempbuf);
 
-        mgametextcenter(origin.x, origin.y + ((31+9)<<16), tempbuf);
-
-        mgametextcenter(origin.x, origin.y + (161<<16), "Press \"Escape\" To Cancel");
+        Menu_Hint(origin.x, origin.y + (178<<16), "Press \"Escape\" To Cancel");
         break;
     }
 }
@@ -3916,11 +3939,10 @@ static void Menu_PreCustom2ColScreenDraw(MenuEntry_t *entry, const vec2_t origin
     if (g_currentMenu == MENU_KEYBOARDKEYS)
     {
         Bsprintf(tempbuf, "Press the key to assign as\n"
-                          "%s for \"%s\"\n"
-                          "\n"
-                          "Press \"Escape\" To Cancel"
+                          "%s for \"%s\""
                           , M_KEYBOARDKEYS.currentColumn?"secondary":"primary", entry->name);
         mgametextcenter(origin.x, origin.y + (90<<16), tempbuf);
+        Menu_Hint(origin.x, origin.y + (178<<16), "Press \"Escape\" To Cancel");
     }
 }
 
@@ -5675,8 +5697,22 @@ static vec2_t Menu_Text(int32_t x, int32_t y, const MenuFont_t *font, const char
         p = (status & MT_RightSide) ? font->pal_deselected_right : font->pal_deselected;
 
     Menu_GetFmt(font, status, &s);
-
-    return G_ScreenText(font->tilenum, x, y, z, 0, 0, t, s, p, 2|8|16|ROTATESPRITE_FULL16, 0, font->emptychar.x, font->emptychar.y, font->between.x, ybetween, f, 0, ydim_upper, xdim-1, ydim_lower);
+    auto draw = [&](int offset, int shade, int pal) {
+        return G_ScreenText(font->tilenum, x + offset, y + offset, z, 0, 0, t, shade, pal, 2|8|16|ROTATESPRITE_FULL16, 0, font->emptychar.x, font->emptychar.y, font->between.x, ybetween, f, 0, ydim_upper, xdim-1, ydim_lower);
+    };
+    if (font == &MF_Minifont && (g_currentMenu == MENU_KEYBOARDKEYS ||
+        g_currentMenu == MENU_MOUSEBTNS || g_currentMenu == MENU_JOYSTICKBTNS || g_currentMenu == MENU_JOYSTICKAXIS))
+    {
+        draw(1<<16, 127, 0);
+        if (!(status & MT_Disabled))
+        {
+            bool const selected = status & MT_Selected;
+            p = selected ? (REALITY ? 6 : 2) : (RR ? 19 : 0);
+            // RR's red lookup turns gold at full brightness.
+            s = selected && RR ? font->shade_deselected : -16;
+        }
+    }
+    return draw(0, s, p);
 }
 
 #if 0
@@ -5883,6 +5919,8 @@ static int32_t M_RunMenu_Menu(Menu_t *cm, MenuMenu_t *menu, MenuEntry_t *current
             y += (!calculatedentryspacing || calculatedentryspacing > entry->getMarginBottom()) ? entry->getMarginBottom() : calculatedentryspacing;
         }
         y = 0;
+        if (totalHeight <= y_lower - y_upper)
+            menu->scrollPos = 0;
 
         int32_t ydim_upper, ydim_lower;
         if (y_upper + totalHeight > y_lower)
@@ -6121,6 +6159,9 @@ static int32_t M_RunMenu_Menu(Menu_t *cm, MenuMenu_t *menu, MenuEntry_t *current
 
                         int32_t s, p;
                         int32_t z = entry->font->cursorScale3;
+                        // Leave space for three-digit volume percentages in Duke 64.
+                        if (REALITY && (entry == &ME_SOUND_VOLUME_FX || entry == &ME_SOUND_VOLUME_MUSIC))
+                            z = z * 9 / 10;
                         Menu_GetFmt(object->font, status|MT_RightSide, &s);
 
                         if (status & MT_Disabled)
@@ -8385,6 +8426,10 @@ void M_DisplayMenus(void)
     // need EVENT_DISPLAYMENUBACKGROUND here
 
     if (((g_player[myconnectindex].ps->gm&MODE_GAME) || ud.recstat==2) && backgroundOK)
+        videoFadeToBlack(1);
+
+    // Briefings and level names remain visible behind the pause menu.
+    if (backgroundOK && g_currentMenu == MENU_MAIN_INGAME)
         videoFadeToBlack(1);
 
     if (Menu_UpdateScreenOK(g_currentMenu))
