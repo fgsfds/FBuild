@@ -14,9 +14,9 @@ Use an MSYS2 MINGW64 build environment on Windows. If the runner reports stale s
 
 ## Rednukem issue checks
 
-Run `python tests/demos/build.py ports` and then `python tests/demos/regressions.py` on Windows with the local Duke, Caribbean, Nuclear Winter, Redneck Rampage and Rides Again data. The [observer](../tests/demos/engine/regressions.h) checks first-person weapons in both camera views and both switch states across saves in J. Cluck’s.
+Run `python tests/demos/build.py ports` and then `python tests/demos/regressions.py` on Windows with the local Duke, Caribbean, Nuclear Winter, Redneck Rampage and Rides Again data. The [observer](../tests/demos/engine/regressions.h) checks first-person weapons in both camera views, rear alerts for five enemy types and both switch states across saves in J. Cluck’s.
 
-For Duke 64, put a US ROM in `tests/demos/local/duke64/duke.n64`. The harness reports a skip if the file is absent. It uses OpenGL on the isolated desktop to check the trooper death sequence, enemy totals and repeated level retries after loading a save.
+For Duke 64, put a US ROM in `tests/demos/local/duke64/duke.n64`. The harness reports a skip if the file is absent. It uses OpenGL on the isolated desktop to check missile locks, the trooper death sequence, enemy totals and repeated level retries after loading a save.
 
 ## Local demo regression tests
 

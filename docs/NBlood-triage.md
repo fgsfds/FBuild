@@ -10,10 +10,10 @@ Strikethrough marks a resolution in the fork. Only **Passed** means the targeted
 | --- | ---: | --- |
 | Passed | 12 | Current issue-specific regression evidence |
 | Source | 23 | Implemented, checked by source inspection |
-| Existing | 2 | Already available before the fork |
+| Existing | 3 | Already available before the fork |
 | Partial | 6 | Some aspects remain open or differ intentionally |
-| Retest | 1 | Needs visual confirmation |
-| Open | 90 | No verified resolution |
+| Retest | 2 | Needs visual confirmation or a reproducible example |
+| Open | 88 | No verified resolution |
 
 ### What changed
 
@@ -21,7 +21,7 @@ Strikethrough marks a resolution in the fork. Only **Passed** means the targeted
 - #508 now honors the requested demo. #798 has mouse navigation and N11 has build and data instructions. #530 and #973 use `-path` after the command-line cleanup. Quicksaves appear only in Load. #1017 remains independent of quicksave isolation.
 - The original review included 114 unit tests, 2,724 offline checks, 56 profile checks and menu runs for all four released ports. The 59 issue checks made 124,003 observations. All 37 enhanced checks passed. Of 22 DOS comparisons, 20 passed and two selected a different file. Both Blood ports played the requested 262 inputs instead of the 823-input attract demo and matched the requested trace. No DOS reruns.
 - The #1005 follow-up adds 12 E4M3 controls across both Blood ports. Run `python tests/demos/run.py ports --issues 1005`. All 720 frames passed the movement checks on Windows x64. The offline audit now covers 2,736 checks.
-- Rednukem follow-up checks for #361, #675 and N10 use the [private observer](testing.md#rednukem-issue-checks).
+- Rednukem follow-up checks for #361, #467, #675, N10 and N16 use the [private observer](testing.md#rednukem-issue-checks).
 - For priorities and validation limits see the [project review](review.md). Reproduce the exact [local checks](testing.md) before promoting source-only findings. To refresh this inventory, search each repository for open issues excluding PRs, compare IDs by repository, read changed reports, then recompute topic and impact counts.
 
 ## Severity and effort
@@ -51,7 +51,7 @@ Easy means a localized change or answer. Moderate usually involves several paths
 | [MIDI, sound devices and replacements](#midi-sound-devices-and-replacements-10) | 10 | 0 | 0 | 0 | 10 |
 | [Blood media, cutscenes and game assets](#blood-media-cutscenes-and-game-assets-5) | 5 | 0 | 0 | 0 | 5 |
 | [Input, controllers and window focus](#input-controllers-and-window-focus-8) | 8 | 1 | 2 | 0 | 5 |
-| [Skill, menus and gameplay options](#skill-menus-and-gameplay-options-9) | 9 | 2 | 3 | 0 | 4 |
+| [Skill, menus and gameplay options](#skill-menus-and-gameplay-options-9) | 9 | 2 | 3 | 1 | 3 |
 | [Actors, vehicles and moving sectors](#actors-vehicles-and-moving-sectors-9) | 9 | 2 | 0 | 0 | 7 |
 | [Nut House ceiling](#nut-house-ceiling-3) | 3 | 0 | 0 | 0 | 3 |
 | [Rendering, models and textures](#rendering-models-and-textures-13) | 13 | 0 | 1 | 0 | 12 |
@@ -234,7 +234,7 @@ Compare the first and last skills in each Redneck game. Distinguish displayed la
 |---|---|---|---|
 | ~~[#379](https://github.com/NBlood/NBlood/issues/379) Difficulty selection is wrong for Redneck Rampage.~~ | 🟠 High | ▰▱▱ Easy | **Source** · RR skill values remain one-based and Rides Again zero-based. Save display converts the stored value in menus.cpp. The correction is to the label, not a change in difficulty. |
 | ~~[#265](https://github.com/NBlood/NBlood/issues/265) Rednukem: Pissin' Contest is visible in the episode select menu~~ | 🟡 Medium | ▰▱▱ Easy | **Source** · The single-player list filters EF_HIDEFROMSP and stock PISSIN’ CONTEST at volume index 2. Network episode construction remains separate. |
-| [#467](https://github.com/NBlood/NBlood/issues/467) Rednukem (Duke Nukem 64): Auto-Aim With Heat-Seeking Missiles | 🟡 Medium | ▰▰▱ Moderate | Open |
+| [#467](https://github.com/NBlood/NBlood/issues/467) Rednukem (Duke Nukem 64): Auto-Aim With Heat-Seeking Missiles | 🟡 Medium | ▰▰▱ Moderate | **Existing** · Commit `75733a7b9` forces heat-seeker targeting. The US ROM acquired a target at all five settings. With auto-aim off, a deflected heat-seeker turned toward its target and a normal rocket stayed unlocked. |
 | ~~[#675](https://github.com/NBlood/NBlood/issues/675) \[Rednukem/D64\] Pistol starts, Trooper fake deaths, kill counter~~ | 🟡 Medium | ▰▰▰ Hard | **Passed** · Single-player retries restore the entry inventory and health, including after loading a save containing the entry inventory. The HUD uses the results screen’s living-enemy count (54 at the start of ROM level index 3, previously 57). The US ROM’s suffering trooper already became a non-blocking corpse with respawns off. |
 | ~~[#748](https://github.com/NBlood/NBlood/issues/748) \[Rednukem\] wrong prev best time~~ | 🔵 Low | ▰▱▱ Easy | **Source** · Rednukem savegame.cpp refreshes ud.playerbest via CONFIG_GetMapBestTime with the loaded map identity. Recheck a new map and a saved record. |
 | [#829](https://github.com/NBlood/NBlood/issues/829) Redneck Rampage: references to Duke Nukem | 🔵 Low | ▰▱▱ Easy | Open |
@@ -250,7 +250,7 @@ Test each bike issue separately. Compare transformations in #981 and #674 while 
 |---|---|---|---|
 | [#458](https://github.com/NBlood/NBlood/issues/458) \[RRRA\] Can't pick up motorcycle gun ammo | 🟡 Medium | ▰▱▱ Easy | **Open** · Earlier Windows test on E1L2 gained 50 rounds while mounted. No reproducer for the reported failure. Keep separate from the slot-zero vehicle bug. |
 | ~~[#372](https://github.com/NBlood/NBlood/issues/372) Rednukem: duplicating bikes in Rides Again~~ | 🟡 Medium | ▰▰▱ Moderate | **Passed** · Bike and boat cases passed in slots zero and one. Enhanced play and EDM consume slot zero. Vanilla and DOS recordings intentionally reproduce duplication. |
-| [N16](https://github.com/nukeykt/NRedneck/issues/16) RRRA's enemies shrink when spotted from behind | 🟡 Medium | ▰▰▱ Moderate | Open |
+| [N16](https://github.com/nukeykt/NRedneck/issues/16) RRRA's enemies shrink when spotted from behind | 🟡 Medium | ▰▰▱ Moderate | **Retest** · No shrink reproduced in 80 ticks after a rear noise alert for BIKER, BIKERB, BIKERBV2, CHEER or CHEERB. In a second probe across both campaigns, all 59 awakened enemies kept their size and collision flags. A save showing the symptom would help isolate it. |
 | ~~[N10](https://github.com/nukeykt/NRedneck/issues/10) The chicken spawners don't work on J.CLUCK'S~~ | 🟡 Medium | ▰▰▱ Moderate | **Passed** · Fresh E2L3 already spawned chickens. Loading a save could leave the plant in the wrong state. Restore it from the saved switch and check tile 285 with the plant on and off. |
 | [#981](https://github.com/NBlood/NBlood/issues/981) \[REQUEST\] Fix rotate marked sector transition bug | 🟡 Medium | ▰▰▰ Hard | Open |
 | [#674](https://github.com/NBlood/NBlood/issues/674) \[Rednukem\] Sprites in rotating sectors | 🟡 Medium | ▰▰▰ Hard | Open |

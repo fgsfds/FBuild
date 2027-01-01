@@ -117,7 +117,34 @@
         P_DisplayWeapon();
         check(hudweap.cur == PISTOL_WEAPON, "first-person weapon missing");
 
-        if (!RRRA)
+        if (RRRA)
+        {
+            // N16. Make noise behind a sleeping enemy and let it wake normally.
+            for (int pic : { BIKER, CHEER, BIKERB, BIKERBV2, CHEERB })
+            {
+                check(!G_EnterLevel(MODE_GAME), "Rides Again level");
+                int const i = A_Spawn(p->i, pic);
+                auto &s = sprite[i];
+                s.ang = 0;
+                s.x += 256;
+                s.z = sector[s.sectnum].floorz;
+                changespritestat(i, STAT_ZOMBIEACTOR);
+                int const x = s.xrepeat, y = s.yrepeat;
+                p->make_noise = 1;
+                p->noise_radius = 4096;
+                p->noise_x = p->pos.x;
+                p->noise_y = p->pos.y;
+                bool woke = false;
+                for (int j = 0; j < 80; ++j)
+                {
+                    G_MoveWorld();
+                    woke |= s.statnum == STAT_ACTOR;
+                    check(s.picnum == pic && s.xrepeat == x && s.yrepeat == y, "rear alert resized enemy");
+                }
+                check(woke && x >= 20 && y >= 20, "enemy never woke at normal size");
+            }
+        }
+        else
         {
             // N10. J. Cluck's switch and the actual tile 285 spawner.
             int button = -1, source = -1;
@@ -148,6 +175,54 @@
         G_NewGame(0, 1, 2);
         check(!G_EnterLevel(MODE_GAME), "Gun Crazy");
         auto *p = g_player[0].ps;
+        // #467. Place a visible target in front of the player on Gun Crazy.
+        int const i = A_Spawn(p->i, LIZTROOP);
+        auto &s = sprite[i];
+        auto &player = sprite[p->i];
+        // Start at standing height, after the drop into the starting sector.
+        player.z = sector[player.sectnum].floorz;
+        p->pos.z = p->opos.z = player.z - PHEIGHT;
+        bool placed = false;
+        for (int angle = 0; angle < 2048; angle += 32)
+        {
+            s.x = player.x + (sintable[(angle+512)&2047] >> 5) * 3 / 2;
+            s.y = player.y + (sintable[angle] >> 5) * 3 / 2;
+            int16_t sec = p->cursectnum;
+            updatesector(s.x, s.y, &sec);
+            if (sec < 0 || !inside(s.x, s.y, sec) ||
+                !cansee(s.x, s.y, player.z-ZOFFSET5, sec, player.x, player.y, player.z-ZOFFSET5, p->cursectnum))
+                continue;
+            changespritesect(i, sec);
+            player.ang = angle;
+            placed = true;
+            break;
+        }
+        check(placed, "no clear firing line");
+        s.z = player.z;
+        s.cstat = 257;
+        s.extra = 50;
+        for (int aim = 4; aim >= 0; --aim)
+        {
+            p->auto_aim = aim;
+            int const missile = A_Shoot(p->i, DN64TILE2606);
+            check(missile >= 0 && sprite[missile].yvel == i && sprite[missile].xvel < 640, "no missile lock");
+            if (!aim)
+            {
+                int const rocket = A_Shoot(p->i, RPG);
+                check(rocket >= 0 && (unsigned)sprite[rocket].yvel >= MAXSPRITES, "regular rocket locked");
+                A_DeleteSprite(rocket);
+                // Deflect the missile, then check that the simulation turns
+                // it back toward the target without global aim assistance.
+                auto &m = sprite[missile];
+                int const heading = (player.ang + 64) & 2047;
+                m.ang = heading;
+                G_MoveWorld();
+                check(m.statnum == STAT_PROJECTILE && ((heading - m.ang) & 2047) == 20, "missile did not steer");
+            }
+            else
+                A_DeleteSprite(missile);
+        }
+
         // #675. Exercise the US ROM's suffering action through its death sequence.
         check(!G_EnterLevel(MODE_GAME), "trooper level");
         int const trooper = A_Spawn(p->i, LIZTROOP);
