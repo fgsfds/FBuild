@@ -1390,7 +1390,7 @@ int32_t registerosdcommands(void)
 
         { "cl_autoaim", "enable/disable weapon autoaim", (void *)&ud.config.AutoAim, CVAR_INT|CVAR_MULTI, 0, 3 },
         { "cl_automsg", "enable/disable automatically sending messages to all players", (void *)&ud.automsg, CVAR_BOOL, 0, 1 },
-        { "cl_vanilla", "use DOS gameplay rules in single player", (void *)&gVanilla, CVAR_BOOL, 0, 1 },
+        { "cl_vanilla", "use original single-player rules (DOS or Gearbox World Tour)", (void *)&gVanilla, CVAR_BOOL, 0, 1 },
         { "cl_autorun", "enable/disable autorun", (void *)&ud.auto_run, CVAR_BOOL, 0, 1 },
 
         { "cl_autosave", "enable/disable autosaves", (void *) &ud.autosave, CVAR_BOOL, 0, 1 },
@@ -1513,6 +1513,7 @@ int32_t registerosdcommands(void)
 #ifdef ASS_REVERSESTEREO
         { "snd_reversestereo", "reverses the stereo channels", (void *)&ud.config.ReverseStereo, CVAR_BOOL, 0, 1 },
 #endif
+        { "snd_wtvoice", "World Tour speech: 0 modern, 1 legacy in episodes 1-4, 2 legacy where available", &g_worldTourVoice, CVAR_INT, 0, 2 },
         { "snd_speech", "enables/disables player speech", (void *)&ud.config.VoiceToggle, CVAR_INT, 0, 5 },
 #ifdef FORMAT_UPGRADE_ELIGIBLE
         { "snd_tryformats", "enables/disables automatic discovery of replacement sounds and music in .flac and .ogg formats", (void *)&g_maybeUpgradeSoundFormats, CVAR_BOOL, 0, 1 },

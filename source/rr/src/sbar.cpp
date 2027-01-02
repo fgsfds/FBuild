@@ -654,6 +654,21 @@ void G_DrawStatusBar(int32_t snum)
     if (ss < 4)
         return;
 
+    // Keep the equipped weapon on the HUD until the scroll delay expires.
+    // Use the existing Duke pickup art to preview the pending selection.
+    if (WORLDTOUR && p->tourWheelTicks > 0 && (unsigned)p->tourWheelWeapon <= WT_INCINERATOR &&
+        sprite[p->i].extra > 0)
+    {
+        int const weapon = p->tourWheelWeapon;
+        int const tile = weapon == KNEE_WEAPON ? BOOT_ICON :
+                         weapon == GROW_WEAPON ? GROWSPRITEICON : WeaponPickupSprites[weapon];
+        int const scale = min(65536, min((42 << 16) / max(1, (int)tilesiz[tile].x),
+                                         (18 << 16) / max(1, (int)tilesiz[tile].y)));
+        rotatesprite_fs(160 << 16, 128 << 16, scale, 0, tile, -16, 0, 2+8);
+        if (weapon != KNEE_WEAPON && weapon != HANDREMOTE_WEAPON)
+            G_DrawTXDigiNumZ(DIGITALNUM, 160, 139, p->ammo_amount[weapon], -16, 0, 2+8, 0, 0, xdim-1, ydim-1, 32768);
+    }
+
     if (item_icons[0] == 0)
     {
         int32_t iicons[8] = { -1, FIRSTAID_ICON, STEROIDS_ICON, HOLODUKE_ICON,

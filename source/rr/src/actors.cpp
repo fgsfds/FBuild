@@ -107,7 +107,7 @@ void A_RadiusDamage(int spriteNum, int blastRadius, int dmg1, int dmg2, int dmg3
 {
     uspritetype const *const pSprite = (uspritetype *)&sprite[spriteNum];
 
-    bool const vanilla = VanillaMode();
+    bool const vanilla = DosVanillaMode();
     int16_t damageSector = -1;
     int32_t sectorCount = 0;
     int32_t numSectors = 1;
@@ -216,6 +216,10 @@ SKIPWALLCHECK:
                 (!RR && pOther->picnum == TRIPBOMB) || pOther->picnum == QUEBALL || (RR && pOther->picnum == RRTILE3440) || pOther->picnum == STRIPEBALL || pOther->picnum == DUKELYINGDEAD ||
                 A_CheckEnemySprite(pOther)))
             {
+                if (WORLDTOUR && pSprite->picnum == WT_FLAME && (unsigned)pSprite->owner < MAXSPRITES &&
+                    (pOther->picnum == WT_FIREFLY || pOther->picnum == WT_BOSS5) &&
+                    sprite[pSprite->owner].picnum == pOther->picnum)
+                    goto next_sprite;
                 if ((!RR && pSprite->picnum == SHRINKSPARK && pOther->picnum != SHARK && (otherSprite == pSprite->owner || pOther->xrepeat < 24))
                     || ((pSprite->picnum == MORTER || (REALITY && pSprite->picnum == DN64TILE3841)) && otherSprite == pSprite->owner)
                     || (RRRA && ((pSprite->picnum == CHEERBOMB && otherSprite == pSprite->owner) || (pOther->picnum == MINION && pOther->pal == 19))))
@@ -237,9 +241,11 @@ SKIPWALLCHECK:
                 else if ((pOther->extra > 0 && pSprite->picnum == RPG)
                     || (!RR && (pSprite->picnum == SHRINKSPARK || (REALITY && pSprite->picnum == DN64TILE3841))))
                     dmgActor.picnum = pSprite->picnum;
+                else if (WORLDTOUR && (pSprite->picnum == WT_LAVA || pSprite->picnum == WT_FLAME))
+                    dmgActor.picnum = WT_FLAME;
                 else dmgActor.picnum = RADIUSEXPLOSION;
 
-                if (RR || pSprite->picnum != SHRINKSPARK)
+                if (RR || (pSprite->picnum != SHRINKSPARK && !(WORLDTOUR && pSprite->picnum == WT_LAVA)))
                 {
                     if (spriteDist < blastRadius/3)
                     {
@@ -457,7 +463,7 @@ int32_t A_MoveSprite(int32_t spriteNum, vec3_t const * const change, uint32_t cl
 
     // DOS keeps the sprite in its old sector when clipmove returns -1, but
     // still uses the raw result in the hit code if vertical movement fails.
-    int const hitSector = (newSectnum < 0 && !VanillaMode()) ? pSprite->sectnum : newSectnum;
+    int const hitSector = (newSectnum < 0 && !DosVanillaMode()) ? pSprite->sectnum : newSectnum;
     if (newSectnum == -1)
     {
         newSectnum = pSprite->sectnum;
@@ -588,7 +594,7 @@ void A_SpawnMultiple(int spriteNum, int tileNum, int spawnCnt)
 // sprite for debris, which affects conveyor movement and sprite reuse.
 static int A_GutsOwner(int spriteNum, int playerNum)
 {
-    if (!VanillaMode())
+    if (!DosVanillaMode())
         return spriteNum;
 
     return g_player[playerNum < 0 ? myconnectindex : playerNum].ps->i;
@@ -1065,6 +1071,10 @@ default_case:
     }
 
     if (pActor->extra == 0 && (RR || pActor->picnum == SHRINKSPARK) && pSprite->xrepeat < 24)
+        return -1;
+
+    if (WORLDTOUR && pSprite->picnum == WT_FIREFLY && pSprite->xrepeat < 48 &&
+        pActor->picnum != RADIUSEXPLOSION && pActor->picnum != RPG)
         return -1;
 
     pSprite->extra -= pActor->extra;
@@ -2730,6 +2740,36 @@ static int getanglediff(int a1, int a2)
     return -v1;
 }
 
+// Each segment retraces the preceding one's path one tick later. The fifth
+// segment is invisible but still occupies a sprite slot in World Tour.
+static void A_FireballTrail(int n)
+{
+    auto &data = actor[n].t_data;
+    int const age = data[0]++;
+    if (age < 1 || age > 5) return;
+    auto const &ball = sprite[n];
+    // Keep the starting point even if the previous segment hits a wall.
+    if (age == 1)
+    {
+        data[6] = ball.x;
+        data[7] = ball.y;
+        data[8] = ball.z;
+        data[9] = ball.zvel;
+    }
+    int const part = A_Spawn(n, WT_FIREBALL);
+    auto &s = sprite[part];
+    s.xrepeat = s.yrepeat = (int)(ball.xrepeat * (1.f - 0.2f * age));
+    s.cstat = ball.cstat;
+    s.extra = 0;
+    s.owner = part;
+    s.xvel = ball.xvel;
+    s.yvel = ball.yvel;
+    s.zvel = data[9];
+    vec3_t const pos = { data[6], data[7], data[8] };
+    setsprite(part, &pos);
+    changespritestat(part, STAT_PROJECTILE);
+}
+
 ACTOR_STATIC void G_MoveWeapons(void)
 {
     int spriteNum = headspritestat[STAT_PROJECTILE];
@@ -2809,6 +2849,7 @@ ACTOR_STATIC void G_MoveWeapons(void)
                 fallthrough__;
             case SHRINKSPARK__STATIC:
             case RPG__STATIC:
+            case WT_FIREBALL:
             case FIRELASER__STATIC:
             case SPIT__STATIC:
             case COOLEXPLOSION1__STATIC:
@@ -2835,6 +2876,17 @@ ACTOR_STATIC void G_MoveWeapons(void)
                 vec3_t davect = *(vec3_t *) pSprite;
 
                 A_GetZLimits(spriteNum);
+
+                if (WORLDTOUR && pSprite->picnum == WT_FIREBALL)
+                {
+                    if (sector[pSprite->sectnum].lotag == ST_2_UNDERWATER)
+                        DELETE_SPRITE_AND_CONTINUE(spriteNum);
+                    if (pSprite->owner != spriteNum)
+                        A_FireballTrail(spriteNum);
+                    // Move using the previous velocity, then apply gravity for the next tick.
+                    if (pSprite->zvel < 15000)
+                        pSprite->zvel += 200;
+                }
 
                 if (pSprite->picnum == RPG && actor[spriteNum].picnum != BOSS2 && (REALITY || pSprite->xrepeat >= 10)
                     && sector[pSprite->sectnum].lotag != ST_2_UNDERWATER && (!REALITY || numplayers == 1))
@@ -2976,6 +3028,8 @@ ACTOR_STATIC void G_MoveWeapons(void)
 
                 if (moveSprite != 0)
                 {
+                    if (WORLDTOUR && pSprite->picnum == WT_FIREBALL && pSprite->owner == spriteNum)
+                        DELETE_SPRITE_AND_CONTINUE(spriteNum);
                     if (!RR && pSprite->picnum == COOLEXPLOSION1)
                     {
                         if ((moveSprite & 49152) == 49152 && sprite[moveSprite & (MAXSPRITES - 1)].picnum != APLAYER)
@@ -3108,6 +3162,14 @@ ACTOR_STATIC void G_MoveWeapons(void)
                         case 16384:
                             setsprite(spriteNum, &davect);
 
+                            if (WORLDTOUR && pSprite->picnum == WT_FIREBALL && pSprite->owner != spriteNum && pSprite->zvel > 0)
+                            {
+                                int const pool = A_Spawn(spriteNum, WT_LAVA);
+                                auto &lava = sprite[pool];
+                                actor[pool].owner = lava.owner = pSprite->owner;
+                                lava.yvel = pSprite->yvel;
+                                DELETE_SPRITE_AND_CONTINUE(spriteNum);
+                            }
                             if (RRRA && sprite[pSprite->owner].picnum == MAMA)
                             {
                                 A_DoGuts(spriteNum, RABBITJIBA, 2);
@@ -3146,6 +3208,9 @@ ACTOR_STATIC void G_MoveWeapons(void)
                         case SPIT__STATIC:
                         case FREEZEBLAST__STATIC:
                         case FIRELASER__STATIC: break;
+                        case WT_FIREBALL:
+                            if (pSprite->owner == spriteNum) break;
+                            goto default_case;
 
                         case RPG__STATIC:
                         case RPG2__STATICRR:
@@ -4090,6 +4155,71 @@ static inline int A_ManhattanDistance(int s1, int s2)
     return dx + dy + (dz >> 4);
 }
 
+static void A_MoveTourFlame(int n)
+{
+    auto &s = sprite[n];
+    auto &data = actor[n].t_data;
+    int32_t distance;
+    int const player = A_FindPlayer(&s, &distance);
+    A_Execute(n, player, distance);
+    if (s.statnum == MAXSTATUS) return;
+
+    // The script and the hard-coded motion both advance the flame's age.
+    int const age = ++data[0];
+    if (sector[s.sectnum].lotag == ST_2_UNDERWATER)
+    {
+        sprite[A_Spawn(n, EXPLOSION2)].shade = 127;
+        A_DeleteSprite(n);
+        return;
+    }
+    A_GetZLimits(n);
+    if (s.xrepeat < 80)
+    {
+        s.xrepeat += age / 6;
+        s.yrepeat += age / 6;
+    }
+    s.clipdist += age / 6;
+    if (age <= 2)
+        data[3] = krand2() % 10;
+    if (age > 30)
+    {
+        sprite[A_Spawn(n, EXPLOSION2)].shade = 127;
+        A_DeleteSprite(n);
+        return;
+    }
+
+    vec3_t const pos = { s.x, s.y, s.z };
+    vec3_t const change = { (s.xvel * sintable[(s.ang + 512) & 2047]) >> 14,
+                            (s.xvel * sintable[s.ang & 2047]) >> 14, s.zvel };
+    int hit = A_MoveSprite(n, &change, CLIPMASK1);
+    if (s.sectnum < 0)
+    {
+        A_DeleteSprite(n);
+        return;
+    }
+    if ((hit & 49152) != 49152)
+        G_WeaponHitCeilingOrFloor(n, &s, &hit);
+    if (!hit) return;
+
+    s.xvel = s.yvel = s.zvel = 0;
+    if ((hit & 49152) == 49152)
+    {
+        int const target = hit & (MAXSPRITES-1);
+        A_DamageObject(target, n);
+        if (sprite[target].picnum == APLAYER) A_PlaySound(PISTOL_BODYHIT, target);
+    }
+    else
+    {
+        setsprite(n, &pos);
+        if ((hit & 49152) == 32768)
+            A_DamageWall(n, hit & (MAXWALLS-1), (vec3_t *)&s, s.picnum);
+    }
+
+    int const damage = s.extra + (s.xrepeat < 10 ? (g_globalRandom & 3) : 0);
+    A_RadiusDamage(n, s.xrepeat < 10 ? g_rpgRadius / 2 : g_rpgRadius,
+                   damage >> 2, damage >> 1, damage - (damage >> 2), damage);
+}
+
 ACTOR_STATIC void G_MoveActors(void)
 {
     int spriteNum;
@@ -4706,6 +4836,11 @@ ACTOR_STATIC void G_MoveActors(void)
 
         Bmemcpy(&actor[spriteNum].bpos, pSprite, sizeof(vec3_t));
 
+        if (WORLDTOUR && pSprite->picnum == WT_FLAME)
+        {
+            A_MoveTourFlame(spriteNum);
+            goto next_sprite;
+        }
         switchPic = pSprite->picnum;
 
         if (!RR && pSprite->picnum > GREENSLIME && pSprite->picnum <= GREENSLIME+7)
@@ -6477,7 +6612,7 @@ DETONATEB:
             }
         }
 
-        if (deleteAfterExecute && VanillaMode())
+        if (deleteAfterExecute && DosVanillaMode())
         {
             A_DeleteSprite(spriteNum);
             deleteAfterExecute = 0;
@@ -7008,6 +7143,27 @@ jib_code:
                 goto next_sprite;
             }
 
+            case WT_WINGS:
+            {
+                int const playerNum = A_FindPlayer(pSprite, &playerDist);
+                A_Execute(spriteNum, playerNum, playerDist);
+                int const owner = pSprite->owner;
+                if ((unsigned)owner >= MAXSPRITES || sprite[owner].statnum == MAXSTATUS ||
+                    sprite[owner].picnum != WT_FIREFLY || sprite[owner].extra <= 0)
+                    DELETE_SPRITE_AND_CONTINUE(spriteNum);
+                auto const &fly = sprite[owner];
+                if (fly.xrepeat < 24 && fly.pal != 1) pSprite->cstat &= ~32768;
+                else pSprite->cstat |= 32768;
+
+                // The wings sit ten map units behind the Firefly, facing away from the viewer.
+                auto const &viewer = sprite[g_player[playerNum].ps->i];
+                float const dx = fly.x - viewer.x, dy = fly.y - viewer.y;
+                float const length = max(1.f, sqrtf(dx*dx + dy*dy));
+                vec3_t const pos = { fly.x + int(dx / length * 10.f), fly.y + int(dy / length * 10.f), fly.z + 2048 };
+                setsprite(spriteNum, &pos);
+                goto next_sprite;
+            }
+
             case EXPLOSION2BOT__STATIC:
                 if (REALITY) break;
                 fallthrough__;
@@ -7017,6 +7173,10 @@ jib_code:
             case LASERSITE__STATIC:
                 if (RR) break;
                 fallthrough__;
+            case WT_BUBBLE:
+            case WT_WHISP:
+            case WT_ONFIRE:
+            case WT_LAVA:
             case BURNING__STATIC:
             case WATERBUBBLE__STATIC:
             case SMALLSMOKE__STATIC:

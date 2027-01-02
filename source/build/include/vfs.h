@@ -130,6 +130,9 @@ int32_t     addsearchpath_user(const char *p, int32_t user);
 int32_t     removesearchpath(const char *p);
 void     removesearchpaths_withuser(int32_t usermask);
 bool buildvfs_resolve_path(char *path);
+// Optional game policy for loose files. Rejected candidates fall through to
+// lower priority directories and archives.
+extern bool (*buildvfs_allow_loose)(const char *path);
 int32_t		findfrompath(const char *fn, char **where);
 buildvfs_kfd     openfrompath(const char *fn, int32_t flags, int32_t mode);
 buildvfs_FILE fopenfrompath(const char *fn, const char *mode);

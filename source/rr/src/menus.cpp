@@ -4147,7 +4147,7 @@ static void Menu_EntryLinkActivate(MenuEntry_t *entry)
 
         ud.m_player_skill = M_SKILL.currentEntry+(RRRA ? 0 : 1);
 
-        g_skillSoundVoice = S_PlaySound(skillsound);
+        g_skillSoundVoice = S_PlaySound(skillsound, ud.m_volume_number);
 
         if (M_SKILL.currentEntry == 3) ud.m_respawn_monsters = 1;
         else ud.m_respawn_monsters = 0;

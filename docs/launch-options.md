@@ -16,11 +16,13 @@ pcexhumed -nosetup -gamegrp STUFF.DAT -level 2 -record run.edm
 
 ## Choosing a game
 
-| Game or expansion | Executable | Selection example | DOS / enhanced demo |
+| Game or expansion | Executable | Selection example | Vanilla / enhanced demo |
 | --- | --- | --- | --- |
 | Blood | `nblood` or `notblood` | `-ini BLOOD.INI` | DEM / EDM |
 | Cryptic Passage | `nblood` or `notblood` | `-ini CRYPTIC.INI` | DEM / EDM |
 | Duke Nukem 3D | `rednukem` | `-gamegrp DUKE3D.GRP` | DMO / EDM |
+| Atomic Edition (WT) | `rednukem` | `-gamegrp "D:/Games/World Tour/DUKE3D.GRP"` using the actual path from `-listgames` | DMO / EDM |
+| 20th Anniversary World Tour | `rednukem` | `-gamegrp EPISODE5BOSS.CON -episode 5 -level 1` | EDM / EDM, selected by Vanilla Mode |
 | Duke It Out in D.C. | `rednukem` | `-addon 1` | DMO / EDM |
 | Nuclear Winter | `rednukem` | `-addon 2` | DMO / EDM |
 | Duke Caribbean | `rednukem` | `-addon 3` | DMO / EDM |
@@ -34,7 +36,7 @@ pcexhumed -nosetup -gamegrp STUFF.DAT -level 2 -record run.edm
 
 Rednukem accepts recognized releases of each expansion with `-addon`. If several versions are present, it prefers the edition previously selected by number. To select a specific archive, use `-gamegrp VACATION.GRP` or another exact filename. See [expansion checks](EDuke32-review.md#local-reproductions-and-controls-3).
 
-Use actual paths on your system. Run `-listgames` to inspect discovery. Both Redneck games use the same archive name. Use an absolute path to register its parent before scanning. The [scanner helper](../source/build/include/pathutil.h) then selects by basename, so check the resulting game with `-listgames` if another copy is visible. For Route 66, use the literal script name `GAME66.CON` with the directory on the search path. See [resource order](resources.md) for discovery, load order and overrides. Demo columns describe format support, not the availability of a stock recording for every game. [Demo rules](../README.md#vanilla-mode-and-demos) depend on format.
+Use actual paths on your system. Run `-listgames` to inspect discovery. Both Redneck games use the same archive name. Use an absolute path to register its parent before scanning. The [scanner helper](../source/build/include/pathutil.h) then selects by basename, so check the resulting game with `-listgames` if another copy is visible. For Route 66, use the literal script name `GAME66.CON` with the directory on the search path. See [resource order](resources.md) for discovery, load order and overrides. Demo columns describe format support, not the availability of a stock recording for every game. [Demo rules](../README.md#vanilla-mode-and-demos) depend on format. World Tour stores the active rules in the EDM. To record the Gearbox rules, enable **Vanilla Mode** before recording. Playback restores the recorded rules regardless of the current preference.
 
 ## Reading the tables
 

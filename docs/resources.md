@@ -73,6 +73,10 @@ Each `G_LoadGroupsInDir` scan processes **GRP → ZIP → SSI → PK3 → PK4**,
 
 ### Rednukem
 
+World Tour and Atomic Edition can coexist even though both archives are named `DUKE3D.GRP`. The Steam scan retains the full World Tour archive path. A standalone copy of the same GRP in the working directory does not suppress the native Steam choice. If that directory also has the World Tour boss script but lacks other required files, the native profile skips the partial installation’s scripts and ART and uses the complete Steam copy. `EPISODE5BOSS.CON` identifies the native launcher choice and selects the matching GRP as its dependency. The main script is still `GAME.CON`. The native profile adds the installation directory back after discovery and reads the retail `maps/`, `music/`, `sound/` and English text table. The EDuke32 stopgap placeholder is skipped.
+
+In Atomic mode the installation directory is removed from the discovery paths. Even if it is the working directory, loose lookups skip its `GAME.CON`, `USER.CON`, `DEFS.CON`, `FIREFLYTROOPER.CON`, `FLAMETHROWER.CON`, `EPISODE5BOSS.CON` and `TILES009/020/021/022.ART`. Files in mod folders or archives with those names remain eligible. Both profiles use `autoload/DUKE3D.GRP/`.
+
 [Loader](../source/rr/src/common.cpp) · [discovery](../source/rr/src/grpscan.cpp) · [startup and ART](../source/rr/src/game.cpp) · [Duke 64](../source/rr/src/n64/reality.cpp)
 
 - Original Redneck Rampage and Rides Again both use REDNECK.GRP. Keep them in separate Redneck/ and AGAIN/ folders. The Steam scan retains the original parent temporarily so Redneck/REDNECK.GRP can be found alongside the other group. The port drops search paths tagged for unselected games after loading.

@@ -35,6 +35,7 @@ extern "C" {
 #define GAMEFLAG_DEER       0x00000100
 #define GAMEFLAG_REALITY    0x00000200
 #define GAMEFLAG_RR66       0x00000400
+#define GAMEFLAG_WORLDTOUR  0x00000800
 //#define GAMEFLAG_DUKEBETA   0x00000060 // includes 0x20 since it's a shareware beta
 //#define GAMEFLAG_FURY       0x00000080
 //#define GAMEFLAG_STANDALONE 0x00000100
@@ -56,8 +57,21 @@ extern int     g_addonNum;
 #define SHAREWARE           (g_gameType & GAMEFLAG_SHAREWARE)
 #define DEER                (g_gameType & GAMEFLAG_DEER)
 #define REALITY             (g_gameType & GAMEFLAG_REALITY)
+#define WORLDTOUR           (g_gameType & GAMEFLAG_WORLDTOUR)
 //#define DUKEBETA            ((g_gameType & GAMEFLAG_DUKEBETA) == GAMEFLAG_DUKEBETA)
 //#define FURY                (g_gameType & GAMEFLAG_FURY)
+
+// World Tour reuses weapon slot 12 (bowling ball in RR, second pistol in Duke64).
+// Only register these tile numbers when the full retail data set is selected.
+enum WorldTourIDs
+{
+    WT_INCINERATOR = 12, WT_FLAME = 1891, WT_BOSS2STAY = 2711, WT_BOSS3STAY = 2761,
+    WT_WEAPON = 5134, WT_AMMO = 5135, WT_GUN = 5138, WT_FIRE = 5139, WT_SMOKE = 5143,
+    WT_ONFIRE = 5152, WT_FIREBALL = 5163, WT_CORPSE = 5173, WT_PILOT = 5174, WT_FIREFLY = 5180,
+    WT_BUBBLE = 5207, WT_WHISP = 5268, WT_COMMENTARY = 5294, WT_COMMENTARY_PLAYING = 5295,
+    WT_WINGS = 5296, WT_LAVA = 5304, WT_BOSS5 = 5310, WT_BOSS5STAY = 5311,
+    WT_SHRINK = 5360, WT_GROW = 5367, WT_SPLASH = 5371,
+};
 
 enum Games_t {
     GAME_DUKE = 0,

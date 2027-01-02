@@ -196,6 +196,19 @@ void G_InitMultiPsky(int CLOUDYOCEAN__DYN, int MOONSKY1__DYN, int BIGORBIT1__DYN
     sky->tileofs[6]  = 2;
     sky->tileofs[7]  = 3;
 
+    if (WORLDTOUR)
+        for (int tile : { 5284, 5412, 5420, 5450, 5540, 5548, 5556, 5720, 5814 })
+        {
+            auto *wtSky = tileSetupSky(tile);
+            wtSky->lognumtiles = 3;
+            if (tile != 5284)
+            {
+                wtSky->horizfrac = 65536;
+                wtSky->yoffs = -2990;
+            }
+            for (int i = 0; i < 8; ++i) wtSky->tileofs[i] = i;
+        }
+
 #if 0
     // This assertion should hold. See note above.
     for (bssize_t i=0; i<pskynummultis; ++i)
@@ -287,10 +300,100 @@ void G_ExtInit(void)
 }
 
 static char s_worldTourGrp[BMAX_PATH];
+static char s_worldTourDir[BMAX_PATH];
+static char s_incompleteTourDir[BMAX_PATH];
+
+static const char *const s_tourFiles[] = {
+    "GAME.CON", "USER.CON", "DEFS.CON", "FLAMETHROWER.CON", "FIREFLYTROOPER.CON",
+    "EPISODE5BOSS.CON", "TILES009.ART", "TILES020.ART", "TILES021.ART", "TILES022.ART"
+};
+
+static bool AllowTourFile(const char *path)
+{
+    const char *name = Bstrrchr(path, '/');
+    name = name ? name + 1 : path;
+    const char *back = Bstrrchr(name, '\\');
+    if (back) name = back + 1;
+    for (auto file : s_tourFiles)
+        if (!Bstrcasecmp(file, name))
+        {
+            char dir[BMAX_PATH];
+            if (Bstrlen(path) >= sizeof(dir)) return true;
+            Bstrcpy(dir, path);
+            if (Bcanonicalisefilename(dir, 1)) return true;
+            return Bstrcasecmp(dir, s_incompleteTourDir) && (WORLDTOUR || Bstrcasecmp(dir, s_worldTourDir));
+        }
+    return true;
+}
+
+static bool CheckTourFiles(char const *group)
+{
+    Bstrncpyz(s_worldTourDir, group, sizeof(s_worldTourDir));
+    if (Bcanonicalisefilename(s_worldTourDir, 1))
+    {
+        s_worldTourDir[0] = 0;
+        return false;
+    }
+
+    auto const installed = [](char const *file) {
+        char path[BMAX_PATH];
+        return (unsigned)Bsnprintf(path, sizeof(path), "%s%s", s_worldTourDir, file) < sizeof(path)
+            && buildvfs_resolve_path(path);
+    };
+    // A separately copied Atomic GRP in a mod folder must not hide its custom GAME.CON.
+    if (!installed("EPISODE5BOSS.CON"))
+    {
+        s_worldTourDir[0] = 0;
+        return false;
+    }
+    for (auto file : s_tourFiles)
+        if (!installed(file)) return false;
+    for (int level = 1; level <= 8; ++level)
+    {
+        char file[32];
+        Bsnprintf(file, sizeof(file), "maps/E5L%d.map", level);
+        if (!installed(file)) return false;
+    }
+    return true;
+}
+
+static void ScanWorldTour()
+{
+    auto *base = FindGroup(DUKEWT_CRC);
+    if (!base) return;
+    char *resolved = nullptr;
+    int const oldMode = pathsearchmode;
+    pathsearchmode = 1;
+    int const result = findfrompath(base->filename, &resolved);
+    pathsearchmode = oldMode;
+    if (result) return;
+    bool const complete = CheckTourFiles(resolved);
+    Xfree(resolved);
+    if (!complete)
+    {
+        // The directory scan merges groups with the same basename. A local
+        // copy of the GRP must not shadow the complete Steam installation.
+        Bstrncpyz(s_incompleteTourDir, s_worldTourDir, sizeof(s_incompleteTourDir));
+        if (!s_worldTourGrp[0] || !CheckTourFiles(s_worldTourGrp)) return;
+    }
+
+    auto *type = (grpinfo_t *)Xcalloc(1, sizeof(grpinfo_t));
+    type->name = Xstrdup("Duke Nukem 3D: 20th Anniversary World Tour");
+    type->game = GAMEFLAG_DUKE | GAMEFLAG_WORLDTOUR;
+    type->dependency = DUKEWT_CRC;
+    type->next = listgrps;
+    listgrps = type;
+    auto *entry = (grpfile_t *)Xcalloc(1, sizeof(grpfile_t));
+    entry->filename = Xstrdup("EPISODE5BOSS.CON");
+    entry->type = type;
+    entry->next = base->next;
+    base->next = entry;
+}
 
 void G_ScanGroups(void)
 {
     ScanGroups(s_worldTourGrp);
+    ScanWorldTour();
 
     g_selectedGrp = NULL;
 
@@ -370,7 +473,7 @@ static int32_t G_LoadGrpDependencyChain(grpfile_t const * const grp)
     if (grp->type->dependency && grp->type->dependency != grp->type->crcval)
     {
         int const base = G_LoadGrpDependencyChain(FindGroup(grp->type->dependency));
-        if (base < 0 || (grp->type->game & GAMEFLAG_RR66))
+        if (base < 0 || (grp->type->game & (GAMEFLAG_RR66 | GAMEFLAG_WORLDTOUR)))
             return base;
     }
 
@@ -447,7 +550,7 @@ void G_LoadGroups(int32_t autoload)
         G_LoadGroupsInDir("autoload");
 
         if (i != -1)
-            G_DoAutoload(s_worldTourGrp[0] && !Bstrcmp(grpfile, s_worldTourGrp) ? "DUKE3D.GRP" : grpfile);
+            G_DoAutoload(WORLDTOUR || (s_worldTourGrp[0] && !Bstrcmp(grpfile, s_worldTourGrp)) ? "DUKE3D.GRP" : grpfile);
     }
 
     if (buildvfs_has_moddir())
@@ -700,6 +803,13 @@ void G_AddSearchPaths(void)
 void G_CleanupSearchPaths(void)
 {
     removesearchpaths_withuser(SEARCHPATH_REMOVE);
+    if (WORLDTOUR)
+    {
+        addsearchpath(s_worldTourDir);
+        LOG_F(INFO, "World Tour resources: %s", s_worldTourDir);
+    }
+    if (s_incompleteTourDir[0] || (!WORLDTOUR && s_worldTourDir[0]))
+        buildvfs_allow_loose = AllowTourFile;
 
     if (!NAM)
         removesearchpaths_withuser(SEARCHPATH_NAM);

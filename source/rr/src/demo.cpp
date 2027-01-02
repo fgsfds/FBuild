@@ -61,21 +61,45 @@ static bool g_demo_legacy = false;
 int32_t gVanilla = 0;
 int32_t demo_reccnt_init = 0;
 
+// An unmarked World Tour EDM uses the original Gearbox rules. Keep the
+// verified recordings readable byte-for-byte. Bits 0 and 1 already describe
+// compression and seeds. Bit 2 marks an enhanced World Tour recording.
+static constexpr int kTourEnhanced = 1 << 2;
+static bool s_tourDemoVanilla;
+
+bool DosDemoSupported(void)
+{
+    return (DUKE || RR || NAM_WW2GI) && !REALITY && !DEER && !WORLDTOUR;
+}
+
 bool VanillaModeSupported(void)
 {
-    return (DUKE || RR || NAM_WW2GI) && !REALITY && !DEER;
+    return WORLDTOUR || DosDemoSupported();
+}
+
+bool DosVanillaMode(void)
+{
+    // Gearbox did not inherit the DOS-specific physics and script quirks.
+    return !WORLDTOUR && VanillaMode();
 }
 
 bool VanillaMode(void)
 {
+    bool const singlePlayer = !g_netServer && !g_netClient && numplayers == 1 && ud.multimode < 2;
+    if (WORLDTOUR)
+    {
+        if (ud.recstat == 2 || (ud.recstat == 1 && g_demo_filePtr))
+            return s_tourDemoVanilla;
+        return UseVanillaRules(DemoRules::NoDemo, gVanilla, singlePlayer);
+    }
+
     DemoRules rules = DemoRules::NoDemo;
     if (ud.recstat == 2)
         rules = g_demo_legacy ? DemoRules::Dos : DemoRules::Enhanced;
     else if (ud.recstat == 1 || ud.m_recstat == 1)
         rules = g_appProfile.dosRecording ? DemoRules::Dos : DemoRules::Enhanced;
 
-    bool const singlePlayer = !g_netServer && !g_netClient && numplayers == 1 && ud.multimode < 2;
-    return VanillaModeSupported() && UseVanillaRules(rules, gVanilla, singlePlayer);
+    return DosDemoSupported() && UseVanillaRules(rules, gVanilla, singlePlayer);
 }
 
 #pragma pack(push,1)
@@ -139,6 +163,11 @@ static int32_t G_OpenDemoRead(int32_t g_whichDemo) // 0 = mine
             g_demo_legacy = 1;
         else
             g_demo_legacy = 0;
+        if (WORLDTOUR && g_demo_legacy)
+        {
+            LOG_F(ERROR, "Use Atomic Edition (WT) to play DOS demos.");
+            return 0;
+        }
     }
     else
     {
@@ -154,7 +183,7 @@ static int32_t G_OpenDemoRead(int32_t g_whichDemo) // 0 = mine
     {
         if (explicitDemo)
             LOG_F(ERROR, "Cannot open demo %s", demofnptr);
-        if (explicitDemo || g_noDemo || RR66)
+        if (explicitDemo || g_noDemo || RR66 || WORLDTOUR)
             return 0;
 
         // Check for legacy demo
@@ -280,6 +309,7 @@ static int32_t G_OpenDemoRead(int32_t g_whichDemo) // 0 = mine
     demo_skipOldDiffs = saveh.recdiffsp && saveh.minorver == SV_MINOR_VER;
     demo_hasdiffs = saveh.recdiffsp && !demo_skipOldDiffs;
     g_demo_totalCnt = saveh.reccnt;
+    s_tourDemoVanilla = WORLDTOUR && !(saveh.synccompress & kTourEnhanced);
     demo_synccompress = saveh.synccompress;
 
     demo_hasseeds = demo_synccompress&2;
@@ -367,6 +397,9 @@ void G_OpenDemoWrite(void)
         ud.recstat = ud.m_recstat = 0;
         return;
     }
+    // Pin the active rules before opening the file. A preference change
+    // during recording must not change the stream the header describes.
+    s_tourDemoVanilla = WORLDTOUR && VanillaMode();
     if (g_appProfile.record)
         g_demo_filePtr = g_appProfile.createDemo(g_appProfile.record);
     else
@@ -387,7 +420,8 @@ void G_OpenDemoWrite(void)
         i = !WriteLegacyHeader();
     else
         i = sv_saveandmakesnapshot(g_demo_filePtr, nullptr, -1, demorec_diffs_cvar, demorec_diffcompress_cvar,
-                             demorec_synccompress_cvar|(demorec_seeds_cvar<<1));
+                             demorec_synccompress_cvar | (demorec_seeds_cvar << 1) |
+                             (WORLDTOUR && !s_tourDemoVanilla ? kTourEnhanced : 0));
     if (i)
     {
         MAYBE_FCLOSE_AND_NULL(g_demo_filePtr);

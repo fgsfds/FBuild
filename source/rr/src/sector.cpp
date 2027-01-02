@@ -3491,6 +3491,10 @@ default_case:
         {
             if (A_CheckEnemySprite(&sprite[spriteNum]) == 1)
             {
+                // The small Firefly still takes blast damage. Direct hits
+                // cannot push it, spawn blood or apply a weapon effect.
+                if (WORLDTOUR && PN(spriteNum) == WT_FIREFLY && sprite[spriteNum].xrepeat < 48)
+                    return;
                 if (sprite[dmgSrc].picnum == RPG || (RRRA && sprite[dmgSrc].picnum == RPG2))
                     sprite[dmgSrc].extra <<= 1;
 
@@ -3546,7 +3550,8 @@ default_case:
             {
                 if (!REALITY && sprite[dmgSrc].picnum == FREEZEBLAST && ((PN(spriteNum) == APLAYER && sprite[spriteNum].pal == 1) || (g_freezerSelfDamage == 0 && sprite[dmgSrc].owner == spriteNum)))
                     return;
-                actor[spriteNum].picnum = sprite[dmgSrc].picnum;
+                actor[spriteNum].picnum = WORLDTOUR && PN(dmgSrc) == WT_FIREBALL && sprite[dmgSrc].yvel >= 0
+                    ? WT_FLAME : sprite[dmgSrc].picnum;
                 actor[spriteNum].extra += sprite[dmgSrc].extra;
                 if (!RR || PN(spriteNum) != COW)
                     actor[spriteNum].ang    = sprite[dmgSrc].ang;
@@ -3594,12 +3599,17 @@ void G_AlignWarpElevators(void)
 int P_NextWeapon(DukePlayer_t* p, int k, int direction)
 {
     // Duke64 shares this order between the wheel preview and the input handler.
-    int const order[] = {
+    int const duke64Order[] = {
         KNEE_WEAPON, PISTOL_WEAPON, BOWLINGBALL_WEAPON, SHOTGUN_WEAPON, MOTORCYCLE_WEAPON,
         CHAINGUN_WEAPON, DEVISTATOR_WEAPON, HANDBOMB_WEAPON, SHRINKER_WEAPON, GROW_WEAPON,
         RPG_WEAPON, BOAT_WEAPON, TRIPBOMB_WEAPON, FREEZE_WEAPON,
     };
-    int const count = ARRAY_SSIZE(order);
+    int const tourOrder[] = {
+        KNEE_WEAPON, PISTOL_WEAPON, SHOTGUN_WEAPON, CHAINGUN_WEAPON, RPG_WEAPON, HANDBOMB_WEAPON,
+        SHRINKER_WEAPON, GROW_WEAPON, DEVISTATOR_WEAPON, TRIPBOMB_WEAPON, FREEZE_WEAPON, WT_INCINERATOR,
+    };
+    auto const *order = WORLDTOUR ? tourOrder : duke64Order;
+    int const count = WORLDTOUR ? ARRAY_SSIZE(tourOrder) : ARRAY_SSIZE(duke64Order);
     bool const fromRemote = k == HANDREMOTE_WEAPON;
     int pos = 0;
     while (pos < count && order[pos] != (fromRemote ? HANDBOMB_WEAPON : k))
@@ -3634,7 +3644,7 @@ int P_NextWeapon(DukePlayer_t* p, int k, int direction)
                         l++;
                     i = nextspritestat[i];
                 }
-                if (l < 5)
+                if (WORLDTOUR || l < 5)
                     return HANDBOMB_WEAPON;
                 if (!fromRemote)
                     return HANDREMOTE_WEAPON;
@@ -3694,6 +3704,7 @@ static int P_WeaponShortcut(DukePlayer_t const *p, int command)
     {
         struct { int primary, alternate; bool enabled; } const pairs[] = {
             { SHRINKER_WEAPON, GROW_WEAPON, true },
+            { FREEZE_WEAPON, WT_INCINERATOR, !!WORLDTOUR },
             { PISTOL_WEAPON, BOWLINGBALL_WEAPON, !!REALITY },
             { SHOTGUN_WEAPON, MOTORCYCLE_WEAPON, !!REALITY },
             { RPG_WEAPON, BOAT_WEAPON, !!REALITY },
@@ -4089,6 +4100,34 @@ void P_HandleSharedKeys(int playerNum)
 
     uint32_t playerBits = g_player[playerNum].inputBits->bits;
     int32_t weaponNum;
+    bool confirmWheel = false;
+
+    // Tour previews a selection and equips it 26 simulation ticks after the last scroll.
+    // Resolve this here so a saved game and an EDM both retain the pending selection.
+    if (WORLDTOUR)
+    {
+        int const request = (playerBits >> SK_WEAPON_BITS) & 15;
+        bool const scroll = request == 11 || request == 12;
+        bool const pending = pPlayer->tourWheelTicks > 0;
+        if (pending) --pPlayer->tourWheelTicks;
+        if (scroll)
+        {
+            playerBits &= ~(15u << SK_WEAPON_BITS);
+            // Quantize the retail input repeat delay to simulation ticks.
+            if (pPlayer->tourWheelTicks <= 20)
+            {
+                int const from = pending ? pPlayer->tourWheelWeapon : pPlayer->curr_weapon;
+                pPlayer->tourWheelWeapon = P_NextWeapon(pPlayer, from, request == 11 ? -1 : 1);
+                pPlayer->tourWheelTicks = 26;
+            }
+        }
+        else if (pending && !request && (!pPlayer->tourWheelTicks || TEST_SYNC_KEY(playerBits, SK_FIRE)))
+        {
+            confirmWheel = true;
+            pPlayer->tourWheelTicks = 0;
+            playerBits |= (pPlayer->tourWheelWeapon + 1) << SK_WEAPON_BITS;
+        }
+    }
 
     // 1<<0  =  jump
     // 1<<1  =  crouch
@@ -4309,8 +4348,8 @@ CHECKINV1:
         }
 
         weaponNum = ((playerBits&(15<<SK_WEAPON_BITS))>>SK_WEAPON_BITS) - 1;
-        bool const shortcut = weaponNum == 12 || weaponNum == 13;
-        if (shortcut)
+        bool const shortcut = confirmWheel || weaponNum == 12 || weaponNum == 13;
+        if (shortcut && !confirmWheel)
             weaponNum = P_WeaponShortcut(pPlayer, weaponNum);
         if (weaponNum > 0 && pPlayer->kickback_pic > 0)
         {
@@ -4323,7 +4362,9 @@ CHECKINV1:
         {
             if(  (pPlayer->weapon_pos == 0 || (pPlayer->holster_weapon && pPlayer->weapon_pos == WEAPON_POS_LOWER ) ))
             {
-                if (!shortcut && (weaponNum == 10 || weaponNum == 11))
+                if (WORLDTOUR && !shortcut && weaponNum == FREEZE_WEAPON)
+                    weaponNum = P_HandleSubweapon(pPlayer, FREEZE_WEAPON, WT_INCINERATOR);
+                else if (!shortcut && (weaponNum == 10 || weaponNum == 11))
                 {
                     int currentWeapon = pPlayer->curr_weapon;
 
@@ -4529,7 +4570,7 @@ CHECKINV1:
                         if (!RRRA) break;
                         fallthrough__;
                     case BOWLINGBALL_WEAPON__STATIC:
-                        if (!RR) break;
+                        if (!RR && !WORLDTOUR) break;
                         fallthrough__;
                     case PISTOL_WEAPON__STATIC:
                     case SHOTGUN_WEAPON__STATIC:

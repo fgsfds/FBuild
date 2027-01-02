@@ -59,6 +59,7 @@ typedef struct
     char      pr, m;                         // 2b
 } sound_t;
 
+extern int32_t g_worldTourVoice;
 extern char g_soundlocks[MAXSOUNDS];
 extern sound_t g_sounds[MAXSOUNDS];
 extern int32_t g_skillSoundVoice;
@@ -86,7 +87,7 @@ bool S_TryPlayLevelMusic(unsigned int m);
 void S_PlayLevelMusicOrNothing(unsigned int);
 int S_TryPlaySpecialMusic(unsigned int);
 void S_PlaySpecialMusicOrNothing(unsigned int);
-int S_PlaySound(int num);
+int S_PlaySound(int num, int episode = -1);
 int S_PlaySound3D(int num, int spriteNum, const vec3_t *pos);
 void S_SoundShutdown(void);
 void S_SoundStartup(void);

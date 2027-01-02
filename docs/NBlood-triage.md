@@ -118,7 +118,7 @@ Test command-line paths separately from launcher discovery. #1003 and #951 both 
 | [#768](https://github.com/NBlood/NBlood/issues/768) Shareware/Demos not working | 🟡 Medium | ▰▰▱ Moderate | Open |
 | [#530](https://github.com/NBlood/NBlood/issues/530) Ability to manually choose game directories? | 💡 Support / feature | ▰▰▱ Moderate | **Existing** · Repeat -path to add search roots. Use -game_dir for an active mod with archive scanning. No graphical multi-directory picker. |
 | [#706](https://github.com/NBlood/NBlood/issues/706) \[Blood\] Integrate Cryptic Passage into episode menu | 💡 Support / feature | ▰▰▱ Moderate | Open |
-| [#661](https://github.com/NBlood/NBlood/issues/661) \[Rednukem\] World Tour support | 💡 Support / feature | ▰▰▰ Hard | **Partial** · World Tour discovery exists. Full map and gameplay compatibility and loose ART isolation remain unverified. |
+| [#661](https://github.com/NBlood/NBlood/issues/661) \[Rednukem\] World Tour support | 💡 Support / feature | ▰▰▰ Hard | **Partial** · [Native and Atomic profiles](compatibility.md#world-tour) and Episode 5 startup are implemented. Continuous campaign completion and full audiovisual parity remain unverified. |
 | [#1003](https://github.com/NBlood/NBlood/issues/1003) Redneck Deer Huntin' is now available on GOG - Will Rednukem add support? | 💡 Support / feature | ▰▰▰ Hard | Open |
 | [#951](https://github.com/NBlood/NBlood/issues/951) Redneck Deer Huntin' Fix | 💡 Support / feature | ▰▰▰ Hard | Open |
 

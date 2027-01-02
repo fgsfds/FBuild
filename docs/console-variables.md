@@ -191,7 +191,7 @@ Each cell shows the range reported by the port’s `help` command. **0/1** means
 | `cl_slopetilting` | 0/1 | 0/1 | — | — | — | — | enable/disable slope tilting |
 | `cl_slowroomflicker` | — | 0/1 | — | — | — | — | enable/disable slowed flickering speed for sectors (such as E1M4's snake pit room) |
 | `cl_smoketrail3d` | — | 0/1 | — | — | — | — | enable/disable 3d smoke trail positioning for tnt/spray can (single-player only) |
-| `cl_vanilla` | — | — | 0/1 | 0/1 | — | — | use DOS gameplay rules in single player |
+| `cl_vanilla` | — | — | 0/1 | 0/1 | — | — | Use original single-player rules. World Tour follows Gearbox and DOS games follow DOS. |
 | `cl_viewbob` | — | — | 0/1 | — | — | — | enable/disable player head bobbing |
 | `cl_viewhbob` | 0/1 | 0/1 | — | — | — | — | enable/disable view horizontal bobbing |
 | `cl_viewscreenred` | — | 0/1 | — | — | — | — | enable/disable view screen red hurt effect |
@@ -340,6 +340,7 @@ Each cell shows the range reported by the port’s `help` command. **0/1** means
 | `snd_numvoices` | 1 to 255 | 1 to 255 | 1 to 128 | 1 to 128 | — | — | the number of concurrent sounds |
 | `snd_occlusion` | — | 0/1 | — | — | — | — | enable/disable lowering sound volume by 50% for occluded sound sources |
 | `snd_sdl_audiodriver` | Text | Text | Text | Text | Text | Text | select SDL audio driver (platform-specific) |
+| `snd_wtvoice` | — | — | 0 to 2 | — | — | — | World Tour speech. 0 selects modern recordings, 1 uses legacy speech in episodes 1–4, 2 uses legacy speech wherever available. Missing lines fall back to modern recordings. |
 | `snd_speech` | — | — | 0 to 5 | — | — | — | enables/disables player speech |
 | `snd_speed` | — | 10 to 1000 | — | — | — | — | set the speed of sound m/s used for doppler calculation (default: 343, range: 10-1000) |
 | `snd_stereo` | 0/1 | 0/1 | — | — | — | — | enable/disable 3d stereo sound |

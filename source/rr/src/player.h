@@ -227,7 +227,12 @@ typedef struct {
 
     uint8_t dn64_36d, dn64_36e;
 
-    int16_t dn64_370, dn64_372, dn64_374, dn64_376, dn64_378;
+    // These profiles are mutually exclusive. Keep the serialized player layout intact.
+    int16_t dn64_370;
+    union { int16_t dn64_372, tourWheelWeapon; };
+    int16_t dn64_374;
+    union { int16_t dn64_376, tourWheelTicks; };
+    int16_t dn64_378;
 
     uint8_t dn64_385;
 

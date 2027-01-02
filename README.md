@@ -10,7 +10,7 @@ Download the [Windows x64 release](https://github.com/fgsfds/FBuild/releases/lat
 | --- | --- |
 | **NBlood** | Blood and Cryptic Passage, with a focus on the DOS games |
 | **NotBlood** | Blood and Cryptic Passage with extra gameplay options, mutators and multiplayer modes |
-| **Rednukem** | Duke Nukem 3D, Duke Nukem 64, Redneck Rampage, Route 66, Rides Again, NAM and WWII GI |
+| **Rednukem** | Duke Nukem 3D including World Tour, Duke Nukem 64, Redneck Rampage, Route 66, Rides Again, NAM and WWII GI |
 | **PCExhumed** | The DOS versions of PowerSlave and Exhumed |
 
 See [resource loading and override order](docs/resources.md) for game directories, loose files, add-on archives and autoload.
@@ -18,6 +18,15 @@ See [resource loading and override order](docs/resources.md) for game directorie
 ### Choosing a Blood port
 
 Extract `notblood_win64_*.zip` and run `notblood.exe` to play [NotBlood](https://github.com/clipmove/NotBlood). Keep `notblood.pk3` beside it. You can install it on its own or alongside NBlood. Both can use the same Blood game files. For multiplayer, use the same port and a compatible version on every machine.
+
+### Duke Nukem 3D World Tour
+
+The Steam installation provides two launcher choices. No stopgap pack or file changes are needed.
+
+- **Duke Nukem 3D: Atomic Edition (WT)** runs the classic four episodes from the installed GRP. Choose this for Atomic mods and DOS demos. Rednukem ignores the World Tour installation’s loose scripts and extra artwork.
+- **Duke Nukem 3D: 20th Anniversary World Tour** uses the retail scripts, maps, art and audio, including Alien World Order. Press **0** to switch between the Freezethrower and Incinerator. This mode has separate saves. Vanilla Mode follows the Gearbox release, including its weapon and enemy behavior.
+
+See [World Tour compatibility](docs/compatibility.md#world-tour) for limitations.
 
 ### Launch options
 
@@ -91,17 +100,18 @@ FBuild leaves older files in place. To use older saves, select the same campaign
 
 ### Vanilla mode and demos
 
-Choose **Options → Game Setup → Vanilla Mode** to use the original DOS gameplay rules in single player. Turn it off to use the port’s enhancements. Rednukem offers this setting for its DOS games. Both of NotBlood’s previous vanilla settings now include DOS mouse look.
+Choose **Options → Game Setup → Vanilla Mode** for the original single-player rules. DOS games follow their DOS release. **World Tour** follows Gearbox’s release, even where it differs from DOS Duke. Turn Vanilla Mode off for the port’s enhancements. Both of NotBlood’s previous vanilla settings now include DOS mouse look.
 
-Demos select the rules automatically while recording or playing. Your single-player setting stays the same.
+Playback automatically selects the recorded rules and leaves your single-player setting unchanged.
 
-| Port | DOS recording | Enhanced recording |
+| Port | Vanilla recording | Enhanced recording |
 | --- | --- | --- |
 | NBlood and NotBlood | `.dem` | `.edm` |
-| Rednukem | `.dmo` | `.edm` |
+| Rednukem DOS games | `.dmo` | `.edm` |
+| Rednukem World Tour | `.edm` with Vanilla Mode on | `.edm` with Vanilla Mode off |
 | PCExhumed | `.vcr` | `.edm` |
 
-Use `-record <file>` and start a new game. The extension selects the format. Use `-playback <file>` with the same game and campaign. For example, `pcexhumed -record run.edm` and `pcexhumed -playback run.edm` use `demos/pcexhumed/run.edm`. Supplying a directory in the filename selects that path. Existing recordings are protected against overwriting. `-nodemo` skips automatic demos and still allows explicit playback.
+Use `-record <file>` and start a new game. The extension selects the format. World Tour stores the active rules in its EDM header. Use Atomic Edition (WT) for DOS DMOs. Use `-playback <file>` with the same game and campaign. For example, `pcexhumed -record run.edm` and `pcexhumed -playback run.edm` use `demos/pcexhumed/run.edm`. Supplying a directory in the filename selects that path. Existing recordings are protected against overwriting. `-nodemo` skips automatic demos and still allows explicit playback.
 
 Enhanced recordings use each port's own format. Play them with the same port and a compatible build, including when switching between NBlood and NotBlood. Duke Nukem 64 has no DOS format.
 

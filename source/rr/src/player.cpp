@@ -327,6 +327,16 @@ static int32_t safeldist(int32_t spriteNum, const void *pSprite)
     return distance ? distance : 1;
 }
 
+// World Tour keeps the Build distance approximation and the +1 bias
+// for axis-aligned shots too. sepldist() special-cases those in FBuild.
+static int32_t A_TourDistance(spritetype const &a, spritetype const &b)
+{
+    int const dx = klabs(a.x - b.x), dy = klabs(a.y - b.y);
+    if (dx && dy) return sepldist(dx, dy) + 1;
+    int const d = max(dx, dy);
+    return d - (d >> 5) - (d >> 7) + 1;
+}
+
 static int32_t safeFindDistance2D(int x, int y)
 {
     int32_t distance = FindDistance2D(x, y);
@@ -422,7 +432,9 @@ static void P_PreFireHitscan(int spriteNum, int playerNum, int projecTile, vec3_
 
     if (accurateAim)
     {
-        if (!pPlayer->auto_aim)
+        // Tour retains pistol spread with auto-aim disabled, including
+        // when an unspread ray would already intersect the target.
+        if (!pPlayer->auto_aim && !WORLDTOUR)
         {
             hitdata_t hitData;
 
@@ -544,6 +556,18 @@ static inline void HandleHitWall(hitdata_t *hitData)
 // minzdiff: minimal "step" height for blood to be spawned
 static int Proj_CheckBlood(vec3_t const *const srcVect, hitdata_t const *const hitData, int const bloodRange, int const minZdiff)
 {
+    if (WORLDTOUR)
+    {
+        // Tour advances its decal random stream even for a failed splat.
+        // CON's next ifrnd depends on how far the placement checks got.
+        krand2();
+        if (FindDistance2D(srcVect->x - hitData->x, srcVect->y - hitData->y) < bloodRange)
+        {
+            krand2();
+            if (hitData->wall >= 0 && wall[hitData->wall].overpicnum != BIGFORCE)
+                for (int i = 0; i < 5; ++i) krand2();
+        }
+    }
     if (hitData->wall < 0 || hitData->sect < 0)
         return 0;
 
@@ -561,10 +585,10 @@ static int Proj_CheckBlood(vec3_t const *const srcVect, hitdata_t const *const h
 
 static int Proj_WallDecalAngle(uwalltype const *hitWall)
 {
-    // DOS stored the unwrapped wall normal for both bullet holes and blood.
+    // DOS and World Tour retain the unwrapped wall normal.
     auto const &end = wall[hitWall->point2];
     int const angle = getangle(hitWall->x - end.x, hitWall->y - end.y) + 512;
-    return VanillaMode() ? angle : (angle & 2047);
+    return (VanillaMode() || WORLDTOUR) ? angle : (angle & 2047);
 }
 
 int A_Shoot(int const spriteNum, int projecTile)
@@ -682,6 +706,11 @@ growspark_rr:
 
                     if (hitwal->hitag == 0)
                     {
+                        // A placed World Tour splat consumes four more draws before
+                        // the size and flip. Failed placement must skip these.
+                        if (WORLDTOUR)
+                            for (int i = 0; i < 4; ++i) krand2();
+
                         int const spawnedSprite = A_Spawn(spriteNum, projecTile);
                         sprite[spawnedSprite].xvel = -12;
                         sprite[spawnedSprite].ang = Proj_WallDecalAngle(hitwal);
@@ -747,7 +776,7 @@ growspark_rr:
                 }
                 // DOS checks the kick direction, independent of the water surface height.
                 else if (playerNum >= 0 && sector[hitData.sect].lotag == ST_1_ABOVE_WATER
-                         && (VanillaMode() ? Zvel : hitData.z) > 0)
+                         && (DosVanillaMode() ? Zvel : hitData.z) > 0)
                 {
                     int splashSprite = A_Spawn(pPlayer->i, WATERSPLASH2);
                     sprite[splashSprite].x = hitData.x;
@@ -1097,6 +1126,57 @@ growspark_rr:
         }
         break;
 
+        case WT_FIREFLY:
+        {
+            int const child = A_Spawn(spriteNum, WT_FIREFLY);
+            // A lob starts at the muzzle, above the boss's floor position.
+            setsprite(child, &startPos);
+            actor[child].bpos = startPos;
+            sprite[child].ang = shootAng;
+            sprite[child].xvel = 500;
+            return child;
+        }
+        case WT_FLAME:
+        {
+            // A flame uses its CON animation and actor collision, unlike a fireball.
+            bool const boss = pSprite->picnum == WT_BOSS5 || pSprite->picnum == WT_BOSS5STAY;
+            vel = boss ? 528 : 400;
+            if (pSprite->extra >= 0) pSprite->shade = -96;
+            if (playerNum < 0)
+            {
+                auto const &target = *g_player[A_FindPlayer(pSprite, nullptr)].ps;
+                shootAng = getangle(target.opos.x - startPos.x, target.opos.y - startPos.y);
+                if (boss) startPos.z += (24 << 8);
+                Zvel = tabledivide32_noinline((target.opos.z - startPos.z) * vel, A_TourDistance(sprite[target.i], *pSprite));
+                if (A_CheckEnemySprite(pSprite) && (pSprite->hitag & 64))
+                    shootAng = pSprite->ang + (krand2() & 31) - 16;
+            }
+            else
+                Zvel = fix16_to_int(F16(100) - pPlayer->q16horiz - pPlayer->q16horizoff) * 81;
+
+            bool const underwater = sector[spriteSectnum].lotag == ST_2_UNDERWATER;
+            if (underwater && krand2() % 5) return -1;
+            int const flame = A_Spawn(spriteNum, underwater ? WATERBUBBLE : WT_FLAME);
+            auto &s = sprite[flame];
+            s.x = startPos.x + sintable[(shootAng + 630) & 2047] / 448;
+            s.y = startPos.y + sintable[(shootAng + 112) & 2047] / 448;
+            s.z = startPos.z - 256;
+            s.ang = shootAng;
+            s.owner = spriteNum;
+            s.xvel = vel;
+            s.yvel = playerNum;
+            s.zvel = Zvel;
+            s.xrepeat = s.yrepeat = boss ? 10 : 2;
+            s.clipdist = 40;
+            s.cstat = 128 | CSTAT_SPRITE_RESERVED5;
+            if (boss)
+            {
+                s.x -= sintable[shootAng & 2047] / 56;
+                s.y -= sintable[(shootAng - 512) & 2047] / 56;
+            }
+            return flame;
+        }
+        case WT_FIREBALL:
         case FIRELASER__STATIC:
         case SPIT__STATIC:
         case COOLEXPLOSION1__STATIC:
@@ -1106,6 +1186,21 @@ growspark_rr:
 
             switch (DYNAMICTILEMAP(projecTile))
             {
+                case WT_FIREBALL:
+                    vel = 840;
+                    startPos.z -= 512;
+                    if (pSprite->picnum == WT_BOSS5 || pSprite->picnum == WT_BOSS5STAY)
+                    {
+                        vel = 968;
+                        startPos.z += (24 << 8);
+                    }
+                    if (playerNum >= 0)
+                    {
+                        startPos.x += sintable[(860 + shootAng) & 2047] / 448;
+                        startPos.y += sintable[(348 + shootAng) & 2047] / 448;
+                    }
+                    if (playerNum >= 0) startPos.z += (3 << 8);
+                    break;
                 case SPIT__STATIC:
                     if (RRRA && pSprite->picnum == MAMA)
                         vel = 600;
@@ -1161,7 +1256,9 @@ growspark_rr:
                     startPos.x += sintable[(pSprite->ang+512+160)&2047]>>7;
                     startPos.y += sintable[(pSprite->ang+160)&2047]>>7;
                 }
-                if (GetAutoAimAng(spriteNum, playerNum, projecTile, -ZOFFSET4, 0, &startPos, vel, &Zvel, &shootAng) < 0)
+                if (WORLDTOUR && projecTile == WT_FIREBALL)
+                    Zvel = (100 - fix16_to_int(pPlayer->q16horiz) - fix16_to_int(pPlayer->q16horizoff)) * 98;
+                else if (GetAutoAimAng(spriteNum, playerNum, projecTile, -ZOFFSET4, 0, &startPos, vel, &Zvel, &shootAng) < 0)
                     Zvel = fix16_to_int(F16(100) - pPlayer->q16horiz - pPlayer->q16horizoff) * 98;
             }
             else
@@ -1180,6 +1277,8 @@ growspark_rr:
                     shootAng           += 16 - (krand2() & 31);
                 hitData.x             = REALITY ? safeFindDistance2D(sprite[g_player[otherPlayer].ps->i].x - pSprite->x, sprite[g_player[otherPlayer].ps->i].y - pSprite->y)
                                                 : safeldist(g_player[otherPlayer].ps->i, pSprite);
+                if (WORLDTOUR && projecTile == WT_FIREBALL)
+                    hitData.x = A_TourDistance(sprite[g_player[otherPlayer].ps->i], *pSprite);
                 Zvel                  = tabledivide32_noinline((g_player[otherPlayer].ps->opos.z - startPos.z + (3 << 8)) * vel, hitData.x);
             }
 
@@ -1205,6 +1304,10 @@ growspark_rr:
             
             if (playerNum >= 0) spriteSize = 7;
 
+            if (WORLDTOUR && projecTile == WT_FIREBALL &&
+                (playerNum >= 0 || pSprite->picnum == WT_BOSS5 || pSprite->picnum == WT_BOSS5STAY))
+                spriteSize = 40;
+
             int const returnSprite = A_InsertSprite(spriteSectnum, startPos.x, startPos.y, startPos.z, projecTile, -127, spriteSize, spriteSize,
                                                     shootAng, vel, Zvel, spriteNum, 4);
 
@@ -1229,6 +1332,9 @@ growspark_rr:
 
             sprite[returnSprite].cstat    = 128;
             sprite[returnSprite].clipdist = 4;
+
+            if (WORLDTOUR && projecTile == WT_FIREBALL)
+                sprite[returnSprite].yvel = playerNum;
 
             if (!REALITY)
             {
@@ -1258,6 +1364,8 @@ growspark_rr:
             if (!REALITY && (projecTile == DN64TILE2599 || projecTile == DN64TILE3841)) break;
 
             int targetSprite = 0;
+            // Only the palette-21 World Tour bosses halve their rocket offsets and spread.
+            int const bossScale = WORLDTOUR && pSprite->pal == 21 ? 2 : 1;
 
             // XXX: "CODEDUP"
             if (pSprite->extra >= 0)
@@ -1312,7 +1420,7 @@ growspark_rr:
                 shootAng = getangle(g_player[otherSprite].ps->opos.x - startPos.x, g_player[otherSprite].ps->opos.y - startPos.y);
                 if (PN(spriteNum) == BOSS3)
                 {
-                    startPos.z -= ZOFFSET5;
+                    startPos.z -= ZOFFSET5 / bossScale;
                     if (REALITY && pSprite->pal != 0)
                         startPos.z += ZOFFSET2;
                 }
@@ -1325,15 +1433,15 @@ growspark_rr:
                         startPos.y = startPos.y + ((sintable[(shootAng+1536)&2047] << 2) / 56) / 1.3 + ((sintable[shootAng&2047] << 11) >> 14) / 1.3;
                     }
                     else
-                        startPos.z += 24<<8;
+                        startPos.z += (24 << 8) / bossScale;
                 }
 
                 int const target = g_player[otherSprite].ps->i;
                 int distance = REALITY ? safeFindDistance2D(sprite[target].x - pSprite->x, sprite[target].y - pSprite->y)
-                                       : safeldist(target, pSprite);
+                                       : WORLDTOUR ? A_TourDistance(sprite[target], *pSprite) : safeldist(target, pSprite);
 
                 // DOS shoot() used a signed short for enemy RPG and freeze blast ranges.
-                if (VanillaMode())
+                if (DosVanillaMode())
                     distance = (int16_t)distance;
 
                 Zvel = tabledivide32_noinline((g_player[otherSprite].ps->opos.z - startPos.z) * vel, distance ? distance : 1);
@@ -1418,13 +1526,13 @@ growspark_rr:
                     {
                         dx = -(sintable[shootAng & 2047] >> 6);
                         dy = -(sintable[(shootAng + 1024 + 512) & 2047] >> 6);
-                        pReturn->ang -= 8;
+                        pReturn->ang -= 8 / bossScale;
                     }
                     else
                     {
                         dx = sintable[shootAng & 2047] >> 6;
                         dy = sintable[(shootAng + 1024 + 512) & 2047] >> 6;
-                        pReturn->ang += 4;
+                        pReturn->ang += 4 / bossScale;
                     }
                     if (REALITY)
                     {
@@ -1440,8 +1548,8 @@ growspark_rr:
                     }
                     else
                     {
-                        pReturn->x += dx;
-                        pReturn->y += dy;
+                        pReturn->x += dx / bossScale;
+                        pReturn->y += dy / bossScale;
                         pReturn->xrepeat = 42;
                         pReturn->yrepeat = 42;
                     }
@@ -1450,10 +1558,10 @@ growspark_rr:
                 {
                     if (!REALITY)
                     {
-                        pReturn->x -= sintable[shootAng & 2047] / 56;
-                        pReturn->y -= sintable[(shootAng + 1024 + 512) & 2047] / 56;
+                        pReturn->x -= sintable[shootAng & 2047] / (56 * bossScale);
+                        pReturn->y -= sintable[(shootAng + 1024 + 512) & 2047] / (56 * bossScale);
                     }
-                    pReturn->ang -= 8 + (krand2() & 255) - 128;
+                    pReturn->ang -= (8 + (krand2() & 255) - 128) / bossScale;
                     pReturn->xrepeat = 24;
                     pReturn->yrepeat = 24;
                 }
@@ -1807,6 +1915,17 @@ static void G_DrawTileScaled(int drawX, int drawY, int tileNum, int drawShade, i
 
 static void G_DrawWeaponTile(int weaponX, int weaponY, int weaponTile, int weaponShade, int weaponBits, int weaponPal, int weaponScale = 65536)
 {
+    if (WORLDTOUR && 3 * xdim > 4 * ydim)
+    {
+        // The original animations still use the narrow tiles for intermediate frames.
+        if (weaponTile == RPGGUN) weaponTile = 5121;
+        else if (weaponTile == FIRSTGUNRELOAD) weaponTile = 5122;
+        else if (weaponTile == FREEZE) weaponTile = 5123;
+        else if (weaponTile == FREEZE + 2) weaponTile = 5124;
+        else if (weaponTile == SHRINKER) weaponTile = 5127;
+        else if (weaponTile == CRACKKNUCKLES) weaponTile = 5129;
+    }
+
     static int shadef = 0;
     static int palf = 0;
 
@@ -3307,6 +3426,18 @@ void P_DisplayWeapon(void)
                                             weaponBits, weaponPal);
                     G_DrawWeaponTileWithID(currentWeapon << 1, weaponX + 30 - halfLookAng, weaponY + 240 - weaponYOffset, DEVISTATOR,
                                             weaponShade, weaponBits | 4, weaponPal);
+                }
+                break;
+
+            case BOWLINGBALL_WEAPON__STATIC:
+                if (WORLDTOUR)
+                {
+                    int const x = weaponX + 210 - halfLookAng;
+                    int const y = weaponY + 261 - weaponYOffset;
+                    bool const firing = *weaponFrame && pPlayer->cursectnum >= 0 && sector[pPlayer->cursectnum].lotag != ST_2_UNDERWATER;
+                    G_DrawWeaponTileWithID(currentWeapon << 1, x, y, firing ? WT_FIRE : WT_GUN, weaponShade, weaponBits, weaponPal);
+                    G_DrawWeaponTileWithID((currentWeapon << 1) + 1, x, firing ? y - 26 : y,
+                                           firing ? WT_FIRE + 1 + (*weaponFrame % 6) / 2 : WT_PILOT, -32, weaponBits, weaponPal);
                 }
                 break;
 
@@ -5774,6 +5905,11 @@ static void P_ProcessWeapon(int playerNum)
 
                     case TRIPBOMB_WEAPON__STATIC:
                     case BOWLINGBALL_WEAPON__STATIC:
+                        if (WORLDTOUR && pPlayer->curr_weapon == WT_INCINERATOR)
+                        {
+                            if (pPlayer->ammo_amount[WT_INCINERATOR] > 0) *weaponFrame = 1;
+                            break;
+                        }
                         if (RR)
                         {
                             if (pPlayer->ammo_amount[pPlayer->curr_weapon] > 0)
@@ -6930,7 +7066,7 @@ static void P_ProcessWeapon(int playerNum)
                     if (NAM)
                     {
                         // DOS counts the firing tick only once in the sniper rifle's reload cycle.
-                        if (!VanillaMode())
+                        if (!DosVanillaMode())
                             (*weaponFrame)++;
                         if (pPlayer->ammo_amount[GROW_WEAPON] <= 1)
                             (*weaponFrame) = 0;
@@ -7022,6 +7158,24 @@ static void P_ProcessWeapon(int playerNum)
                         (*weaponFrame) = 0;
                     }
                 }
+                break;
+
+            case BOWLINGBALL_WEAPON__STATIC:
+                if (WORLDTOUR && ++(*weaponFrame) == 2)
+                {
+                    if (pPlayer->cursectnum >= 0 && sector[pPlayer->cursectnum].lotag != ST_2_UNDERWATER)
+                    {
+                        --pPlayer->ammo_amount[WT_INCINERATOR];
+                        A_PlaySound(398, pPlayer->i);
+                        A_Shoot(pPlayer->i, WT_FIREBALL);
+                        pPlayer->visibility = 0;
+                        lastvisinc = (int32_t)totalclock + 32;
+                        flashColor = 255 + (96 << 8);
+                    }
+                    P_CheckWeapon(pPlayer);
+                }
+                else if (*weaponFrame >= 16)
+                    *weaponFrame = TEST_SYNC_KEY(playerBits, SK_FIRE) && pPlayer->ammo_amount[WT_INCINERATOR] > 0;
                 break;
 
             case FREEZE_WEAPON__STATIC:
@@ -8095,7 +8249,7 @@ void P_ProcessInput(int playerNum)
         }
     }
 
-    if (VanillaMode())
+    if (DosVanillaMode())
     {
         int horizoff = fix16_to_int(pPlayer->q16horizoff);
         if (horizoff > 0)
@@ -8339,7 +8493,7 @@ check_enemy_sprite:
         return;
     }
 
-    bool const vanilla = VanillaMode();
+    bool const vanilla = DosVanillaMode();
     if (vanilla)
         pPlayer->rotscrnang -= pPlayer->rotscrnang / 2 + ksgn(pPlayer->rotscrnang);
     else
@@ -8763,7 +8917,7 @@ check_enemy_sprite:
     {
         fix16_t const inputAng  = g_player[playerNum].inputBits->q16avel;
 
-        if (VanillaMode())
+        if (DosVanillaMode())
             pPlayer->q16angvel = (sectorLotag == ST_2_UNDERWATER) ? ((fix16_to_int(inputAng) - (fix16_to_int(inputAng) >> 3))*fix16_from_int(ksgn(velocityModifier)))
                                                                : (fix16_to_int(inputAng) * fix16_from_int(ksgn(velocityModifier)));
         else
@@ -9352,7 +9506,9 @@ HORIZONLY:;
     else if (pPlayer->return_to_center > 0 && !TEST_SYNC_KEY(playerBits, SK_LOOK_UP) && !TEST_SYNC_KEY(playerBits, SK_LOOK_DOWN))
     {
         pPlayer->return_to_center--;
-        if (VanillaMode())
+        // The retail Tour's integer recentering settles at 101 from above.
+        // A one-unit change here affects every unassisted shot.
+        if (VanillaMode() || WORLDTOUR)
             pPlayer->q16horiz += F16(33-fix16_to_int(pPlayer->q16horiz) / 3);
         else
             pPlayer->q16horiz += F16(33)-fix16_div(pPlayer->q16horiz, F16(3));
@@ -9379,9 +9535,10 @@ HORIZONLY:;
 
     const fix16_t horiz_max = REALITY ? F16(228) : F16(HORIZ_MAX);
     const fix16_t horiz_min = REALITY ? F16(-28) : F16(HORIZ_MIN);
-    pPlayer->q16horiz = fix16_clamp(pPlayer->q16horiz + ((VanillaMode() && !pPlayer->aim_mode) ? 0 : g_player[playerNum].inputBits->q16horz), horiz_min, horiz_max);
+    pPlayer->q16horiz = fix16_clamp(pPlayer->q16horiz + ((DosVanillaMode() && !pPlayer->aim_mode) ? 0 : g_player[playerNum].inputBits->q16horz), horiz_min, horiz_max);
 
-    if (VanillaMode()) centerHoriz = !pPlayer->aim_mode;
+    if (DosVanillaMode()) centerHoriz = !pPlayer->aim_mode;
+    if (WORLDTOUR) centerHoriz = 0;
 
     if (centerHoriz && (!RR || !pPlayer->recoil))
     {
@@ -9545,7 +9702,7 @@ void P_DHProcessInput(int playerNum)
     pPlayer->oq16horiz            = pPlayer->q16horiz;
     pPlayer->oq16horizoff         = pPlayer->q16horizoff;
 
-    if (VanillaMode())
+    if (DosVanillaMode())
     {
         int horizoff = fix16_to_int(pPlayer->q16horizoff);
         if (horizoff > 0)
@@ -9869,7 +10026,7 @@ void P_DHProcessInput(int playerNum)
     {
         fix16_t const inputAng  = g_player[playerNum].inputBits->q16avel;
 
-        if (VanillaMode())
+        if (DosVanillaMode())
             pPlayer->q16angvel = (sectorLotag == ST_2_UNDERWATER) ? ((fix16_to_int(inputAng) - (fix16_to_int(inputAng) >> 3))*fix16_from_int(ksgn(velocityModifier)))
                                                                : (fix16_to_int(inputAng) * fix16_from_int(ksgn(velocityModifier)));
         else
@@ -10041,7 +10198,7 @@ HORIZONLY:;
     else if (pPlayer->return_to_center > 0 && !TEST_SYNC_KEY(playerBits, SK_LOOK_UP) && !TEST_SYNC_KEY(playerBits, SK_LOOK_DOWN))
     {
         pPlayer->return_to_center--;
-        if (VanillaMode())
+        if (DosVanillaMode())
             pPlayer->q16horiz += F16(33-fix16_to_int(pPlayer->q16horiz) / 3);
         else
             pPlayer->q16horiz += F16(33)-fix16_div(pPlayer->q16horiz, F16(3));
@@ -10054,9 +10211,9 @@ HORIZONLY:;
         pPlayer->q16horiz -= fix16_from_int(pPlayer->hard_landing<<4);
     }
 
-    pPlayer->q16horiz = fix16_clamp(pPlayer->q16horiz + ((VanillaMode() && !pPlayer->aim_mode) ? 0 : g_player[playerNum].inputBits->q16horz), F16(HORIZ_MIN), F16(HORIZ_MAX));
+    pPlayer->q16horiz = fix16_clamp(pPlayer->q16horiz + ((DosVanillaMode() && !pPlayer->aim_mode) ? 0 : g_player[playerNum].inputBits->q16horz), F16(HORIZ_MIN), F16(HORIZ_MAX));
 
-    if (VanillaMode()) centerHoriz = !pPlayer->aim_mode;
+    if (DosVanillaMode()) centerHoriz = !pPlayer->aim_mode;
 
     if (centerHoriz && (!RR || !pPlayer->recoil))
     {

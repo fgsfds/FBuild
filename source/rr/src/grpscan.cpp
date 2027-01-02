@@ -589,7 +589,7 @@ int32_t ScanGroups(char *worldTourGrp)
     }
 
     // World Tour and Atomic have different contents under the same basename.
-    if (*worldTourGrp && FindGroup(DUKE15_CRC) && !FindGroup(DUKEWT_CRC))
+    if (*worldTourGrp && !FindGroup(DUKEWT_CRC))
     {
         BUILDVFS_FIND_REC wt = {};
         wt.name = worldTourGrp;
@@ -606,6 +606,13 @@ int32_t ScanGroups(char *worldTourGrp)
 
     for (grpfile_t *grp = foundgrps; grp; )
     {
+        // The EDuke32 stopgap is a placeholder archive for this same installation.
+        if (grp->type->crcval == 1540379747 && grp->type->dependency == DUKEWT_CRC)
+        {
+            RemoveGroup(grp);
+            grp = foundgrps;
+            continue;
+        }
         if (grp->type->dependency)
         {
             if (FindGroup(grp->type->dependency) == NULL) // couldn't find dependency

@@ -954,6 +954,11 @@ void P_ResetStatus(int playerNum)
     pPlayer->movement_lock      = 0;
     pPlayer->frag_ps            = playerNum;
 
+    if (WORLDTOUR)
+    {
+        pPlayer->tourWheelWeapon = pPlayer->curr_weapon;
+        pPlayer->tourWheelTicks = 0;
+    }
     if (REALITY)
     {
         pPlayer->dn64_370 = 0;
@@ -1938,8 +1943,11 @@ void G_NewGame(int volumeNum, int levelNum, int skillNum)
 
     G_HandleAsync();
 
-    if (g_skillSoundVoice >= 0 && ud.config.SoundToggle)
+    if (g_skillSoundVoice > FX_Ok && ud.config.SoundToggle)
     {
+        // Vorbis voices start paused while their decoder opens. Resume waits
+        // for that job, so level loading cannot cut the line off at startup.
+        FX_PauseVoice(g_skillSoundVoice, false);
         while (FX_SoundActive(g_skillSoundVoice))
             G_HandleAsync();
     }
@@ -2169,7 +2177,7 @@ static void resetpspritevars(char gameMode)
 
                 s->yvel = j;
 
-                if (VanillaMode())
+                if (DosVanillaMode())
                 {
                     // Use the map palette or the DOS spawn order, independent of the local player's color.
                     if (s->pal == 0)

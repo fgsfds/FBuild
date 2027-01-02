@@ -3056,6 +3056,11 @@ void G_InitDynamicTiles(void)
     for (i=0; g_dynWeaponList[i].staticval >= 0; i++)
         DynamicWeaponMap[*(g_dynWeaponList[i].dynvalptr)] = g_dynWeaponList[i].staticval;
 
+    if (WORLDTOUR)
+        for (int tile : { WT_WEAPON, WT_AMMO, WT_FLAME, WT_FIREBALL, WT_FIREFLY, WT_BOSS5, WT_BOSS5STAY,
+                          WT_BOSS2STAY, WT_BOSS3STAY, WT_COMMENTARY, WT_COMMENTARY_PLAYING, WT_WINGS,
+                          WT_LAVA, WT_ONFIRE, WT_BUBBLE, WT_WHISP, WT_SMOKE, WT_SPLASH })
+            DynamicTileMap[tile] = tile;
     DynamicTileMap[0] = 0;
 
     g_blimpSpawnItems[0] = RPGSPRITE;
@@ -3137,6 +3142,7 @@ void G_InitDynamicTiles(void)
         WeaponPickupSprites[9] = FREEZESPRITE;
         WeaponPickupSprites[10] = HEAVYHBOMB;
         WeaponPickupSprites[11] = SHRINKERSPRITE;
+        if (WORLDTOUR) WeaponPickupSprites[WT_INCINERATOR] = WT_WEAPON;
     }
 
     // ouch... the big background image takes up a fuckload of memory and takes a second to load!

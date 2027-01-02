@@ -249,7 +249,7 @@ static bool G_ShouldConsumeVehicleSprite(int spriteNum)
 {
     // DOS used zero for a cheat mount, leaving a real vehicle in slot zero
     // behind. Enhanced play reserves only -1 for the cheat (#372).
-    return spriteNum >= 0 && (spriteNum != 0 || !VanillaMode());
+    return spriteNum >= 0 && (spriteNum != 0 || !DosVanillaMode());
 }
 
 void G_OnMotorcycle(DukePlayer_t *pPlayer, int spriteNum)
@@ -1626,7 +1626,7 @@ static int32_t G_InitActor(int32_t i, int32_t tilenum, int32_t set_movflag_uncon
     {
         SH(i) = tile.execPtr[0];
         AC_ACTION_ID(actor[i].t_data) = tile.execPtr[1];
-        AC_MOVE_ID(actor[i].t_data) = tile.legacyMove && VanillaMode() ? tile.legacyMove : tile.execPtr[2];
+        AC_MOVE_ID(actor[i].t_data) = tile.legacyMove && DosVanillaMode() ? tile.legacyMove : tile.execPtr[2];
 
         if (set_movflag_uncond || (tile.execPtr[3] && SHT(i) == 0))  // AC_MOVFLAGS
             SHT(i) = tile.execPtr[3];
@@ -1798,7 +1798,7 @@ int A_Spawn(int spriteNum, int tileNum)
                         pSprite->xrepeat = pSprite->yrepeat = 0;
                         pSprite->lotag = pSprite->hitag = 0;
                         // DOS disabled multiplayer switches by clearing their flags and size.
-                        pSprite->cstat = VanillaMode() ? 0 : 32768;
+                        pSprite->cstat = DosVanillaMode() ? 0 : 32768;
                         goto SPAWN_END;
                     }
                 }
@@ -2192,7 +2192,7 @@ default_case:
             {
                 pSprite->xrepeat = 31;
                 pSprite->yrepeat = 1;
-                pSprite->z = sector[sprite[spriteNum].sectnum].floorz - (VanillaMode() ? (40 << 8) : PHEIGHT);
+                pSprite->z = sector[sprite[spriteNum].sectnum].floorz - (DosVanillaMode() ? (40 << 8) : PHEIGHT);
             }
             else
             {
@@ -2274,6 +2274,31 @@ default_case:
                 pSprite->pal = 6;
             changespritestat(newSprite, STAT_MISC);
             break;
+        case WT_BUBBLE:
+            if (spriteNum < 0 || sprite[spriteNum].xrepeat < 30)
+            {
+                pSprite->xrepeat = pSprite->yrepeat = 0;
+                changespritestat(newSprite, STAT_MISC);
+                break;
+            }
+            pSprite->x += (krand2() & 511) - 256;
+            pSprite->y += (krand2() & 511) - 256;
+            fallthrough__;
+        case WT_WINGS:
+            pSprite->owner = spriteNum;
+            pSprite->xrepeat = pSprite->yrepeat = 1;
+            changespritestat(newSprite, STAT_MISC);
+            break;
+
+        case WT_WHISP:
+            pSprite->x += (krand2() & 255) - 128;
+            pSprite->y += (krand2() & 255) - 128;
+            pSprite->xrepeat = pSprite->yrepeat = 20;
+            Bmemcpy(&pActor->bpos, pSprite, sizeof(vec3_t));
+            changespritestat(newSprite, STAT_MISC);
+            break;
+
+        case WT_LAVA:
         case BLOODPOOL__STATIC:
         case PUKE__STATIC:
         {
@@ -2307,6 +2332,8 @@ default_case:
 
             if (sector[sectNum].lotag == ST_1_ABOVE_WATER)
             {
+                if (WORLDTOUR && pSprite->picnum == WT_LAVA)
+                    pSprite->xrepeat = pSprite->yrepeat = 0;
                 changespritestat(newSprite, STAT_MISC);
                 break;
             }
@@ -2326,6 +2353,8 @@ default_case:
             pSprite->cstat |= 32;
             if (REALITY)
                 pSprite->cstat |= 16384;
+            if (WORLDTOUR && pSprite->picnum == WT_LAVA)
+                pSprite->z = getflorzofslope(sectNum, pSprite->x, pSprite->y) - 200;
             if (RR) goto rrbloodpool_fallthrough;
             fallthrough__;
         }
@@ -2342,13 +2371,13 @@ default_case:
         case BLOODSPLAT4__STATIC:
 rrbloodpool_fallthrough:
             pSprite->cstat |= 16;
-            if (REALITY)
+            if (REALITY || WORLDTOUR)
                 pSprite->cstat |= 16384;
             pSprite->xrepeat = 7 + (krand2() & 7);
             pSprite->yrepeat = 7 + (krand2() & 7);
             pSprite->z -= ZOFFSET2;
 
-            if (pSprite->picnum == BLOODPOOL && !VanillaMode())
+            if (pSprite->picnum == BLOODPOOL && !DosVanillaMode())
                 pSprite->cstat |= 32768;
 
             if (spriteNum >= 0 && (sprite[spriteNum].pal == 6 || (REALITY && sprite[spriteNum].picnum == NEWBEAST)))
@@ -2918,6 +2947,7 @@ rrbloodpool_fallthrough:
         case EXPLOSION2BOT__STATIC:
             if (REALITY && pSprite->picnum == EXPLOSION2BOT) goto default_case;
             fallthrough__;
+        case WT_ONFIRE:
         case BURNING__STATIC:
         case BURNING2__STATIC:
         case SMALLSMOKE__STATIC:
@@ -2950,7 +2980,7 @@ rrbloodpool_fallthrough:
             }
             else if (!RR && pSprite->picnum == SHRINKEREXPLOSION)
                 pSprite->xrepeat = pSprite->yrepeat = 32;
-            else if (pSprite->picnum == SMALLSMOKE)
+            else if (pSprite->picnum == SMALLSMOKE || (WORLDTOUR && pSprite->picnum == WT_ONFIRE))
             {
                 // 64 "money"
                 pSprite->xrepeat = pSprite->yrepeat = RR ? 12 : 24;
@@ -2975,8 +3005,8 @@ rrbloodpool_fallthrough:
                     pSprite->cstat |= 8;
             }
 
-            if (!VanillaMode())
-                pSprite->cstat |= CSTAT_SPRITE_RESERVED4;
+            if (!DosVanillaMode())
+                pSprite->cstat |= WORLDTOUR ? CSTAT_SPRITE_RESERVED5 : CSTAT_SPRITE_RESERVED4;
 
             if (spriteNum >= 0)
             {
@@ -2984,6 +3014,14 @@ rrbloodpool_fallthrough:
 
                 if (pSprite->z > floorZ-ZOFFSET4)
                     pSprite->z = floorZ-ZOFFSET4;
+            }
+            if (WORLDTOUR && pSprite->picnum == WT_ONFIRE)
+            {
+                pSprite->x += (krand2() & 255) - 128;
+                pSprite->y += (krand2() & 255) - 128;
+                pSprite->z -= krand2() % (40 << 8);
+                pSprite->cstat |= 128;
+                Bmemcpy(&pActor->bpos, pSprite, sizeof(vec3_t));
             }
 
             changespritestat(newSprite, STAT_MISC);
@@ -3116,12 +3154,25 @@ rrbloodpool_fallthrough:
             changespritestat(newSprite, STAT_STANDABLE);
             break;
         case TOUCHPLATE__STATIC:
+            // World Tour can put several mode-specific plates in the same sector.
+            // Drop inactive plates before they modify the floor or fire twice.
+            if (WORLDTOUR && pSprite->pal >= 1 && pSprite->pal <= 3)
+            {
+                int const mode = (!g_netServer && ud.multimode < 2) ? 1 :
+                    (GTFLAGS(GAMETYPE_PLAYERSFRIENDLY) ? 2 : 3);
+                if (pSprite->pal != mode)
+                {
+                    pSprite->xrepeat = pSprite->yrepeat = 0;
+                    changespritestat(newSprite, STAT_MISC);
+                    break;
+                }
+            }
             T3(newSprite) = sector[sectNum].floorz;
 
             if (sector[sectNum].lotag != ST_1_ABOVE_WATER && sector[sectNum].lotag != ST_2_UNDERWATER)
                 sector[sectNum].floorz = pSprite->z;
 
-            if (pSprite->pal && (g_netServer || ud.multimode > 1))
+            if (pSprite->pal && (!WORLDTOUR || pSprite->pal > 3) && (g_netServer || ud.multimode > 1))
             {
                 pSprite->xrepeat=pSprite->yrepeat=0;
                 changespritestat(newSprite, STAT_MISC);
@@ -3160,6 +3211,13 @@ rrbloodpool_fallthrough:
             changespritestat(newSprite, STAT_STANDABLE);
             break;
 
+        case WT_COMMENTARY:
+        case WT_COMMENTARY_PLAYING:
+            pSprite->cstat = 32768;
+            pSprite->xrepeat = pSprite->yrepeat = 0;
+            changespritestat(newSprite, STAT_MISC);
+            break;
+
         case TARGET__STATIC:
         case DUCK__STATIC:
         case LETTER__STATIC:
@@ -3177,6 +3235,9 @@ rrbloodpool_fallthrough:
         case BOSS1STAYPUT__STATIC:
         case PIGCOPDIVE__STATIC:
         case COMMANDERSTAYPUT__STATIC:
+        case WT_BOSS2STAY:
+        case WT_BOSS3STAY:
+        case WT_BOSS5STAY:
         case BOSS4STAYPUT__STATIC:
             if (!REALITY && pSprite->picnum == NEWBEASTSTAYPUT) goto default_case;
             if (REALITY && pSprite->picnum == BOSS4STAYPUT) goto default_case;
@@ -3187,6 +3248,8 @@ rrbloodpool_fallthrough:
         case BOSS2__STATIC:
         case BOSS3__STATIC:
         case BOSS4__STATIC:
+        case WT_FIREFLY:
+        case WT_BOSS5:
         case ROTATEGUN__STATIC:
         case GREENSLIME__STATIC:
             if (REALITY && pSprite->picnum == BOSS4) goto default_case;
@@ -3248,12 +3311,14 @@ rrbloodpool_fallthrough:
             }
 
             if ((!REALITY && pSprite->picnum == BOSS4STAYPUT) || pSprite->picnum == BOSS1 || pSprite->picnum == BOSS2 ||
-                pSprite->picnum == BOSS1STAYPUT || pSprite->picnum == BOSS3 || (!REALITY && pSprite->picnum == BOSS4))
+                pSprite->picnum == BOSS1STAYPUT || pSprite->picnum == BOSS3 || (!REALITY && pSprite->picnum == BOSS4) ||
+                (WORLDTOUR && (pSprite->picnum == WT_BOSS2STAY || pSprite->picnum == WT_BOSS3STAY ||
+                               pSprite->picnum == WT_BOSS5 || pSprite->picnum == WT_BOSS5STAY)))
             {
                 if (spriteNum >= 0 && sprite[spriteNum].picnum == RESPAWN)
                     pSprite->pal = sprite[spriteNum].pal;
 
-                if (pSprite->pal)
+                if (pSprite->pal && (!WORLDTOUR || pSprite->pal != 22))
                 {
                     pSprite->clipdist = 80;
                     pSprite->xrepeat  = pSprite->yrepeat = 40;
@@ -3790,6 +3855,8 @@ rr_badguy:
         case SHOTGUNSPRITE__STATIC:
         case RPGSPRITE__STATIC:
         case SHRINKERSPRITE__STATIC:
+        case WT_WEAPON:
+        case WT_AMMO:
         case FREEZESPRITE__STATIC:
         case DEVISTATORSPRITE__STATIC:
 
@@ -7756,6 +7823,12 @@ static void A_InitEnemyFlags(void)
         for (bssize_t i=ARRAY_SIZE(GreenSlimeFoodEnemies)-1; i>=0; i--)
             SETFLAG(GreenSlimeFoodEnemies[i], SFLAG_GREENSLIMEFOOD);
     }
+    if (WORLDTOUR)
+    {
+        SETFLAG(WT_FIREFLY, SFLAG_HARDCODED_BADGUY | SFLAG_BADGUY_TILE);
+        for (int tile : { WT_BOSS2STAY, WT_BOSS3STAY, WT_BOSS5, WT_BOSS5STAY })
+            SETFLAG(tile, SFLAG_HARDCODED_BADGUY | SFLAG_BADGUY_TILE | SFLAG_NODAMAGEPUSH);
+    }
 }
 #undef SETFLAG
 
@@ -8138,7 +8211,8 @@ static bool G_SelectCampaignSaves()
     };
 
     const char *campaign = "duke3d";
-    if (RR66) campaign = "route66";
+    if (WORLDTOUR) campaign = "world-tour";
+    else if (RR66) campaign = "route66";
     else if (RRRA) campaign = "rides-again";
     else if (DEER) campaign = "deer-hunt";
     else if (RR) campaign = "redneck";
@@ -8306,6 +8380,8 @@ int app_main(int argc, char const * const * argv)
     if (g_appProfile.listGames)
     {
         g_appProfile.printDiscovery(ud.setup.bpp);
+        // Duplicate basenames from Steam libraries can have absolute paths.
+        pathsearchmode = 1;
         for (auto *entry = foundgrps; entry; entry = entry->next)
             g_appProfile.printGame(entry->type->name, entry->filename, entry == g_selectedGrp);
         fflush(stdout);
@@ -8327,7 +8403,7 @@ int app_main(int argc, char const * const * argv)
 #endif
 
     G_LoadGroups(!g_noAutoLoad && !ud.setup.noautoload);
-    if (g_appProfile.dosRecording && !VanillaModeSupported())
+    if (g_appProfile.dosRecording && !DosDemoSupported())
     {
         LOG_F(ERROR, "This game has no DOS recording format. Use .edm.");
         return 2;
@@ -9026,7 +9102,7 @@ int G_DoMoveThings(void)
         if (g_gametypeFlags[ud.coop] & GAMETYPE_TDM)
             g_player[i].ps->palookup = g_player[i].pcolor = G_GetTeamPalette(g_player[i].ps->team);
 
-        if (!VanillaMode() && sprite[g_player[i].ps->i].pal != 1)
+        if (!DosVanillaMode() && sprite[g_player[i].ps->i].pal != 1)
             sprite[g_player[i].ps->i].pal = g_player[i].pcolor;
 
         if (!DEER)

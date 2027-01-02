@@ -26,10 +26,13 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "renderlayer.h" // for win_gethwnd()
 #include "al_midi.h"
 #include <atomic>
+#include <unordered_map>
+#include <vector>
 
 #define DQSIZE 128
 
 int32_t g_numEnvSoundsPlaying, g_highestSoundIdx = 0;
+int32_t g_worldTourVoice = 0;
 
 static int32_t MusicIsWaveform = 0;
 static char *MusicPtr = NULL;
@@ -733,6 +736,42 @@ void S_Cleanup(void)
     }
 }
 
+// Choose at playback time, since sound precaching precedes episode selection.
+// Keep the original cache handles intact when the user switches episodes.
+struct SoundClip { char *ptr; int32_t size; };
+static SoundClip S_VoiceClip(int num, int episode)
+{
+    auto const &snd = g_sounds[num];
+    SoundClip const normal = { snd.ptr, snd.siz };
+    if (!WORLDTOUR || !g_worldTourVoice || !(snd.m & SF_TALK) || (g_worldTourVoice == 1 && episode == 4))
+        return normal;
+
+    static std::unordered_map<int, std::vector<char>> clips;
+    auto const entry = clips.emplace(num, std::vector<char>());
+    auto &clip = entry.first->second;
+    if (entry.second)
+    {
+        auto *base = Bstrrchr(snd.filename, '\\');
+        if (!base) base = Bstrrchr(snd.filename, '/');
+        char path[BMAX_PATH];
+        if ((unsigned)Bsnprintf(path, sizeof(path), "sound/Legacy_DukeTalk_OGG/%s",
+                                base ? base + 1 : snd.filename) >= sizeof(path))
+            return normal;
+        int const fp = S_OpenAudio(path, g_loadFromGroupOnly, 0);
+        if (fp >= 0)
+        {
+            int const size = kfilelength(fp);
+            if (size > 0 && size < 16*1024*1024)
+            {
+                clip.resize(size);
+                if (kread(fp, clip.data(), size) != size) clip.clear();
+            }
+            kclose(fp);
+        }
+    }
+    return clip.empty() ? normal : SoundClip{ clip.data(), (int32_t)clip.size() };
+}
+
 // returns number of bytes read
 int32_t S_LoadSound(int num)
 {
@@ -1029,7 +1068,8 @@ int S_PlaySound3D(int num, int spriteNum, const vec3_t *pos)
     }
     else
     {
-        voice = FX_Play3D(snd.ptr, snd.siz, repeatp ? FX_LOOP : FX_ONESHOT, pitch, sndang >> 4, sndist >> 6,
+        auto const clip = S_VoiceClip(sndNum, ud.volume_number);
+        voice = FX_Play3D(clip.ptr, clip.size, repeatp ? FX_LOOP : FX_ONESHOT, pitch, sndang >> 4, sndist >> 6,
                           snd.pr, snd.volume, (sndNum * MAXSOUNDINSTANCES) + sndSlot);
     }
 
@@ -1048,7 +1088,7 @@ int S_PlaySound3D(int num, int spriteNum, const vec3_t *pos)
     return voice;
 }
 
-int S_PlaySound(int num)
+int S_PlaySound(int num, int episode)
 {
     int sndnum;
 
@@ -1096,9 +1136,10 @@ int S_PlaySound(int num)
     }
     else
     {
-        voice = (snd.m & SF_LOOP) ? FX_Play(snd.ptr, snd.siz, 0, -1, pitch, LOUDESTVOLUME, LOUDESTVOLUME,
+        auto const clip = S_VoiceClip(num, episode < 0 ? ud.volume_number : episode);
+        voice = (snd.m & SF_LOOP) ? FX_Play(clip.ptr, clip.size, 0, -1, pitch, LOUDESTVOLUME, LOUDESTVOLUME,
                                             LOUDESTVOLUME, snd.pr, snd.volume, (num * MAXSOUNDINSTANCES) + sndnum)
-                                  : FX_Play3D(snd.ptr, snd.siz, FX_ONESHOT, pitch, 0, 255 - LOUDESTVOLUME, snd.pr, snd.volume,
+                                  : FX_Play3D(clip.ptr, clip.size, FX_ONESHOT, pitch, 0, 255 - LOUDESTVOLUME, snd.pr, snd.volume,
                                               (num * MAXSOUNDINSTANCES) + sndnum);
     }
 

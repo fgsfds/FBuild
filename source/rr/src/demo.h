@@ -59,8 +59,10 @@ void G_OpenDemoWrite(void);
 void Demo_PlayFirst(int32_t prof, int32_t exitafter);
 void Demo_SetFirst(const char *demostr);
 
+bool DosDemoSupported(void);
 bool VanillaModeSupported(void);
-bool VanillaMode(void);
+bool VanillaMode(void);     // Original rules for this game, including Gearbox World Tour.
+bool DosVanillaMode(void);  // Only for behavior specific to the DOS executables.
 int32_t Demo_IsProfiling(void);
 
 #if KRANDDEBUG

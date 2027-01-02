@@ -31,6 +31,43 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 #include "osd.h"
 #include "crc32.h"
+#include <string>
+#include <unordered_map>
+
+// The retail CONs refer to the localization table for episode, map, skill and quote text.
+static void C_WorldTourString(char *text, size_t capacity)
+{
+    if (!WORLDTOUR || text[0] != '#') return;
+    static auto const strings = [] {
+        std::unordered_map<std::string, std::string> table;
+        int const file = kopen4load("locale/english/strings.txt", 0);
+        if (file < 0) return table;
+        int const size = kfilelength(file);
+        std::string data;
+        if (size > 0 && size < 4*1024*1024)
+        {
+            data.resize(size);
+            if (kread(file, &data[0], size) != size) data.clear();
+        }
+        kclose(file);
+        size_t pos = 0;
+        while (pos < data.size())
+        {
+            size_t const end = data.find_first_of("\r\n", pos);
+            auto const line = data.substr(pos, end - pos);
+            size_t const key = line.find_first_of(" \t");
+            size_t const begin = line.find('"');
+            size_t const last = line.rfind('"');
+            if (line[0] == '#' && key < begin && begin < last)
+                table[line.substr(0, key)] = line.substr(begin + 1, last - begin - 1);
+            if (end == std::string::npos) break;
+            pos = end + 1;
+        }
+        return table;
+    }();
+    auto const it = strings.find(text);
+    if (it != strings.end()) Bstrncpyz(text, it->second.c_str(), capacity);
+}
 
 #define LINE_NUMBER (g_lineNumber << 12)
 
@@ -188,6 +225,7 @@ static tokenmap_t const vm_keywords[] =
     { "ifsquished",             CON_IFSQUISHED },
     { "ifstrength",             CON_IFSTRENGTH },
     { "iftipcow",               CON_IFTIPCOW },
+    { "ifplaybackon",           CON_IFPLAYBACKON },
     { "ifpupwind",              CON_IFPUPWIND },
     { "ifvare",                 CON_IFVARE },
     { "ifvarg",                 CON_IFVARG },
@@ -1051,6 +1089,8 @@ void G_DoGameStartup(const int32_t *params)
     g_freezerSelfDamage = params[j++];
     g_deleteQueueSize   = clamp(params[j++], 0, 1024);
     g_tripbombLaserMode = params[j++];
+    if (WORLDTOUR)
+        g_player[0].ps->max_ammo_amount[WT_INCINERATOR] = params[j++];
 
     if (RRRA)
     {
@@ -1530,6 +1570,11 @@ static int32_t C_ParseCommand(int32_t loop)
                     }
                     tempbuf[j+1] = '\0';
 
+                    if (WORLDTOUR && !Bstrchr(tempbuf + 1, '/') && Bstrlen(tempbuf) + 6 < sizeof(tempbuf))
+                    {
+                        Bmemmove(tempbuf + 7, tempbuf + 1, Bstrlen(tempbuf));
+                        Bmemcpy(tempbuf, "/music/", 7);
+                    }
                     C_DefineMusic(k, i, tempbuf);
 
                     textptr += j;
@@ -2200,6 +2245,7 @@ ifvar:
         case CON_IFCANSHOOTTARGET:
         case CON_IFHITSPACE:
         case CON_IFOUTSIDE:
+        case CON_IFPLAYBACKON:
         case CON_IFMULTIPLAYER:
         case CON_IFINSPACE:
         case CON_IFBULLETNEAR:
@@ -2338,6 +2384,7 @@ ifvar:
             }
             g_volumeCnt = j+1;
             g_volumeNames[j][i] = '\0';
+            C_WorldTourString(g_volumeNames[j], sizeof(g_volumeNames[j]));
             continue;
 
         case CON_DEFINESKILLNAME:
@@ -2375,6 +2422,7 @@ ifvar:
             }
 
             g_skillNames[j][i] = '\0';
+            C_WorldTourString(g_skillNames[j], sizeof(g_skillNames[j]));
 
             for (i=0; i<MAXSKILLS; i++)
                 if (g_skillNames[i][0] == 0)
@@ -2426,6 +2474,12 @@ ifvar:
             }
             tempbuf[i+1] = '\0';
 
+            // USER.CON lists a placeholder after the eight installed maps.
+            if (WORLDTOUR && j == 4 && k == 8 && !Bstrcasecmp(tempbuf, "/maps/E5L9.map") && !testkopen(tempbuf, 0))
+            {
+                C_NextLine();
+                continue;
+            }
             Bcorrectfilename(tempbuf,0);
 
             if (g_mapInfo[j *MAXLEVELS+k].filename == NULL)
@@ -2473,6 +2527,7 @@ ifvar:
             }
 
             tempbuf[i] = '\0';
+            C_WorldTourString(tempbuf, sizeof(tempbuf));
 
             if (g_mapInfo[j*MAXLEVELS+k].name == NULL)
                 g_mapInfo[j*MAXLEVELS+k].name = (char *)Xcalloc(Bstrlen(tempbuf)+1,sizeof(uint8_t));
@@ -2532,7 +2587,10 @@ ifvar:
             }
 
             if ((unsigned)k < MAXQUOTES)
+            {
                 *(apStrings[k]+i) = '\0';
+                C_WorldTourString(apStrings[k], MAXQUOTELEN);
+            }
             continue;
 
         case CON_DEFINESOUND:
@@ -2700,7 +2758,7 @@ ifvar:
 
         case CON_GAMESTARTUP:
             {
-                int32_t params[34];
+                int32_t params[34] = {};
 
                 g_scriptPtr--;
                 for (j = 0; j < 34; j++)
@@ -2723,8 +2781,8 @@ ifvar:
                             g_scriptVersion = 14;*/
                         break;
                     }
-                    /*else
-                        g_scriptVersion = 16;*/
+                    if (WORLDTOUR && j == 29)
+                        g_scriptVersion = 16;
                 }
 
                 /*
@@ -2896,7 +2954,7 @@ void C_Compile(const char *fileName)
     for (char * m : g_scriptModules)
     {
         C_Include(m);
-        free(m);
+        Xfree(m);
     }
     g_scriptModules.clear();
 

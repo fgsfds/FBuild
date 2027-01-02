@@ -337,6 +337,13 @@ bool buildvfs_resolve_path(char *path)
 #endif
 }
 
+bool (*buildvfs_allow_loose)(const char *path) = nullptr;
+
+static bool tryLooseFile(char *path)
+{
+    return buildvfs_resolve_path(path) && (!buildvfs_allow_loose || buildvfs_allow_loose(path));
+}
+
 int32_t findfrompath(const char *fn, char **where)
 {
     // pathsearchmode == 0: tests current dir and then the dirs of the path stack
@@ -349,7 +356,7 @@ int32_t findfrompath(const char *fn, char **where)
     if (pathsearchmode)
     {
         char *candidate = Xstrdup(fn);
-        if (buildvfs_resolve_path(candidate))
+        if (tryLooseFile(candidate))
         {
             *where = candidate;
             return 0;
@@ -382,7 +389,7 @@ int32_t findfrompath(const char *fn, char **where)
     {
         strcpy(pfn, sp ? sp->path : "./");
         strcat(pfn, ffn);
-        if (buildvfs_resolve_path(pfn))
+        if (tryLooseFile(pfn))
         {
             *where = pfn;
             Xfree(ffn);

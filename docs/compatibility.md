@@ -2,6 +2,26 @@
 
 These notes cover changes since the upstream base `af094bfa6`. Use `git log --oneline upstream/master..HEAD` for the current difference and `git log -p -- <path>` for implementation history.
 
+### World Tour
+
+The native profile uses the Steam release (app 434050) with Rednukem’s renderer and gameplay code. Use the original installation with the loose files intact. The launcher checks for all eight Episode 5 maps, six scripts and four additional ART files. The separate Atomic profile remains available with only the recognized GRP.
+
+Native support includes English text, episode music, widescreen weapon art, mode-specific touchplates, Fireflies, the final boss and the Incinerator. Saves use `saves/rednukem/world-tour`. The Atomic profile shares ordinary Duke saves. Only Atomic supports DOS rules and DMO playback. World Tour EDMs require matching game scripts.
+
+World Tour vanilla targets Gearbox build 386. Keep its gameplay stable even where DOS Duke differs. Use `VanillaMode()` to protect the original rules from enhancements. Use `DosVanillaMode()` only where a behavior is specific to the DOS executable. Do not route World Tour through the DOS movement, projectile or scripting branches merely because vanilla is enabled.
+
+World Tour records the active single-player rules at the start of an EDM. Bit 2 of the demo header’s `synccompress` field marks enhanced World Tour recordings. Unmarked World Tour EDMs use the original Gearbox rules. Bits 0 and 1 retain their compression and seed meanings. Playback overrides the preference for that demo alone. Other games retain their existing format rules.
+
+When choosing a skill, finish the voice line before the level clears sounds. Choose the voice set for the selected episode, which can differ from the level still active in the menu.
+
+The Incinerator spends no ammo underwater and fires every 15 ticks while held on land. With both weapons on **0**, an empty Incinerator can switch to the Freezethrower. An empty Freezethrower follows the classic weapon preference list even when the Incinerator has fuel.
+
+Palette 21 Overlords and Cycloid Emperors use half the usual rocket offsets and spread. Palette 22 uses full-size shots.
+
+Weapon cycling previews a choice for 26 ticks. Fire confirms it early. FBuild uses a fixed six-tick repeat interval for deterministic EDM playback. Gearbox can sample a held key on the sixth or seventh tick, so closely spaced repeats can select differently.
+
+The retail campaign has not been played continuously through the final map. Gearbox’s renderer, normal maps, dynamic lighting, rewind, commentary playback, Steam achievements and Workshop integration are outside this implementation. Commentary markers are hidden.
+
 ### Discovery, command lines and profiles
 
 - The four published ports resolve config, logs, saves, demos, screenshots and caches through [AppProfile](../source/build/include/app_profile.h). Keep the launch directory independent of the [profile](../README.md#profiles-and-saves). Keep generated settings and user scripts separate. Load shared autoexec first and port-specific autoexec last. Do not restore implicit imports of legacy settings. Run `python tests/demos/profiles.py` with the four Windows release builds in `output/` for startup regression coverage.

@@ -1134,7 +1134,7 @@ static void VM_Fall(int const spriteNum, spritetype * const pSprite)
                 {
                     A_Spawn(vm.spriteNum, ROCK2);
                     A_Spawn(vm.spriteNum, ROCK2);
-                    if (VanillaMode())
+                    if (DosVanillaMode())
                         A_DeleteSprite(vm.spriteNum);
                     else
                         vm.flags |= VM_SAFEDELETE;
@@ -1146,7 +1146,7 @@ static void VM_Fall(int const spriteNum, spritetype * const pSprite)
                 {
                     A_DoGuts(vm.spriteNum, JIBS6, 5);
                     A_PlaySound(SQUISHED, vm.spriteNum);
-                    if (VanillaMode())
+                    if (DosVanillaMode())
                         A_DeleteSprite(vm.spriteNum);
                     else
                         vm.flags |= VM_SAFEDELETE;
@@ -1156,7 +1156,7 @@ static void VM_Fall(int const spriteNum, spritetype * const pSprite)
             {
                 if (vm.pSprite->picnum == ROCK2)
                 {
-                    if (VanillaMode())
+                    if (DosVanillaMode())
                         A_DeleteSprite(vm.spriteNum);
                     else
                         vm.flags |= VM_SAFEDELETE;
@@ -1167,7 +1167,7 @@ static void VM_Fall(int const spriteNum, spritetype * const pSprite)
         {
             if (vm.pSprite->picnum == AMMO)
             {
-                if (VanillaMode())
+                if (DosVanillaMode())
                     A_DeleteSprite(vm.spriteNum);
                 else
                     vm.flags |= VM_SAFEDELETE;
@@ -1819,7 +1819,7 @@ GAMEEXEC_STATIC void VM_Execute(native_t loop)
 
                 // DOS advanced one more instruction. The invalid opcode
                 // fallback below handles scripts that relied on this.
-                if (VanillaMode())
+                if (DosVanillaMode())
                     insptr++;
                 continue;
 
@@ -2583,6 +2583,7 @@ GAMEEXEC_STATIC void VM_Execute(native_t loop)
                 VM_CONDITIONAL(sector[vm.pSprite->sectnum].ceilingstat & 1);
                 continue;
 
+            case CON_IFPLAYBACKON: VM_CONDITIONAL(0); continue; // Gearbox rewind is unavailable.
             case CON_IFMULTIPLAYER: VM_CONDITIONAL((g_netServer || g_netClient || ud.multimode > 1)); continue;
 
             case CON_OPERATE:
