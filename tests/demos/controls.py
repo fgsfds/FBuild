@@ -387,7 +387,7 @@ def vehicle_modes(entry, stage, wd, recording):
             require(not mismatch, ("enhanced play vs recording", mismatch))
 
 
-def check_recording(entry, wd, raw, lines):
+def check_recording(entry, wd, raw, lines, *, extra_sync_flags=0):
     from porttrace import STRIDE
 
     ticks = entry[3]["ticks"]
@@ -396,7 +396,7 @@ def check_recording(entry, wd, raw, lines):
             "Missing EDM header, synchronization block or trailer")
     config = entry[3].get("config", {})
     diffs = config.get("diffs", 1)
-    sync = config.get("synccompress", 1) | (config.get("seeds", 1) << 1)
+    sync = config.get("synccompress", 1) | (config.get("seeds", 1) << 1) | extra_sync_flags
     require(data[25:28] == bytes((diffs, config.get("diffcompress", 1), sync)), "Wrong EDM recording options")
     require(struct.unpack_from("<I", data, 28)[0] == ticks+1, "Wrong EDM header count")
     require(only(lines, "closed") == (ticks+1, 0, 1), "EDM was not finalized")

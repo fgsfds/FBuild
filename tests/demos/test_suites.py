@@ -116,18 +116,18 @@ class Boundaries(unittest.TestCase):
                 p.write_bytes(b"unchanged")
             lock = base / "dos.lock.json"
             lock.write_text(json.dumps(frozen.inventory(base)))
-            frozen.verify(base)
+            frozen.verify_dos(base)
             for p in (base / "expected/first.json", base / "fixtures/cases/duke/first/TEST.DMO"):
                 p.write_bytes(b"tampered")
                 with self.assertRaisesRegex(ValueError, "Frozen DOS data"):
-                    frozen.verify(base)
+                    frozen.verify_dos(base)
                 p.unlink()
                 with self.assertRaisesRegex(ValueError, "Frozen DOS data"):
-                    frozen.verify(base)
+                    frozen.verify_dos(base)
                 p.write_bytes(b"unchanged")
             (base / "fixtures/new").touch()
             with self.assertRaisesRegex(ValueError, "Frozen DOS data"):
-                frozen.verify(base)
+                frozen.verify_dos(base)
 
 
 class Observations(unittest.TestCase):

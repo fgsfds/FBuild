@@ -20,7 +20,7 @@ For Duke 64, put a US ROM in `tests/demos/local/duke64/duke.n64`. The harness re
 
 ## Local demo regression tests
 
-Use [tests/demos](../tests/demos/README.md) from the repo root. **Run and validate demos locally in FBuild fast-forward mode only.** Treat the saved DOS expectations as verified and authoritative. Skip DOS playback, including for failures. When specifically asked to author and verify new demos in DOS, establish their references there before their first FBuild run. Keep the suite out of GitHub Actions, ordinary builds and publication. The runner records differences and continues through the remaining cases.
+Use [tests/demos](../tests/demos/README.md) from the repo root. **Run and validate demos locally in FBuild fast-forward mode only.** Treat the saved DOS and Gearbox World Tour expectations as verified and immutable. Skip both original executables during routine validation, including for failures. When specifically asked to author and verify new demos in DOS, establish their references there before their first FBuild run. Keep the suite out of GitHub Actions, ordinary builds and publication. The runner records differences and continues through the remaining cases.
 
 | Game | Inputs and coverage | Checks |
 | --- | --- | ---: |
@@ -36,7 +36,7 @@ Use [tests/demos](../tests/demos/README.md) from the repo root. **Run and valida
 | NotBlood (`notblood`) | Same 247 DOS checks, both writers, fast switching, explosives, enemy and projectile settings, player speed and E4M3 water jumps | 299 |
 | Witchaven I and II (`wh1`, `wh2`), TekWar (`tw`) | DOS keyboard replays for idle, wall collision, jump, crouch and opening map movement at three fixed cycle settings | 15 each |
 
-The default run makes **2,938 checks** in the four released ports. It has two reference sets.
+The default run makes **2,938 checks** in the four released ports. The separate [World Tour suite](#world-tour) requires the Steam installation. Both frozen inventories are checked before any enhanced update.
 
 - **DOS** uses original or verified DEM, DMO and VCR files plus the keyboard recordings for the experimental games. The [lock](../tests/demos/dos.lock.json) protects the inputs and [DOS observations](../tests/demos/expected/). Preserve all existing bytes and results. For new DOS coverage, verify new inputs with the original executable before testing FBuild. Append new cases separately and review their lock changes. Never change an established expectation to accommodate a port.
 - **Enhanced** plays [136 stored EDMs](../tests/demos/enhanced/edm/) with vanilla disabled by the file. The [78 Rednukem recordings](../tests/demos/enhanced/edm/rednukem/) contain x64 snapshots of generated test rooms. Use [the fixture capture procedure](../tests/demos/README.md#updating-enhanced-references) to keep game text, other levels and memory addresses out of those files. The suite also runs 42 recorder checks and 138 controls. Retain direct inputs for recording, controller polling, startup and unrecorded gameplay comparisons.
@@ -93,6 +93,15 @@ python tests/demos/run.py --sets controls recording
 python tests/demos/run.py --match '^duke/custom/lean-right$' --keep
 python tests/demos/inspect_demo.py duke/custom/lean-right
 ```
+
+### World Tour
+
+The [World Tour suite](../tests/demos/README.md#world-tour) checks 85 rooms against 13,714 ticks from Gearbox build 386. Its [lock](../tests/demos/worldtour.lock.json) protects both the captured Gearbox keys and results and the corresponding FBuild EDMs. Run `python tests/demos/worldtour.py --audit` without game data. Never update the locked files after a port change.
+
+After changing Rednukem gameplay, run `python tests/demos/worldtour.py` with Steam World Tour installed and the observer built. The runner compares a normal vanilla game driven by the original keys and a frozen EDM started with vanilla disabled in the profile. Both must use Gearbox rules. Enhanced play can change independently. Disposable recordings verify both modes with the opposite playback preference. The suite also checks game discovery, resource isolation, all eight map starts, skill selection speech, exit routing and the return to the main menu.
+
+Use `python tests/demos/worldtour.py --compare-gearbox` to repeat the [Gearbox comparison](../tests/demos/README.md#gearbox-comparison) with Steam build 386. Gearbox runs on a private desktop in a noninteractive window station to keep focus and mouse capture separate from the user’s desktop. The harness reports direct demo loading separately from gameplay measured through the translated key stream. Only repeat this live retail comparison when specifically requested. It writes its own report without updating either reference set.
+
 
 ### Historical fast-forward results
 

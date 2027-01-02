@@ -353,6 +353,8 @@ static void redOptions()
 // Identify the loaded ruleset, since these games share Rednukem and DMO version 117.
 static int redGame()
 {
+    if (WORLDTOUR)
+        return 10;
     if (RR)
         return RRRA ? 3 : 2;
     if (WW2GI)
@@ -372,7 +374,15 @@ static int redGame()
 
 static void redTick(int left, int index, const input_t *a)
 {
-    if (!tick)
+    if (WORLDTOUR && getenv("CC_WORLD_TOUR"))
+    {
+        // Check the effective rules on every update, including across EDM
+        // snapshots. Never apply DOS-specific behavior to the Gearbox game.
+        checkRules(number("CC_EXPECT_VANILLA"), number("CC_VANILLA_PREF"));
+        if (!VanillaModeSupported() || DosDemoSupported() || DosVanillaMode())
+            exit(166);
+    }
+    else if (!tick)
     {
         const char *action = getenv("CC_CONTROL");
         bool const edm = action && !number("CC_DOS_WRITER")
@@ -463,8 +473,10 @@ static void redTick(int left, int index, const input_t *a)
         }
         v[92] = p.inv_amount[GET_SHIELD];
         static int const slots[] = { number("CC_SLOT0", -1), number("CC_SLOT1", -1), number("CC_SLOT2", -1) };
-        for (int i = 0; i < 3 && (unsigned)slots[i] < MAXSPRITES; ++i)
+        for (int i = 0; i < 3; ++i)
         {
+            if ((unsigned)slots[i] >= MAXSPRITES)
+                continue;
             auto const &s = sprite[slots[i]];
             int32_t *a = &v[64 + 9*i];
             a[0] = s.picnum;
@@ -477,6 +489,62 @@ static void redTick(int left, int index, const input_t *a)
             a[7] = s.cstat;
             a[8] = s.owner;
         }
+    }
+    if (WORLDTOUR && getenv("CC_WORLD_TOUR"))
+    {
+        // A fixture is one authored rectangle, or two for the Firefly pit.
+        // Never allow a campaign level into an EDM. The Python audit also
+        // verifies every vertex of the snapshot against the authored room.
+        if (getenv("CC_EDM_FIXTURE") && ((numsectors != 1 && numsectors != 2) || numwalls != 4*numsectors))
+            exit(171);
+        int const tiles[] = { WT_FIREBALL, WT_LAVA, WT_FLAME, WT_FIREFLY, WT_BOSS5, WT_COMMENTARY,
+                              TOUCHPLATE, WT_ONFIRE, WT_WINGS, WT_CORPSE, WT_SPLASH, WT_BUBBLE, WT_WHISP,
+                              WT_SHRINK, WT_GROW, WT_SMOKE, WT_WEAPON, WT_AMMO, RPG, BLOODSPLAT1 };
+        int const fields[] = { 64, 65, 66, 67, 68, 69, 70, 71, 72, 76, 77, 78, 79, 80, 81, 94, 88, 90, 42, 43 };
+        static_assert(ARRAY_SIZE(tiles) == ARRAY_SIZE(fields), "World Tour trace layout");
+        // Reuse the actor sector and owner and the Redneck-only counters.
+        // Clear their slots before counting, including the four splat tiles.
+        for (int field : fields) v[field] = 0;
+        uint32_t poses = 0;
+        for (int i = 0; i < MAXSPRITES; ++i)
+        {
+            auto const &s = sprite[i];
+            if (s.statnum >= MAXSTATUS || !s.xrepeat || ((s.cstat & 32768) && s.picnum != TOUCHPLATE))
+                continue;
+            int const tile = s.picnum == WT_COMMENTARY_PLAYING ? WT_COMMENTARY : s.picnum;
+            bool watched = tile == BOSS1 || tile == WT_BOSS2STAY || tile == WT_BOSS3STAY ||
+                           tile == WT_BOSS5STAY || tile == BOSS2 || tile == BOSS3 || tile == LIZTROOP || tile == LIZMAN ||
+                           tile == PIGCOP || tile == COMMANDER || tile == OCTABRAIN || tile == NEWBEAST;
+            bool const splat = tile >= BLOODSPLAT1 && tile <= BLOODSPLAT4;
+            int const counter = splat ? BLOODSPLAT1 : tile;
+            for (unsigned j = 0; j < ARRAY_SIZE(tiles); ++j)
+                if (counter == tiles[j])
+                {
+                    ++v[fields[j]];
+                    watched = true;
+                    break;
+                }
+            if (!watched || tile == WT_COMMENTARY) continue;
+            // Slot-independent fingerprint of every visible test actor, including
+            // all trail segments and boss offspring. Keep in sync with gearbox.py.
+            uint32_t hash = 2166136261u;
+            int const state[] = { tile, s.statnum, s.extra, s.x, s.y, s.z, s.xrepeat, s.yrepeat, s.pal };
+            for (int value : state)
+                hash = (hash ^ uint32_t(value)) * 16777619u;
+            if (tile == RPG || splat)
+            {
+                int const motion[] = { s.cstat, s.ang, s.xvel, s.zvel };
+                for (int value : motion)
+                    hash = (hash ^ uint32_t(value)) * 16777619u;
+            }
+            poses += hash;
+        }
+        v[91] = int32_t(poses);
+        // Replace Redneck vehicle flags only for the Tour observer.
+        v[93] = p.tourWheelTicks > 0 ? p.tourWheelWeapon : 255;
+        v[73] = numsectors;
+        v[74] = ud.volume_number;
+        v[75] = p.gotweapon;
     }
     v[62] = (int)totalclock;
     v[63] = (int)lockclock;

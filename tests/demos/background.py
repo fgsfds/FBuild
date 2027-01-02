@@ -5,6 +5,7 @@ import re
 import subprocess
 import sys
 import uuid
+from contextlib import contextmanager
 from ctypes import wintypes as wt
 from pathlib import Path
 
@@ -74,32 +75,93 @@ wait = bind(K, "WaitForSingleObject", wt.DWORD, wt.HANDLE, wt.DWORD)
 exitcode = bind(K, "GetExitCodeProcess", wt.BOOL, wt.HANDLE, ct.POINTER(wt.DWORD))
 
 
-def current():
+get_station = bind(U, "GetProcessWindowStation", wt.HANDLE)
+new_station = bind(U, "CreateWindowStationW", wt.HANDLE, wt.LPCWSTR, wt.DWORD, wt.DWORD, ct.c_void_p)
+set_station = bind(U, "SetProcessWindowStation", wt.BOOL, wt.HANDLE)
+close_station = bind(U, "CloseWindowStation", wt.BOOL, wt.HANDLE)
+open_input = bind(U, "OpenInputDesktop", wt.HANDLE, wt.DWORD, wt.BOOL, wt.DWORD)
+
+
+def object_name(handle):
     b = ct.create_unicode_buffer(512)
     n = wt.DWORD()
-    if not object_info(desktop(thread()), 2, b, ct.sizeof(b), ct.byref(n)):
+    if not object_info(handle, 2, b, ct.sizeof(b), ct.byref(n)):
         raise ct.WinError(ct.get_last_error())
     return b.value
 
 
-def check_desktop(expected=None):
+def current():
+    return object_name(desktop(thread()))
+
+
+def check_station(station):
+    # USEROBJECTFLAGS contains two BOOLs followed by the WSF_VISIBLE flags.
+    flags = (wt.DWORD * 3)()
+    if not station or not object_info(station, 1, flags, ct.sizeof(flags), None):
+        raise ct.WinError(ct.get_last_error())
+    if flags[2] & 1 or object_name(station).lower() == "winsta0":
+        raise RuntimeError("Refusing to run on an interactive window station")
+
+
+def check_desktop(expected=None, *, isolate_input=False):
     name = current()
     if not re.fullmatch(r"FBuildTest_[0-9a-f]{32}", name) or (expected and name != expected):
         raise RuntimeError("Refusing to run outside a private test desktop")
+    if isolate_input:
+        check_station(get_station())
+        handle = open_input(0, False, 1)  # DESKTOP_READOBJECTS
+        if handle:
+            done(handle)
+            raise RuntimeError("The test worker can access the input desktop")
 
 
-def launch(args, report, *, worker=None):
+@contextmanager
+def private_desktop(key, isolate_input):
+    # Different desktops on WinSta0 still share input resources. Give games
+    # that capture the mouse a noninteractive station and a unique desktop.
+    station = desk = None
+    try:
+        target = key
+        if isolate_input:
+            original = get_station()
+            if not original:
+                raise ct.WinError(ct.get_last_error())
+            # Ask Windows for the noninteractive station for this logon.
+            # Enumerate desktops, read attributes, create desktops and access atoms.
+            station = new_station(None, 0, 0x2B, None)
+            check_station(station)
+            target = object_name(station) + "\\" + key
+            if not set_station(station):
+                raise ct.WinError(ct.get_last_error())
+        try:
+            desk = new(key, None, None, 0, 0xC7, None)
+            if not desk:
+                raise ct.WinError(ct.get_last_error())
+        finally:
+            if station and not set_station(original):
+                raise ct.WinError(ct.get_last_error())
+        yield target
+    finally:
+        if desk:
+            done(desk)
+        if station:
+            close_station(station)
+
+
+def launch(args, report, *, worker=None, isolate_input=False):
     """Only the coordinator runs here. The worker and its children share a hidden desktop."""
     key = "FBuildTest_" + uuid.uuid4().hex
-    desk = new(key, None, None, 0, 0xC7, None)
-    if not desk:
-        raise ct.WinError(ct.get_last_error())
+    with private_desktop(key, isolate_input) as target:
+        return run_worker(args, report, worker, key, target)
+
+
+def run_worker(args, report, worker, key, target):
     log = report / "runner.log"
     pi = PI()
     try:
         si = SI()
         si.cb = ct.sizeof(si)
-        si.desktop = key
+        si.desktop = target
         si.flags = 1
         si.show = 0
         if worker is None:
@@ -142,4 +204,3 @@ def launch(args, report, *, worker=None):
     finally:
         if pi.proc:
             close(pi.proc)
-        done(desk)

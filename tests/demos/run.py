@@ -335,6 +335,9 @@ def main():
     if not args.worker:
         try:
             frozen.verify()
+            if args.mode == "audit":
+                import worldtour
+                worldtour.audit_fixtures(worldtour.CASES)
             if args.mode == "audit" and "gameplay" in args.sets:
                 recipes = suites.recipes()
                 edm.inventory(recipes)

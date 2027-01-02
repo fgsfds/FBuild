@@ -8,7 +8,7 @@ python tests/demos/run.py audit
 python tests/demos/run.py --list --games rr ra --match 'dive|door|boat'
 ```
 
-The offline audit needs only the Python standard library on Windows or Linux. It verifies every frozen file, the native EDM files, their input recipes and their reference coverage. It checks the recordings and maps against their generators, verifies imported attachments, the Blood files and playback order, checks the scripted plans and verifies the DOS reference metadata. For the 13 retail recordings, the default audit checks metadata only. Add `--with-data` to check the actual files. **Only live playback tests game logic.**
+The offline audit needs only the Python standard library on Windows or Linux. It also checks the frozen World Tour inputs and snapshots before counting the standard cases. It verifies every frozen file, the native EDM files, their input recipes and their reference coverage. It checks the recordings and maps against their generators, verifies imported attachments, the Blood files and playback order, checks the scripted plans and verifies the DOS reference metadata. For the 13 retail recordings, the default audit checks metadata only. Add `--with-data` to check the actual files. **Only live playback tests game logic.**
 
 For live validation on Windows x64, use the [local setup](#local-setup) and run the following commands.
 
@@ -16,6 +16,56 @@ For live validation on Windows x64, use the [local setup](#local-setup) and run 
 python tests/demos/build.py ports
 python tests/demos/run.py --jobs 4
 ```
+
+## World Tour
+
+World Tour vanilla follows the original Gearbox release, including differences from DOS Duke. This optional Rednukem suite covers 13,714 ticks in 85 generated rooms. Its [frozen inventory](worldtour.lock.json) protects the [original Gearbox key recordings](worldtour/gearbox-inputs.json), [retail gameplay signatures](worldtour/gearbox.json) and [85 FBuild EDMs](worldtour/). The EDMs preserve the verified inputs and starting snapshots. Gearbox itself produced only an empty header with `/r`.
+
+The standard runner and enhanced update tool check both frozen inventories before processing any tests or captures. Even a filtered World Tour run checks every file. If a reference changes, restore the original bytes. If gameplay diverges, fix the vanilla implementation. Never recapture or overwrite these files to accommodate a change to FBuild.
+
+| Command from the repository root | What it checks |
+| --- | --- |
+| `python tests/demos/worldtour.py --audit` | Verify the fixture inventory and retail reference keys, read each x64 snapshot, check its authored geometry, empty quote table and game variables, and compare every input. No game installation is required. |
+| `python tests/demos/worldtour.py` | Discover the Steam installation and start both profiles on a private Windows desktop. Check local and external Atomic data, Steam fallback behind duplicate or partial installations, loose and ZIP overrides, DMO format guards, all eight Episode 5 starts, Red Ruckus plates, normal and secret exits, and the finale. Replay the original key recordings in vanilla play and separately verify each frozen EDM. |
+| `python tests/demos/worldtour.py --export-gearbox` | Export a separate `WTTEST.DMO` and `maps/E5L1.map` pair for each scenario under `_work/gearbox-*`. No game is launched. |
+| `python tests/demos/worldtour.py --compare-gearbox` | Run the live FBuild checks and the [two Gearbox probes](#gearbox-comparison) below. |
+
+Each ordinary game starts in vanilla mode with auto-aim off and receives the original Gearbox key states. Each frozen EDM starts with the opposite preference and must force vanilla for every tick. The observer checks both against Gearbox. Two rooms also test the FBuild Alt Weapon shortcut against the original shared **0** key. The runner checks one fresh recording in each mode in disposable profiles. An enhanced recording has to replay its own simulation with vanilla disabled, even when the player prefers vanilla. It is free to diverge from Gearbox.
+
+The skill menu checks activate all four difficulties in Atomic and with both World Tour voice sets. They verify the clip, duration and mixer completion before level loading, plus episode-specific voice selection and disabled speech or sound. The private Windows observer uses a silent audio device.
+
+Use a regular expression to select cases, for example `python tests/demos/worldtour.py --match '^(firefly|boss)'`. Live runs always perform startup and exit checks. The exit tests read the button palette and destination from the installed maps and issue Use in small rooms. They check the punch animation, end-of-level state and E5L4 to E5L5, E5L4 to E5L8 and E5L8 to E5L5 transitions independently. These are direct control checks because Rednukem closes a recording during the punch.
+
+The two full-strength boss EDMs use the Devastator and its regular ammo pickups. Both cover the kill and the end of the death animation. The live finale check repeats the roaming boss encounter in the E5L7 slot, runs the exit countdown to tick 497 and verifies that the end-of-game dispatcher returns to the main menu without starting E5L8. It skips the bonus screen.
+
+For live checks install the Steam release and [build the FBuild observer](#build-the-fbuild-observer). Run with 64-bit Python on Windows. Both engines use the same synthetic rooms in the E5L1 slot on skill 2 with unassisted shots. The actual campaign levels are used only for startup and exit data checks. A recording that ends in player death includes the fatal hit.
+
+| Coverage | Examples |
+| --- | --- |
+| Incinerator | Single-player pickup rules, ammo cap and depletion, refire after release, water and wall impacts, projectile trails and lava lifetime |
+| Weapon selection | Freezethrower pairing, fallback after each side runs dry, remembered slot, the complete arsenal in both directions, deferred selection, rapid input, fire confirmation and direct shortcuts |
+| Environmental effects | Lava contact and damage, splashes, bubbles, smoke, burning enemies, corpses and underwater behavior |
+| Firefly | Flight, wings, palette variants, growth, shrinking, close flames, distant fireballs, immunity, freezing, direct hits, splash damage, death and ammo drops |
+| Cycloid Incinerator | Near and far attacks, lobbing Fireflies, palette variants, stay-put bosses, shrinking, freezing damage, a miniboss kill and both 6,000 HP boss variants |
+| Episode 5 encounters | Battlelord, Overlord and Cycloid Emperor variants, including miniature and full-sized rocket trajectories, stay-put attacks and fatal hit timing |
+| Wall impacts | Near-wall rockets, chaingun hits and shotgun pellets, blood decal placement and random draws used by later script branches |
+| Map actors | Mode-specific touchplates and suppression of unsupported commentary markers |
+
+### Gearbox comparison
+
+Keep Steam running and allow space for a temporary copy of the game (about 1.1 GB) and the observer output. The runner checks the Steam build 386 executable's SHA-256 digest before using its layout. It starts only private child processes and leaves the installed files untouched.
+
+Gearbox can capture the mouse even on a hidden desktop in the interactive window station. The comparison creates a private desktop in a **noninteractive window station**. Before launching the retail game the worker verifies that the station is hidden and that it cannot open the input desktop. If isolation fails, the comparison stops. The FBuild-only checks still work without the retail process.
+
+1. **Direct DMO probe.** The experimental translation uses the retail recording header version 124. The DOS writer still uses 117. The runner checks the loaded room and the number of unconsumed inputs during a five-second observation. A room load with its clock at zero is not a successful playback.
+2. **Keyboard replay.** The runner decodes the translated stream and posts each key transition to the private game window. Temporary menu settings reset the keyboard bindings without saving the profile. It samples only the child’s gameplay state, checks every tick, action and movement value, and retries missed inputs or samples. Avoid concurrent builds or playback suites during this real-time step. Use `--match` to repeat any room with dropped samples. A gameplay difference is reported on the first valid run. Gearbox has no Alt Weapon binding, so the comparison uses the shared **0** key for that action and lists the affected ticks.
+
+In the verified Steam build 386 run, all 85 translated demos loaded their intended rooms through `/d`. The clock stayed at zero in every room. Replaying their decoded controls by keyboard matched all 13,714 measured gameplay ticks. The commentary case deliberately hides the unsupported markers.
+
+The report in `tests/demos/_work/tour-*/gearbox.json` records the direct probe, first differences and state changes per room. The per-tick signature covers position, health, current and pending weapon, Incinerator ammo, random seed and a slot-independent fingerprint of the visible actors and effects. That fingerprint includes tile, status, health, position, size and palette. Rockets and wall blood decals also include flags, angle and horizontal and vertical speed. The live comparison also checks effect counts and the primary actor. Commentary markers are the only intentional visibility exception. These checks do not measure rendered frames, audio or continuous campaign progression.
+
+A fresh comparison writes evidence only under `_work/`. Keep the existing recordings and results immutable. New cases require independent Gearbox observations before they can join this reference set.
+
 
 ## Profile startup checks
 
@@ -43,11 +93,12 @@ The runner reads the loose fixtures directly. For example, [Duke's jump test](fi
 
 ## Coverage
 
-The default FBuild run makes **2,938 checks** across four ports. Two sets of gameplay references have different purposes.
+The default FBuild run makes **2,938 checks** across four ports. The separate World Tour suite needs its own Steam data and runs on request.
 
 | Reference set | Input | What must match |
 | --- | --- | --- |
 | **DOS** | Original or DOS-verified Blood DEM, Rednukem DMO and PowerSlave VCR files. Keyboard plans for the three games without a native recorder. | The original DOS results in [expected/](expected/). The runner checks the [frozen inventory](dos.lock.json) before playback. A failure requires investigation. Never replace a DOS result with output from a port. |
+| **World Tour** | [Frozen Gearbox recordings and EDMs](#world-tour) for 85 additional rooms. | Vanilla play and the frozen EDMs must match Gearbox. Enhanced gameplay is independent. |
 | **Enhanced** | Native EDM playback in all four ports. [Recordings](enhanced/edm/) are ready for playback. [Recipes](enhanced/cases.py) reproduce them during capture. | Gameplay and random numbers must match [independent FBuild results](enhanced/expected.json) with vanilla off. See [updating enhanced references](#updating-enhanced-references) after an intentional change. |
 
 Each row below counts case IDs. A case can use several processes. The enhanced suite also runs fixed checks on recorders, controls and mode changes. Those checks may deliberately enter vanilla mode, exercise both formats or run without a demo. Only **Gameplay** cases have replaceable enhanced references.

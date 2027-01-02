@@ -14,13 +14,13 @@ World Tour records the active single-player rules at the start of an EDM. Bit 2 
 
 When choosing a skill, finish the voice line before the level clears sounds. Choose the voice set for the selected episode, which can differ from the level still active in the menu.
 
-The Incinerator spends no ammo underwater and fires every 15 ticks while held on land. With both weapons on **0**, an empty Incinerator can switch to the Freezethrower. An empty Freezethrower follows the classic weapon preference list even when the Incinerator has fuel.
+The [World Tour suite](../tests/demos/README.md#world-tour) checks all eight level starts and compares generated rooms with Gearbox observations. The Incinerator spends no ammo underwater and fires every 15 ticks while held on land. With both weapons on **0**, an empty Incinerator can switch to the Freezethrower. An empty Freezethrower follows the classic weapon preference list even when the Incinerator has fuel.
 
-Palette 21 Overlords and Cycloid Emperors use half the usual rocket offsets and spread. Palette 22 uses full-size shots.
+Palette 21 Overlords and Cycloid Emperors use half the usual rocket offsets and spread. Palette 22 uses full-size shots. Tests check the launch and impact, including Duke’s death tick. Near-wall hits also check decal placement and the random sequence used by the next script action.
 
 Weapon cycling previews a choice for 26 ticks. Fire confirms it early. FBuild uses a fixed six-tick repeat interval for deterministic EDM playback. Gearbox can sample a held key on the sixth or seventh tick, so closely spaced repeats can select differently.
 
-The retail campaign has not been played continuously through the final map. Gearbox’s renderer, normal maps, dynamic lighting, rewind, commentary playback, Steam achievements and Workshop integration are outside this implementation. Commentary markers are hidden.
+The regular and secret E5L4 exits and the E5L8 return are tested separately with the installed button settings in generated rooms. The full-strength Cycloid Incinerator and its stay-put variant are tested with the Devastator in generated arenas. A separate E5L7 check follows the kill through the exit countdown and verifies the return to the main menu. The retail campaign has not been played continuously through the final map. Gearbox’s renderer, normal maps, dynamic lighting, rewind, commentary playback, Steam achievements and Workshop integration are outside this implementation. Commentary markers are hidden. See [Gearbox comparison](../tests/demos/README.md#gearbox-comparison) for the distinction between translated demo loading and keyboard replay.
 
 ### Discovery, command lines and profiles
 

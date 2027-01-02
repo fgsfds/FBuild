@@ -191,7 +191,7 @@ Run the executables from `output/`. Make copies each port’s PK3 there and stor
 
 ## Demo tests
 
-The [local demo suite](tests/demos/README.md) runs all four released ports in fast-forward. The DOS suite compares vanilla play with fixed results from the original games. The enhanced suite plays [136 native EDMs](tests/demos/enhanced/edm/) against separately reviewed results, including [78 Rednukem recordings](tests/demos/enhanced/edm/rednukem/) across seven games and expansions. Run `python tests/demos/run.py audit` without game data. Live playback requires your own game files.
+The [local demo suite](tests/demos/README.md) runs all four released ports in fast-forward. The DOS suite compares vanilla play with fixed results from the original games. The enhanced suite plays [136 native EDMs](tests/demos/enhanced/edm/) against separately reviewed results, including [78 Rednukem recordings](tests/demos/enhanced/edm/rednukem/) across seven games and expansions. Run `python tests/demos/run.py audit` without game data. Live playback requires your own game files. The separate [World Tour tests](tests/demos/README.md#world-tour) check vanilla play and 85 frozen EDMs against the original Gearbox game.
 
 ## Credits and licenses
 

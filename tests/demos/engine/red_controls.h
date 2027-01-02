@@ -170,6 +170,10 @@ static void playCommands(bool recording)
     fclose(in);
     if (!recording)
     {
+        // Only the finale sets eog. Check the real return to the main menu
+        // after the countdown, without entering the bonus screen.
+        if (WORLDTOUR && getenv("CC_WORLD_TOUR") && ud.eog)
+            advance();
         finish("live");
         return;
     }
@@ -187,6 +191,15 @@ void AuditNewGame()
         return;
     Audit::openFiles();
     Audit::position("newgame", Audit::redGame());
+    if (getenv("CC_WORLD_TOUR"))
+    {
+        if (WORLDTOUR)
+            Audit::checkRules(Audit::number("CC_EXPECT_VANILLA"), Audit::number("CC_VANILLA_PREF"));
+        fprintf(Audit::events, "tour %d %d %d %d %d %d\n", !!WORLDTOUR, g_volumeCnt,
+                tilesiz[WT_WEAPON].x, tilesiz[WT_WEAPON].y, !!g_mapInfo[4*MAXLEVELS+8].filename,
+                testkopen("EPISODE5BOSS.CON", 0) != 0);
+        fflush(Audit::events);
+    }
     if (Audit::control("write") || Audit::control("play"))
         Audit::playCommands(Audit::control("write"));
     if (ud.recstat == 0)

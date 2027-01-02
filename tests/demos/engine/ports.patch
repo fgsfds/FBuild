@@ -604,6 +604,15 @@
      if (!result && MusicPtr && MusicIsWaveform && g_cdTrack != 10)
          nextTrack.track = g_cdTrack == 9 ? 2 : g_cdTrack + 1;
  }
+@@ -1137,6 +1137,8 @@
+     else
+     {
+         auto const clip = S_VoiceClip(num, episode < 0 ? ud.volume_number : episode);
++        if (getenv("CC_SKILL_CHOICE"))
++            printf("skillclip %d %d\n", num, clip.size);
+         voice = (snd.m & SF_LOOP) ? FX_Play(clip.ptr, clip.size, 0, -1, pitch, LOUDESTVOLUME, LOUDESTVOLUME,
+                                             LOUDESTVOLUME, snd.pr, snd.volume, (num * MAXSOUNDINSTANCES) + sndnum)
+                                   : FX_Play3D(clip.ptr, clip.size, FX_ONESHOT, pitch, 0, 255 - LOUDESTVOLUME, snd.pr, snd.volume,
 --- a/source/notblood/src/aicult.cpp
 +++ b/source/notblood/src/aicult.cpp
 @@ -430,6 +430,8 @@
@@ -777,3 +786,39 @@
      if (BUTTON(gamefunc_Alt_Weapon))
      {
          CONTROL_ClearButton(gamefunc_Alt_Weapon);
+--- a/source/rr/src/menus.cpp
++++ b/source/rr/src/menus.cpp
+@@ -7180,6 +7180,17 @@
+     Menu_AnimateChange(link->linkID, link->animation);
+ }
+ 
++void AuditChooseSkill(int volume, int skill)
++{
++    if (Menu_Change(MENU_SKILL) || (unsigned)skill >= (unsigned)M_SKILL.numEntries)
++        exit(182);
++    ud.m_volume_number = volume;
++    ud.m_level_number = 0;
++    M_SKILL.currentEntry = skill;
++    printf("skillstart %d %d %u\n", volume, skill, timerGetTicks());
++    Menu_RunInput_EntryLink_Activate(MEL_SKILL[skill]);
++}
++
+ static void Menu_RunInput_EntryOptionList_MovementVerify(MenuOption_t *object)
+ {
+     const int32_t listytop = object->options->menuFormat->pos.y;
+--- a/source/rr/src/premap.cpp
++++ b/source/rr/src/premap.cpp
+@@ -1949,6 +1949,13 @@
+             G_HandleAsync();
+     }
+ 
++    if (char const *sound = getenv("CC_SKILL_SOUND"))
++    {
++        S_Cleanup();
++        printf("skillend %d %d %u\n", g_skillSoundVoice,
++               A_CheckSoundPlaying(-1, atoi(sound)), timerGetTicks());
++        exit(0);
++    }
+     g_skillSoundVoice = -1;
+ 
+     ready2send = 0;

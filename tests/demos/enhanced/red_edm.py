@@ -119,17 +119,21 @@ def snapshot(data, room):
 
 def validate(entry, commands, data):
     game, _, name, row = entry
+    return validate_room(data, commands, label(game, name), DUKE_ADDONS.get(game, 0), catalog.authored(game)[row["case"]].room)
+
+
+def validate_room(data, commands, expected_title, expected_episode, room):
     require(len(data) > HEADER.size, "Short Rednukem header")
     (magic, major, minor, width, version, user, script, threshold, diffs, compressed, sync,
      count, size, title, players, episode, level, skill, board, screenshot) = HEADER.unpack_from(data)
     require(magic == b"E32SAVEGAME" and (major, minor, width, version, user) == (1, 8, 8, 343, 0)
             and script and size and (threshold, diffs, compressed, sync) == (8, 1, 1, 3),
             "Invalid Rednukem EDM version or recording options")
-    require(title == label(game, name).encode("ascii").ljust(32, b"\0")
-            and (players, episode, level, skill) == (1, DUKE_ADDONS.get(game, 0), 0, 2)
+    require(title == expected_title.encode("ascii").ljust(32, b"\0")
+            and (players, episode, level, skill) == (1, expected_episode, 0, 2)
             and not any(board) and not screenshot, "Unexpected Rednukem fixture, map or settings")
     require(count > 1 and (count-1)*controls.COMMAND.size == len(commands), "Wrong Rednukem EDM length")
-    pos = snapshot(data, catalog.authored(game)[row["case"]].room)
+    pos = snapshot(data, room)
     inputs = controls.COMMAND.iter_unpack(commands)
     # EDM positions start at 1. The first snapshot is before command 60.
     tick = 0

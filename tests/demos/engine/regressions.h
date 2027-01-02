@@ -8,7 +8,15 @@
             exit(1);
         }
     };
-    if (!strcmp(test, "266"))
+    if (!strcmp(test, "skill-voice"))
+    {
+        extern void AuditChooseSkill(int, int);
+        check(getenv("CC_SKILL_CHOICE") && getenv("CC_SKILL_EPISODE") && getenv("CC_SKILL_SOUND"),
+              "missing skill voice parameters");
+        AuditChooseSkill(atoi(getenv("CC_SKILL_EPISODE")), atoi(getenv("CC_SKILL_CHOICE")));
+        check(false, "skill menu did not start a game");
+    }
+    else if (!strcmp(test, "266"))
     {
 #ifdef _WIN32
         char path[BMAX_PATH] = R"(\\server\Game Share\..\data\.\DUKE3D.GRP)";
